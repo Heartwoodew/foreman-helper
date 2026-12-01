@@ -1,0 +1,45 @@
+export type Route =
+  | { page: 'home' }
+  | { page: 'guide'; topic: string | null }
+  | { page: 'calcs'; calc: string | null }
+  | { page: 'logs'; log: string | null; print: boolean }
+  | { page: 'more' }
+  | { page: 'quiz' }
+  | { page: 'first-week' }
+  | { page: 'hold-points' }
+  | { page: 'toolbox' }
+  | { page: 'units' }
+  | { page: 'hours' }
+  | { page: 'backup' }
+  | { page: 'examples' }
+  | { page: 'about' };
+
+const MORE = new Set(['more', 'quiz', 'first-week', 'hold-points', 'toolbox', 'units', 'hours', 'backup', 'examples', 'about']);
+
+export function parseHash(hash: string): Route {
+  const path = hash.replace(/^#\/?/, '');
+  const [head, second, third] = path.split('/').filter(Boolean);
+  if (!head) return { page: 'home' };
+  if (head === 'guide') return { page: 'guide', topic: second ?? null };
+  if (head === 'calcs') return { page: 'calcs', calc: second ?? null };
+  if (head === 'logs') return { page: 'logs', log: second ?? null, print: third === 'print' };
+  if (MORE.has(head)) return { page: head } as Route;
+  return { page: 'home' };
+}
+
+export type TabId = 'home' | 'guide' | 'calcs' | 'logs' | 'more';
+
+export function tabFor(route: Route): TabId {
+  if (route.page === 'home') return 'home';
+  if (route.page === 'guide') return 'guide';
+  if (route.page === 'calcs') return 'calcs';
+  if (route.page === 'logs') return 'logs';
+  return 'more';
+}
+
+export function routeKey(route: Route): string {
+  if (route.page === 'guide') return `guide:${route.topic ?? ''}`;
+  if (route.page === 'calcs') return `calcs:${route.calc ?? ''}`;
+  if (route.page === 'logs') return `logs:${route.log ?? ''}:${route.print ? 'print' : ''}`;
+  return route.page;
+}

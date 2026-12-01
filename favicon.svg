@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#1a1612"/>
+  <rect x="10" y="30" width="44" height="8" rx="2" fill="#f59e0b"/>
+  <path d="M14 30c2-12 10-16 18-16s16 4 18 16" fill="#f4f0e4"/>
+  <text x="32" y="52" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#f4f0e4">FH</text>
+</svg>

@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { FIRST_WEEK, STOP_CALLOUT, YOU_WILL_NEED } from '../content/guide.ts';
+import { searchContent } from '../content/search.ts';
+import { brisbaneLong } from '../lib/dates.ts';
+import { useAppState } from '../state-context.tsx';
+
+export function Home() {
+  const { state } = useAppState();
+  const [query, setQuery] = useState('');
+  const hits = searchContent(query);
+  const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
+  const firstName = state.settings.name.split(' ')[0] || state.settings.name;
+
+  return (
+    <div className="stack">
+      <div>
+        <p className="kicker">{brisbaneLong()}</p>
+        <h1>On site, {firstName}</h1>
+        <p>
+          Industrial pads and services for Civcorp at Yatala. Levels, lime, pipes, tests and the day’s records stay on this phone
+          after the first load, with or without signal.
+        </p>
+      </div>
+
+      <div className="callout warn">
+        <strong>Stop and call the engineer</strong>
+        {STOP_CALLOUT}
+      </div>
+
+      <div className="field">
+        <label htmlFor="global-search">Search the guide, glossary and calculators</label>
+        <input
+          id="global-search"
+          value={query}
+          placeholder="Try invert, Hilf, MSIC, lime"
+          onChange={(event) => setQuery(event.target.value)}
+          inputMode="search"
+        />
+      </div>
+      {query.trim() ? (
+        <div className="stack">
+          {hits.length === 0 ? <p>Nothing matches that. Try a spec name, a term, or a calculator.</p> : null}
+          {hits.map((hit) => (
+            <a key={`${hit.href}-${hit.title}`} className="search-hit" href={hit.href}>
+              <span className="pill">{hit.kind}</span>
+              <strong>{hit.title}</strong>
+              <span className="fine">{hit.snippet}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
+
+      <a className="card" href="#/first-week">
+        <strong>First week as foreman</strong>
+        <p>
+          {done} of {FIRST_WEEK.length} done. Drawings, plans, tickets and a walk of the site before anyone digs.
+        </p>
+        <div className="progress" aria-hidden="true">
+          <span style={{ width: `${(done / FIRST_WEEK.length) * 100}%` }} />
+        </div>
+      </a>
+
+      <div className="grid-2">
+        <a className="list-link" href="#/logs/prestart">
+          <strong>Today’s prestart</strong>
+          <span className="fine">Tick it off and keep a note.</span>
+        </a>
+        <a className="list-link" href="#/logs/diary">
+          <strong>Daily diary</strong>
+          <span className="fine">Weather, crew, plant, delays.</span>
+        </a>
+        <a className="list-link" href="#/calcs">
+          <strong>Calculators</strong>
+          <span className="fine">Grade, trench, lime, compaction.</span>
+        </a>
+        <a className="list-link" href="#/toolbox">
+          <strong>Toolbox talk</strong>
+          <span className="fine">A five-minute topic for the crew.</span>
+        </a>
+      </div>
+
+      <section className="card">
+        <h2>You’ll need</h2>
+        <ul>
+          {YOU_WILL_NEED.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>Five topics</h2>
+        <div className="stack">
+          <a className="list-link" href="#/guide/dewatering"><strong>Dewatering</strong><span className="fine">Pumps, settlement and the only legal outlet.</span></a>
+          <a className="list-link" href="#/guide/ass"><strong>Acid sulfate</strong><span className="fine">PASS, lime rates and laboratory verification.</span></a>
+          <a className="list-link" href="#/guide/pipes"><strong>Pipes and pits</strong><span className="fine">Grade, bedding, joints and CCTV.</span></a>
+          <a className="list-link" href="#/guide/qa"><strong>QA records</strong><span className="fine">Hold points, lots, Hilf and density ratio.</span></a>
+          <a className="list-link" href="#/guide/traffic"><strong>Traffic</strong><span className="fine">TMP, TGS, the pad and the port.</span></a>
+        </div>
+      </section>
+    </div>
+  );
+}
