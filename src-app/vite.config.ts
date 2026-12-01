@@ -1,0 +1,77 @@
+import { readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig, type Plugin } from 'vite';
+
+function fieldHelperServiceWorker(): Plugin {
+  return {
+    name: 'field-helper-sw',
+    apply: 'build',
+    async closeBundle() {
+      const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'dist');
+      const files = await walk(root);
+      const relative = files
+        .map((file) => `./${path.relative(root, file).split(path.sep).join('/')}`)
+        .filter((file) => file !== './sw.js');
+      const assets = Array.from(new Set(['./index.html', ...relative]));
+      const cache = `field-helper-${Date.now().toString(36)}`;
+      const source = `const CACHE = ${JSON.stringify(cache)};
+const FILES = ${JSON.stringify(assets)};
+function abs(file) { return new URL(file, self.location).href; }
+const ASSETS = FILES.map(abs);
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cacheStore) => cacheStore.addAll(ASSETS)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
+  event.respondWith((async () => {
+    const cacheStore = await caches.open(CACHE);
+    const cached = await cacheStore.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response.ok) await cacheStore.put(request, response.clone());
+      return response;
+    } catch (error) {
+      if (request.mode === 'navigate') {
+        const fallback = await cacheStore.match(abs('./index.html'));
+        if (fallback) return fallback;
+      }
+      throw error;
+    }
+  })());
+});
+`;
+      await writeFile(path.join(root, 'sw.js'), source, 'utf8');
+    },
+  };
+}
+
+async function walk(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await walk(full)));
+    else files.push(full);
+  }
+  return files;
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [react(), fieldHelperServiceWorker()],
+});
