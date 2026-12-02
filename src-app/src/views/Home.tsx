@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FIRST_WEEK, YOU_WILL_NEED } from '../content/guide.ts';
 import { searchContent } from '../content/search.ts';
 import { expiryAlertCount } from '../lib/contractors.ts';
+import { crewAlertCount } from '../lib/crew.ts';
 import { brisbaneIso, brisbaneLong } from '../lib/dates.ts';
 import { useAppState } from '../state-context.tsx';
 import { RadarMap } from './RadarMap.tsx';
@@ -13,7 +14,9 @@ export function Home() {
   const hits = searchContent(query);
   const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
   const firstName = state.settings.name.split(' ')[0] || state.settings.name;
-  const contractorAlerts = expiryAlertCount(state.contractors, brisbaneIso());
+  const today = brisbaneIso();
+  const contractorAlerts = expiryAlertCount(state.contractors, today);
+  const crewAlerts = crewAlertCount(state.crew, today);
 
   return (
     <div className="stack">
@@ -37,6 +40,13 @@ export function Home() {
           ) : null}
         </strong>
         <span className="fine">Subbies, licences, insurance and jobs.</span>
+      </a>
+      <a className="list-link" href="#/crew">
+        <strong>
+          Crew
+          {crewAlerts > 0 ? <span className="pill due"> {crewAlerts} to check</span> : null}
+        </strong>
+        <span className="fine">Tickets, emergency contacts and hours on the job.</span>
       </a>
 
       <div className="field">

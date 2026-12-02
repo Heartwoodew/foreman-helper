@@ -49,6 +49,13 @@ export type Contractor = {
   photoIds: string[];
 };
 
+export type CrewShift = {
+  id: string;
+  crewId: string;
+  date: string;
+  hours: number;
+};
+
 export type Job = {
   id: string;
   name: string;
@@ -56,12 +63,14 @@ export type Job = {
   scope: string;
   status: JobStatus;
   contractorIds: string[];
+  crewIds: string[];
   startDate: string;
   dueDate: string;
   hours: number;
   cost: number;
   notes: string;
   progress: ProgressNote[];
+  shifts: CrewShift[];
   photoIds: string[];
 };
 
@@ -97,12 +106,14 @@ export function emptyJob(): Job {
     scope: '',
     status: 'quoted',
     contractorIds: [],
+    crewIds: [],
     startDate: '',
     dueDate: '',
     hours: 0,
     cost: 0,
     notes: '',
     progress: [],
+    shifts: [],
     photoIds: [],
   };
 }
@@ -210,12 +221,22 @@ export function normaliseJob(raw: unknown): Job | null {
     scope: text(row.scope),
     status,
     contractorIds: ids(row.contractorIds),
+    crewIds: ids(row.crewIds),
     startDate: text(row.startDate),
     dueDate: text(row.dueDate),
     hours: finite(row.hours),
     cost: finite(row.cost),
     notes: text(row.notes),
     progress: Array.isArray(row.progress) ? row.progress.map(normaliseNote).filter((note): note is ProgressNote => note !== null) : [],
+    shifts: Array.isArray(row.shifts)
+      ? row.shifts
+          .map((item) => {
+            const shift = asRecord(item);
+            if (typeof shift.id !== 'string' || !shift.id || typeof shift.crewId !== 'string') return null;
+            return { id: shift.id, crewId: shift.crewId, date: text(shift.date), hours: finite(shift.hours) };
+          })
+          .filter((item): item is CrewShift => item !== null)
+      : [],
     photoIds: ids(row.photoIds),
   };
 }
@@ -380,6 +401,16 @@ export function mergeContractors(local: readonly Contractor[], cloud: readonly C
   return [...byId.values()].sort((a, b) => a.company.localeCompare(b.company) || a.id.localeCompare(b.id));
 }
 
+function mergeShifts(local: readonly CrewShift[], cloud: readonly CrewShift[]): CrewShift[] {
+  const byId = new Map<string, CrewShift>();
+  for (const shift of cloud) byId.set(shift.id, shift);
+  for (const shift of local) {
+    const existing = byId.get(shift.id);
+    byId.set(shift.id, existing ? { ...existing, hours: Math.max(existing.hours, shift.hours), date: shift.date || existing.date } : shift);
+  }
+  return [...byId.values()].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+}
+
 export function mergeJobs(local: readonly Job[], cloud: readonly Job[]): Job[] {
   const byId = new Map<string, Job>();
   for (const row of cloud) byId.set(row.id, row);
@@ -407,12 +438,14 @@ export function mergeJobs(local: readonly Job[], cloud: readonly Job[]): Job[] {
       scope: prefer(row.scope, existing.scope),
       status: row.status,
       contractorIds: [...new Set([...existing.contractorIds, ...row.contractorIds])],
+      crewIds: [...new Set([...existing.crewIds, ...row.crewIds])],
       startDate: existing.startDate && row.startDate ? (row.startDate < existing.startDate ? row.startDate : existing.startDate) : row.startDate || existing.startDate,
       dueDate: row.dueDate > existing.dueDate ? row.dueDate : existing.dueDate,
       hours: Math.max(row.hours, existing.hours),
       cost: Math.max(row.cost, existing.cost),
       notes: prefer(row.notes, existing.notes),
       progress: [...notes.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
+      shifts: mergeShifts(existing.shifts, row.shifts),
       photoIds: [...new Set([...existing.photoIds, ...row.photoIds])],
     });
   }

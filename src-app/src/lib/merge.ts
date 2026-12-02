@@ -1,4 +1,5 @@
 import { mergeContractors, mergeJobs } from './contractors.ts';
+import { mergeCrew } from './crew.ts';
 import { emptyState, normaliseState, LOG_IDS, type AppState, type HourEntry, type LogRecord, type QuizTally } from './state.ts';
 import type { SavedPlace } from './weather.ts';
 
@@ -26,7 +27,7 @@ export function hasLocalWork(state: AppState): boolean {
   }
   const tallies = [...Object.values(value.quiz.byCard), ...Object.values(value.quiz.byTopic)];
   if (tallies.some((tally) => tally.correct > 0 || tally.wrong > 0)) return true;
-  return value.contractors.length > 0 || value.jobs.length > 0;
+  return value.contractors.length > 0 || value.jobs.length > 0 || value.crew.length > 0;
 }
 
 function preferText(local: string, cloud: string): string {
@@ -160,6 +161,7 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
     },
     contractors: mergeContractors(left.contractors, right.contractors),
     jobs: mergeJobs(left.jobs, right.jobs),
+    crew: mergeCrew(left.crew, right.crew),
   });
 }
 
