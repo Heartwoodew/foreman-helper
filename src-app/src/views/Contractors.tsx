@@ -4,6 +4,7 @@ import { brisbaneIso } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
 import { shrinkImage } from '../lib/photos.ts';
 import { deletePhoto, savePhoto } from '../lib/storage.ts';
+import { hoursWithJobShifts } from '../lib/crew.ts';
 import {
   JOB_STATUSES,
   TRADES,
@@ -84,6 +85,9 @@ export function Contractors({ mode, id }: { mode: 'people' | 'jobs' | 'person' |
         </a>
         <a className="btn" href="#/contractors/job/new">
           Add job
+        </a>
+        <a className="btn" href="#/crew">
+          Crew
         </a>
       </div>
       <div className="row">
@@ -285,12 +289,20 @@ function JobForm({ id }: { id: string | null }) {
   const existing = id && id !== 'new' ? state.jobs.find((item) => item.id === id) : undefined;
   const [draft, setDraft] = useState<Job>(existing ?? { ...emptyJob(), id: crypto.randomUUID() });
   const [progressText, setProgressText] = useState('');
+  const [shiftCrewId, setShiftCrewId] = useState('');
+  const [shiftDate, setShiftDate] = useState(brisbaneIso());
+  const [shiftHours, setShiftHours] = useState('');
   const [note, setNote] = useState('');
 
   function save() {
     update((prev) => {
       const others = prev.jobs.filter((item) => item.id !== draft.id);
-      return { ...prev, jobs: [...others, draft].sort((a, b) => a.name.localeCompare(b.name)) };
+      const previous = prev.jobs.find((item) => item.id === draft.id);
+      return {
+        ...prev,
+        jobs: [...others, draft].sort((a, b) => a.name.localeCompare(b.name)),
+        hours: hoursWithJobShifts(prev.hours, draft, prev.crew, previous),
+      };
     });
     window.location.hash = '#/contractors/jobs';
   }
@@ -298,7 +310,11 @@ function JobForm({ id }: { id: string | null }) {
   function remove() {
     if (!window.confirm('Delete this job and its photos from this phone?')) return;
     for (const photoId of draft.photoIds) void deletePhoto(photoId);
-    update((prev) => ({ ...prev, jobs: prev.jobs.filter((item) => item.id !== draft.id) }));
+    update((prev) => ({
+      ...prev,
+      jobs: prev.jobs.filter((item) => item.id !== draft.id),
+      hours: hoursWithJobShifts(prev.hours, { ...draft, shifts: [] }, prev.crew, draft),
+    }));
     window.location.hash = '#/contractors/jobs';
   }
 
@@ -380,6 +396,76 @@ function JobForm({ id }: { id: string | null }) {
           ))}
         </div>
       </fieldset>
+      <fieldset>
+        <legend>Crew on this job</legend>
+        <div className="stack">
+          {state.crew.length === 0 ? <p>Add crew from the Crew page.</p> : null}
+          {state.crew.map((member) => (
+            <label key={member.id} className="check">
+              <input
+                type="checkbox"
+                checked={draft.crewIds.includes(member.id)}
+                onChange={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    crewIds: prev.crewIds.includes(member.id) ? prev.crewIds.filter((item) => item !== member.id) : [...prev.crewIds, member.id],
+                  }))
+                }
+              />
+              <span>
+                {member.name || 'Unnamed'}
+                <span className="fine"> {member.role}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="field">
+        <span>Hours on this job</span>
+        <select value={shiftCrewId} onChange={(event) => setShiftCrewId(event.target.value)} aria-label="Crew member">
+          <option value="">Choose a person</option>
+          {state.crew.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.name || 'Unnamed'}
+            </option>
+          ))}
+        </select>
+        <input type="date" aria-label="Shift date" value={shiftDate} onChange={(event) => setShiftDate(event.target.value)} />
+        <input inputMode="decimal" aria-label="Shift hours" placeholder="Hours" value={shiftHours} onChange={(event) => setShiftHours(event.target.value)} />
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            const hours = Number(shiftHours);
+            if (!shiftCrewId || !shiftDate || !Number.isFinite(hours) || hours <= 0 || hours > 24) return;
+            setDraft((prev) => ({
+              ...prev,
+              crewIds: prev.crewIds.includes(shiftCrewId) ? prev.crewIds : [...prev.crewIds, shiftCrewId],
+              shifts: [{ id: crypto.randomUUID(), crewId: shiftCrewId, date: shiftDate, hours }, ...prev.shifts],
+            }));
+            setShiftHours('');
+          }}
+        >
+          Add hours
+        </button>
+        <p className="fine">Saving the job also adds these hours to Plant and crew hours.</p>
+        {draft.shifts.length > 0 ? (
+          <ul>
+            {draft.shifts.map((shift) => (
+              <li key={shift.id}>
+                {shift.date} · {state.crew.find((member) => member.id === shift.crewId)?.name || 'Crew'} · {shift.hours} h
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => setDraft((prev) => ({ ...prev, shifts: prev.shifts.filter((item) => item.id !== shift.id) }))}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
       <Text label="Start" value={draft.startDate} onChange={(startDate) => setDraft({ ...draft, startDate })} type="date" />
       <Text label="Due" value={draft.dueDate} onChange={(dueDate) => setDraft({ ...draft, dueDate })} type="date" />
       <Text

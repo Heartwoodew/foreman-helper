@@ -1,6 +1,7 @@
 import { blobToDataUrl, dataUrlToBlob } from './blob.ts';
 import { BACKUP_APP, BACKUP_VERSION, type BackupFile } from './backup.ts';
 import { directoryPhotoIds } from './contractors.ts';
+import { crewPhotoIds } from './crew.ts';
 import { normaliseState, type AppState } from './state.ts';
 
 const DB_NAME = 'foreman-field-helper';
@@ -203,6 +204,7 @@ function photoIds(state: AppState): string[] {
     }
   }
   for (const id of directoryPhotoIds(state.contractors ?? [], state.jobs ?? [])) ids.add(id);
+  for (const id of crewPhotoIds(state.crew ?? [])) ids.add(id);
   return [...ids];
 }
 

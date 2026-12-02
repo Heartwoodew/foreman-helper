@@ -191,7 +191,7 @@ export async function confirmPassword(password: string): Promise<void> {
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
 }
 
-async function mirrorDocs(database: Firestore, uid: string, name: 'contractors' | 'jobs', items: { id: string }[]): Promise<void> {
+async function mirrorDocs(database: Firestore, uid: string, name: 'contractors' | 'jobs' | 'crew', items: { id: string }[]): Promise<void> {
   const folder = collection(database, 'users', uid, name);
   let existing: string[] = [];
   try {
@@ -285,6 +285,7 @@ export function openUserCloud(
       await setDoc(stateRef, { state: plain, updatedAt: new Date().toISOString() });
       await mirrorDocs(database, uid, 'contractors', plain.contractors);
       await mirrorDocs(database, uid, 'jobs', plain.jobs);
+      await mirrorDocs(database, uid, 'crew', plain.crew);
     },
     async writePlace(place) {
       if (!canWrite) return;
@@ -329,12 +330,14 @@ export function openUserCloud(
       const photos = await getDocs(collection(database, 'users', uid, 'photos'));
       const contractors = await getDocs(collection(database, 'users', uid, 'contractors'));
       const jobs = await getDocs(collection(database, 'users', uid, 'jobs'));
+      const crew = await getDocs(collection(database, 'users', uid, 'crew'));
       const refs = [
         stateRef,
         placeRef,
         ...photos.docs.map((item) => item.ref),
         ...contractors.docs.map((item) => item.ref),
         ...jobs.docs.map((item) => item.ref),
+        ...crew.docs.map((item) => item.ref),
       ];
       for (let index = 0; index < refs.length; index += 400) {
         const batch = writeBatch(database);

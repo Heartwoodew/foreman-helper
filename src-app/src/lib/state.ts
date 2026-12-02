@@ -1,4 +1,5 @@
 import { normaliseContractors, normaliseJobs, type Contractor, type Job } from './contractors.ts';
+import { normaliseCrew, type CrewMember } from './crew.ts';
 
 export type Theme = 'light' | 'dark';
 
@@ -42,6 +43,7 @@ export type AppState = {
   quiz: QuizStats;
   contractors: Contractor[];
   jobs: Job[];
+  crew: CrewMember[];
 };
 
 export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compaction', 'traffic', 'diary'];
@@ -66,6 +68,7 @@ export function emptyState(): AppState {
     quiz: { byCard: {}, byTopic: {} },
     contractors: [],
     jobs: [],
+    crew: [],
   };
 }
 
@@ -124,6 +127,7 @@ export function normaliseState(raw: unknown): AppState {
     },
     contractors: normaliseContractors(incoming.contractors),
     jobs: normaliseJobs(incoming.jobs),
+    crew: normaliseCrew(incoming.crew),
   };
 }
 
