@@ -538,6 +538,7 @@ export function About() {
           <li>Bulking about 1.25 and an import factor about 1.3. Use the geotechnical factors when you have them.</li>
           <li>Dewatering seepage bands per 100 m². They are not a pump design.</li>
           <li>A 5% concrete waste allowance for ordering.</li>
+          <li>The home-page forecast. Wet days and high-wind days (5 mm of rain, a 60% chance, or gusts of 40 km/h) are indicative flags, not a hold point.</li>
           <li>Gold Coast stormwater bedding figures in the guide are from the 2005 SS5 edition and are flagged to confirm.</li>
         </ul>
       </section>

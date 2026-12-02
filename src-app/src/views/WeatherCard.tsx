@@ -1,0 +1,383 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  EARTHWORKS,
+  forecastUrl,
+  formatDayLabel,
+  formatDegrees,
+  formatUpdated,
+  parseOpenMeteoDaily,
+  parsePlaceSearch,
+  parseReversePlace,
+  rainSentence,
+  readCachedForecast,
+  readSavedPlace,
+  reverseGeocodeUrl,
+  searchUrl,
+  windSentence,
+  writeCachedForecast,
+  writeSavedPlace,
+  type CachedForecast,
+  type PlaceHit,
+  type SavedPlace,
+  type WeatherIcon,
+} from '../lib/weather.ts';
+
+type Busy = 'gps' | 'forecast' | 'search' | null;
+
+function storageGet(key: string): string | null {
+  return localStorage.getItem(key);
+}
+
+function storageSet(key: string, value: string): void {
+  localStorage.setItem(key, value);
+}
+
+function readInitialForecast(): CachedForecast | null {
+  try {
+    return readCachedForecast(storageGet);
+  } catch {
+    return null;
+  }
+}
+
+function readInitialPlace(): SavedPlace | null {
+  try {
+    return readSavedPlace(storageGet);
+  } catch {
+    return null;
+  }
+}
+
+function getPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: 12000,
+      maximumAge: 10 * 60 * 1000,
+    });
+  });
+}
+
+function geoCode(error: unknown): number {
+  if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'number') return error.code;
+  return 0;
+}
+
+export function WeatherCard() {
+  const [forecast, setForecast] = useState<CachedForecast | null>(readInitialForecast);
+  const [busy, setBusy] = useState<Busy>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [showSearch, setShowSearch] = useState(false);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<PlaceHit[]>([]);
+  const forecastRef = useRef(forecast);
+  const requestId = useRef(0);
+
+  const rememberPlace = useCallback((place: SavedPlace) => {
+    try {
+      writeSavedPlace(storageSet, place);
+    } catch {
+      // The forecast can still load for this visit.
+    }
+  }, []);
+
+  const remember = useCallback((next: CachedForecast) => {
+    forecastRef.current = next;
+    try {
+      writeCachedForecast(storageSet, next);
+      writeSavedPlace(storageSet, next.place);
+    } catch {
+      // Still show this visit if the phone refuses storage.
+    }
+    setForecast(next);
+  }, []);
+
+  const loadForecast = useCallback(
+    async (place: SavedPlace) => {
+      if (!navigator.onLine) {
+        setBusy(null);
+        setMessage(
+          forecastRef.current
+            ? 'No signal. Showing the forecast saved on this phone.'
+            : 'No signal, and there is no saved forecast on this phone yet.',
+        );
+        if (!forecastRef.current) setShowSearch(true);
+        return;
+      }
+      const id = requestId.current + 1;
+      requestId.current = id;
+      setBusy('forecast');
+      setMessage(null);
+      rememberPlace(place);
+      try {
+        const response = await fetch(forecastUrl(place.latitude, place.longitude), { cache: 'no-store' });
+        if (!response.ok) throw new Error('forecast');
+        const parsed = parseOpenMeteoDaily(await response.json());
+        if (!parsed.ok) throw new Error(parsed.error);
+        if (id !== requestId.current) return;
+        remember({ place, updatedAt: new Date().toISOString(), days: parsed.days });
+        setBusy(null);
+      } catch {
+        if (id !== requestId.current) return;
+        setBusy(null);
+        if (forecastRef.current) {
+          setMessage(`Could not refresh ${place.name}. Showing the forecast saved on this phone.`);
+        } else {
+          setMessage('The forecast could not load. Check the signal, or search for a suburb.');
+          setShowSearch(true);
+        }
+      }
+    },
+    [remember, rememberPlace],
+  );
+
+  const locate = useCallback(async () => {
+    setMessage(null);
+    setShowSearch(false);
+    if (!('geolocation' in navigator)) {
+      setMessage("This phone cannot share its location. Search for a suburb or town.");
+      setShowSearch(true);
+      return;
+    }
+    setBusy('gps');
+    try {
+      const position = await getPosition();
+      const { latitude, longitude } = position.coords;
+      let name = `Near ${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+      try {
+        const response = await fetch(reverseGeocodeUrl(latitude, longitude), { cache: 'no-store' });
+        if (response.ok) {
+          const placeName = parseReversePlace(await response.json());
+          if (placeName) name = placeName;
+        }
+      } catch {
+        // Coordinates still identify the forecast if the place name does not load.
+      }
+      await loadForecast({ name, latitude, longitude, source: 'gps' });
+    } catch (error) {
+      setBusy(null);
+      const denied = geoCode(error) === 1;
+      setMessage(
+        denied
+          ? 'Location is blocked. Search for the suburb or town, and this phone will remember it.'
+          : 'Location is unavailable. Search for the suburb or town.',
+      );
+      if (!forecastRef.current) setShowSearch(true);
+    }
+  }, [loadForecast]);
+
+  useEffect(() => {
+    const saved = readInitialPlace() ?? forecastRef.current?.place ?? null;
+    if (saved?.source === 'search') {
+      void loadForecast(saved);
+      return;
+    }
+    void locate();
+  }, [loadForecast, locate]);
+
+  async function onSearch(event: FormEvent) {
+    event.preventDefault();
+    const term = query.trim();
+    if (term.length < 2) {
+      setHits([]);
+      setMessage('Type at least two letters of the suburb or town.');
+      return;
+    }
+    if (!navigator.onLine) {
+      setMessage('No signal, so the place search cannot run.');
+      return;
+    }
+    setBusy('search');
+    setMessage(null);
+    try {
+      const response = await fetch(searchUrl(term), { cache: 'no-store' });
+      if (!response.ok) throw new Error('search');
+      const found = parsePlaceSearch(await response.json());
+      setHits(found);
+      setMessage(found.length === 0 ? 'No Australian suburb or town matches that.' : null);
+    } catch {
+      setHits([]);
+      setMessage('Place search did not respond. Try again when you have signal.');
+    } finally {
+      setBusy((current) => (current === 'search' ? null : current));
+    }
+  }
+
+  function choosePlace(hit: PlaceHit) {
+    setHits([]);
+    setQuery('');
+    setShowSearch(false);
+    void loadForecast({
+      name: hit.label,
+      latitude: hit.latitude,
+      longitude: hit.longitude,
+      source: 'search',
+    });
+  }
+
+  function onRefresh() {
+    const place = readInitialPlace() ?? forecastRef.current?.place ?? null;
+    if (place?.source === 'search') {
+      void loadForecast(place);
+      return;
+    }
+    void locate();
+  }
+
+  const refreshing = busy === 'gps' || busy === 'forecast';
+
+  return (
+    <section className="card weather" aria-labelledby="weather-heading" aria-busy={busy !== null}>
+      <div className="weather-head">
+        <h2 id="weather-heading">Five-day forecast</h2>
+        <button type="button" className="btn small" onClick={onRefresh} disabled={busy !== null}>
+          {refreshing ? 'Refreshing…' : 'Refresh'}
+        </button>
+      </div>
+
+      {forecast ? (
+        <>
+          <p className="weather-place">{forecast.place.name}</p>
+          <p className="fine">
+            {forecast.place.source === 'gps' ? "From this phone's location." : 'Saved place on this phone.'} Updated{' '}
+            {formatUpdated(forecast.updatedAt)}. Indicative only. A day is flagged for earthworks when rain is{' '}
+            {EARTHWORKS.rainMm} mm or more, the chance of rain is {EARTHWORKS.rainChance}% or more, or gusts reach{' '}
+            {EARTHWORKS.gustKmh} km/h.
+          </p>
+          <ul className="weather-days">
+            {forecast.days.map((day) => {
+              const flagged = day.wet || day.windy;
+              return (
+                <li key={day.date} className={flagged ? 'weather-day flagged' : 'weather-day'}>
+                  <div className="weather-day-head">
+                    <strong>{formatDayLabel(day.date)}</strong>
+                    <span className="row">
+                      {day.wet ? <span className="pill">Wet day</span> : null}
+                      {day.windy ? <span className="pill">High wind</span> : null}
+                    </span>
+                  </div>
+                  <div className="weather-main">
+                    <WeatherGlyph name={day.icon} />
+                    <div>
+                      <div>{day.summary}</div>
+                      <div className="temps">
+                        {formatDegrees(day.maxC)} <span className="fine">/ {formatDegrees(day.minC)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="fine">{rainSentence(day)}</p>
+                  <p className="fine">{windSentence(day)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : (
+        <p>{refreshing ? "Finding the forecast for this phone's location…" : 'No forecast saved on this phone yet.'}</p>
+      )}
+
+      {message ? <p className="hint" role="status">{message}</p> : null}
+
+      <div className="weather-actions">
+        {forecast?.place.source === 'search' ? (
+          <button type="button" className="btn" onClick={() => void locate()} disabled={busy !== null}>
+            Use this phone's location
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setShowSearch((open) => !open)}
+          aria-expanded={showSearch}
+        >
+          {showSearch ? 'Hide search' : 'Search for a suburb'}
+        </button>
+      </div>
+
+      {showSearch ? (
+        <form className="stack" onSubmit={(event) => void onSearch(event)}>
+          <div className="field">
+            <label htmlFor="weather-place">Suburb or town</label>
+            <input
+              id="weather-place"
+              value={query}
+              placeholder="Yatala, Beenleigh, Brisbane"
+              onChange={(event) => setQuery(event.target.value)}
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+          </div>
+          <button type="submit" className="btn primary" disabled={busy !== null}>
+            {busy === 'search' ? 'Searching…' : 'Find place'}
+          </button>
+          {hits.length > 0 ? (
+            <div className="stack">
+              {hits.map((hit) => (
+                <button key={`${hit.id}-${hit.latitude}`} type="button" className="list-link" onClick={() => choosePlace(hit)}>
+                  <strong>{hit.label}</strong>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </form>
+      ) : null}
+
+      <p className="fine">Open-Meteo forecast, Brisbane time. Saved on this phone for when you have no signal.</p>
+    </section>
+  );
+}
+
+function WeatherGlyph({ name }: { name: WeatherIcon }) {
+  const paths: Record<WeatherIcon, ReactNode> = {
+    sun: (
+      <>
+        <circle cx="12" cy="12" r="4" fill="currentColor" />
+        <path
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"
+        />
+      </>
+    ),
+    partly: (
+      <>
+        <circle cx="8" cy="8" r="3" fill="currentColor" />
+        <path stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M8 2.4v1.6M8 12v1.6M2.4 8h1.6M12 8h1.6" />
+        <path fill="currentColor" d="M9.2 18.5h8.2a3.2 3.2 0 0 0 .3-6.4 4.4 4.4 0 0 0-8.4-1A3 3 0 0 0 9.2 18.5z" />
+      </>
+    ),
+    cloud: <path fill="currentColor" d="M7.2 18.2h9.4a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6-1.2 3.3 3.3 0 0 0-.2 8.4z" />,
+    fog: (
+      <path
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        d="M4 8h16M3 12h18M5 16h14"
+      />
+    ),
+    rain: (
+      <>
+        <path fill="currentColor" d="M7 14.2h9.2a3.4 3.4 0 0 0 .3-6.8 4.8 4.8 0 0 0-9.2-1.1A3.1 3.1 0 0 0 7 14.2z" />
+        <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M8 16.6l-1 2.4M12 16.6l-1 2.4M16 16.6l-1 2.4" />
+      </>
+    ),
+    storm: (
+      <>
+        <path fill="currentColor" d="M6.8 13.4h9.4a3.4 3.4 0 0 0 .3-6.8 4.8 4.8 0 0 0-9.3-1A3.1 3.1 0 0 0 6.8 13.4z" />
+        <path fill="currentColor" d="M13 13.2h-3.2l.6 3.2H8.2L12.4 22l-.5-3.6H14.6L13 13.2z" />
+      </>
+    ),
+    snow: (
+      <>
+        <path fill="currentColor" d="M7 14h9.2a3.4 3.4 0 0 0 .3-6.8 4.8 4.8 0 0 0-9.2-1.1A3.1 3.1 0 0 0 7 14z" />
+        <path stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M8 17.2v2.4M7 18.4h2.2M12 17.2v2.4M11 18.4h2.2M16 17.2v2.4M15 18.4h2.2" />
+      </>
+    ),
+  };
+  return (
+    <svg className="weather-icon" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}

@@ -277,6 +277,37 @@ th { font-size: 0.85rem; }
 }
 .progress span { display: block; height: 100%; background: var(--accent); }
 
+.weather-head, .weather-day-head, .weather-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.weather-head { justify-content: space-between; }
+.weather-head h2 { margin: 0; }
+.weather-place { margin: 8px 0 4px; font-weight: 800; font-size: 1.15rem; }
+.weather-days {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.weather-day {
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--bg);
+}
+.weather-day.flagged { background: var(--warn-bg); }
+.weather-day-head { justify-content: space-between; }
+.weather-main { display: flex; gap: 12px; align-items: center; margin: 4px 0; }
+.weather-icon { flex: 0 0 auto; }
+.temps { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.45rem; line-height: 1.1; }
+.weather-day .fine { margin: 0; }
+.weather-actions .btn { flex: 1 1 180px; }
+
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
