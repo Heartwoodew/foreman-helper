@@ -1,5 +1,5 @@
-const CACHE = "field-helper-mx4ijoj8";
-const FILES = ["./index.html","./assets/index-C_IVWTPu.css","./assets/index-DlriWNka.js","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest"];
+const CACHE = "field-helper-mx5ob8pd";
+const FILES = ["./index.html","./assets/index-BH1ArCFO.css","./assets/index-BJoVUqCP.js","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest"];
 function abs(file) { return new URL(file, self.location).href; }
 const ASSETS = FILES.map(abs);
 self.addEventListener('install', (event) => {
@@ -17,6 +17,8 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Open-Meteo and BigDataCloud are other origins. Do not cache them.
+  // The page keeps the last forecast in localStorage and reads it offline.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
   event.respondWith((async () => {

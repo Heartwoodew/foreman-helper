@@ -35,6 +35,8 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Open-Meteo and BigDataCloud are other origins. Do not cache them.
+  // The page keeps the last forecast in localStorage and reads it offline.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
   event.respondWith((async () => {

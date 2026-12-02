@@ -3,6 +3,7 @@ import { FIRST_WEEK, STOP_CALLOUT, YOU_WILL_NEED } from '../content/guide.ts';
 import { searchContent } from '../content/search.ts';
 import { brisbaneLong } from '../lib/dates.ts';
 import { useAppState } from '../state-context.tsx';
+import { WeatherCard } from './WeatherCard.tsx';
 
 export function Home() {
   const { state } = useAppState();
@@ -26,6 +27,8 @@ export function Home() {
         <strong>Stop and call the engineer</strong>
         {STOP_CALLOUT}
       </div>
+
+      <WeatherCard />
 
       <div className="field">
         <label htmlFor="global-search">Search the guide, glossary and calculators</label>
