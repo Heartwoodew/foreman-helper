@@ -73,6 +73,7 @@ export function WeatherCard() {
   const [hits, setHits] = useState<PlaceHit[]>([]);
   const forecastRef = useRef(forecast);
   const requestId = useRef(0);
+  const pendingPlace = useRef<SavedPlace | null>(null);
 
   const rememberPlace = useCallback((place: SavedPlace) => {
     try {
@@ -107,6 +108,7 @@ export function WeatherCard() {
       }
       const id = requestId.current + 1;
       requestId.current = id;
+      pendingPlace.current = place;
       setBusy('forecast');
       setMessage(null);
       rememberPlace(place);
@@ -117,9 +119,11 @@ export function WeatherCard() {
         if (!parsed.ok) throw new Error(parsed.error);
         if (id !== requestId.current) return;
         remember({ place, updatedAt: new Date().toISOString(), days: parsed.days });
+        pendingPlace.current = null;
         setBusy(null);
       } catch {
         if (id !== requestId.current) return;
+        pendingPlace.current = null;
         setBusy(null);
         if (forecastRef.current) {
           setMessage(`Could not refresh ${place.name}. Showing the forecast saved on this phone.`);
@@ -170,6 +174,16 @@ export function WeatherCard() {
   useEffect(() => {
     const onPlace = () => {
       const place = readInitialPlace();
+      const pending = pendingPlace.current;
+      if (
+        place &&
+        pending &&
+        place.name === pending.name &&
+        place.latitude === pending.latitude &&
+        place.longitude === pending.longitude
+      ) {
+        return;
+      }
       const cached = readInitialForecast();
       const current = forecastRef.current?.place;
       const same =
