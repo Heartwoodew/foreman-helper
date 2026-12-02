@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FIRST_WEEK, YOU_WILL_NEED } from '../content/guide.ts';
 import { searchContent } from '../content/search.ts';
-import { brisbaneLong } from '../lib/dates.ts';
+import { expiryAlertCount } from '../lib/contractors.ts';
+import { brisbaneIso, brisbaneLong } from '../lib/dates.ts';
 import { useAppState } from '../state-context.tsx';
 import { RadarMap } from './RadarMap.tsx';
 import { WeatherCard } from './WeatherCard.tsx';
@@ -12,6 +13,7 @@ export function Home() {
   const hits = searchContent(query);
   const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
   const firstName = state.settings.name.split(' ')[0] || state.settings.name;
+  const contractorAlerts = expiryAlertCount(state.contractors, brisbaneIso());
 
   return (
     <div className="stack">
@@ -26,6 +28,16 @@ export function Home() {
 
       <WeatherCard />
       <RadarMap />
+
+      <a className={contractorAlerts > 0 ? 'list-link' : 'list-link'} href="#/contractors">
+        <strong>
+          Contractors
+          {contractorAlerts > 0 ? (
+            <span className="pill due"> {contractorAlerts} to check</span>
+          ) : null}
+        </strong>
+        <span className="fine">Subbies, licences, insurance and jobs.</span>
+      </a>
 
       <div className="field">
         <label htmlFor="global-search">Search the guide, glossary and calculators</label>

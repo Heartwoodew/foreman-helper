@@ -1,3 +1,5 @@
+import { normaliseContractors, normaliseJobs, type Contractor, type Job } from './contractors.ts';
+
 export type Theme = 'light' | 'dark';
 
 export type LogId = 'prestart' | 'dewatering' | 'ass' | 'pipe' | 'compaction' | 'traffic' | 'diary';
@@ -38,6 +40,8 @@ export type AppState = {
   logs: Record<LogId, LogRecord[]>;
   hours: HourEntry[];
   quiz: QuizStats;
+  contractors: Contractor[];
+  jobs: Job[];
 };
 
 export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compaction', 'traffic', 'diary'];
@@ -60,6 +64,8 @@ export function emptyState(): AppState {
     },
     hours: [],
     quiz: { byCard: {}, byTopic: {} },
+    contractors: [],
+    jobs: [],
   };
 }
 
@@ -116,6 +122,8 @@ export function normaliseState(raw: unknown): AppState {
       byCard: asTallyMap(quiz.byCard),
       byTopic: asTallyMap(quiz.byTopic),
     },
+    contractors: normaliseContractors(incoming.contractors),
+    jobs: normaliseJobs(incoming.jobs),
   };
 }
 

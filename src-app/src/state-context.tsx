@@ -10,6 +10,7 @@ import {
   type AccountUser,
   type CloudSession,
 } from './lib/cloud.ts';
+import { directoryPhotoIds } from './lib/contractors.ts';
 import { hasLocalWork, mergeAppState, mergeWeatherPlace, syncStart } from './lib/merge.ts';
 import { emptyState, type AppState } from './lib/state.ts';
 import { applyBackup, deletePhotosForUser, loadState, readDevicePhoto, saveState, setPhotoHooks, usingLocalFallback } from './lib/storage.ts';
@@ -74,6 +75,7 @@ function photoIds(state: AppState): string[] {
       for (const id of record.photoIds) ids.add(id);
     }
   }
+  for (const id of directoryPhotoIds(state.contractors, state.jobs)) ids.add(id);
   return [...ids];
 }
 

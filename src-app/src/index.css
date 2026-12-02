@@ -160,7 +160,7 @@ textarea { min-height: 96px; resize: vertical; }
 
 .seg { display: flex; gap: 6px; }
 .seg button { flex: 1; }
-.seg button[aria-checked='true'], .chip.on {
+.seg button[aria-checked='true'], .seg a[aria-current='page'], .chip.on {
   background: var(--ink);
   color: var(--bg);
 }
@@ -236,6 +236,8 @@ legend { font-weight: 800; margin-bottom: 8px; }
   font-weight: 750;
   background: var(--chip);
 }
+.pill.due { background: var(--warn-bg); }
+.pill.bad { background: var(--bad-bg); }
 a.back, button.back {
   min-height: 44px;
   display: inline-flex;

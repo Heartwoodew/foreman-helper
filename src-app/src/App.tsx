@@ -4,6 +4,7 @@ import { parseHash, routeKey, tabFor, type Route, type TabId } from './router.ts
 import { useAppState } from './state-context.tsx';
 import { Calcs } from './views/Calcs.tsx';
 import { Account } from './views/Account.tsx';
+import { Contractors } from './views/Contractors.tsx';
 import { About, Backup, Examples, FirstWeek, HoldPoints, Hours, MoreHome, Toolbox, Units } from './views/Extras.tsx';
 import { Guide } from './views/Guide.tsx';
 import { Home } from './views/Home.tsx';
@@ -116,6 +117,7 @@ function Shell() {
         {route.page === 'examples' ? <Examples /> : null}
         {route.page === 'about' ? <About /> : null}
         {route.page === 'account' ? <Account /> : null}
+        {route.page === 'contractors' ? <Contractors mode={route.mode} id={route.id} /> : null}
       </main>
       {printing ? null : (
         <nav className="tabbar no-print" aria-label="Sections">

@@ -15,6 +15,7 @@ import { useAppState, restoreIntoApp } from '../state-context.tsx';
 export function MoreHome() {
   const links = [
     ['#/account', 'Account', 'Sign in to keep records with you. The phone still works without an account.'],
+    ['#/contractors', 'Contractors', 'Subbies, QBCC and insurance dates, and the jobs they are on.'],
     ['#/quiz', 'Quiz', 'Flashcards and multiple choice for the interview questions.'],
     ['#/first-week', 'First week', 'The ten things to have in hand before you break ground.'],
     ['#/hold-points', 'Hold points', 'A reminder list. The project ITP is the one that counts.'],
