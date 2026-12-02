@@ -14,6 +14,7 @@ import { useAppState, restoreIntoApp } from '../state-context.tsx';
 
 export function MoreHome() {
   const links = [
+    ['#/account', 'Account', 'Sign in to keep records with you. The phone still works without an account.'],
     ['#/quiz', 'Quiz', 'Flashcards and multiple choice for the interview questions.'],
     ['#/first-week', 'First week', 'The ten things to have in hand before you break ground.'],
     ['#/hold-points', 'Hold points', 'A reminder list. The project ITP is the one that counts.'],
@@ -560,6 +561,7 @@ export function About() {
       <section className="card">
         <h2>Install it</h2>
         <p>Open this page once while you have signal, then add it to the home screen. After that it opens with no signal.</p>
+        <p>An account is optional. Without one, records stay on this phone. With one, they sync to that account and are cleared from the signed-in view when you sign out.</p>
         <p>iPhone: Share, then Add to Home Screen.</p>
         <p>Android: the browser menu, then Install app or Add to Home screen.</p>
       </section>

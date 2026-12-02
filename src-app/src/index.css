@@ -82,6 +82,22 @@ img { max-width: 100%; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.account-chip {
+  min-height: 44px;
+  max-width: 9.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
 .brand { margin: 0; font-weight: 800; font-size: 1.15rem; }
 h1 { font-size: 1.7rem; line-height: 1.15; margin: 0 0 8px; }
 h2 { font-size: 1.2rem; margin: 0 0 8px; }

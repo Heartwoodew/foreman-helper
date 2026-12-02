@@ -11,6 +11,7 @@ import {
   rainSentence,
   readCachedForecast,
   readSavedPlace,
+  WEATHER_PLACE_EVENT,
   reverseGeocodeUrl,
   searchUrl,
   windSentence,
@@ -164,6 +165,28 @@ export function WeatherCard() {
       );
       if (!forecastRef.current) setShowSearch(true);
     }
+  }, [loadForecast]);
+
+  useEffect(() => {
+    const onPlace = () => {
+      const place = readInitialPlace();
+      const cached = readInitialForecast();
+      const current = forecastRef.current?.place;
+      const same =
+        place &&
+        current &&
+        current.name === place.name &&
+        current.latitude === place.latitude &&
+        current.longitude === place.longitude;
+      if (cached && (!place || (cached.place.name === place.name && cached.place.latitude === place.latitude))) {
+        forecastRef.current = cached;
+        setForecast(cached);
+        return;
+      }
+      if (place && !same) void loadForecast(place);
+    };
+    window.addEventListener(WEATHER_PLACE_EVENT, onPlace);
+    return () => window.removeEventListener(WEATHER_PLACE_EVENT, onPlace);
   }, [loadForecast]);
 
   useEffect(() => {

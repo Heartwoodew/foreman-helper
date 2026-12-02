@@ -135,6 +135,7 @@ function Editor({
 }) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
+  const [photoNote, setPhotoNote] = useState('');
   const [busy, setBusy] = useState(false);
   const sessionAdded = useRef<string[]>([]);
 
@@ -147,7 +148,8 @@ function Editor({
       for (const file of list) {
         const blob = await shrinkImage(file);
         const id = crypto.randomUUID();
-        await savePhoto(id, blob);
+        const note = await savePhoto(id, blob);
+        if (note) setPhotoNote(note);
         sessionAdded.current.push(id);
         ids.push(id);
       }
@@ -252,7 +254,7 @@ function Editor({
         <textarea id="entry-notes" value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
       </div>
       <div className="field">
-        <label htmlFor="entry-photos">Photos, stored on this phone</label>
+        <label htmlFor="entry-photos">Photos</label>
         <input id="entry-photos" type="file" accept="image/*" multiple onChange={(event) => void addPhotos(event.target.files)} />
       </div>
       <div className="thumbs">
@@ -265,6 +267,7 @@ function Editor({
           </figure>
         ))}
       </div>
+      {photoNote ? <p className="hint">{photoNote}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
       <button type="submit" className="btn primary block" disabled={busy}>
         {busy ? 'Saving photo…' : 'Save entry'}

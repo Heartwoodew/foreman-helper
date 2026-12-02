@@ -12,9 +12,10 @@ export type Route =
   | { page: 'hours' }
   | { page: 'backup' }
   | { page: 'examples' }
-  | { page: 'about' };
+  | { page: 'about' }
+  | { page: 'account' };
 
-const MORE = new Set(['more', 'quiz', 'first-week', 'hold-points', 'toolbox', 'units', 'hours', 'backup', 'examples', 'about']);
+const MORE = new Set(['more', 'quiz', 'first-week', 'hold-points', 'toolbox', 'units', 'hours', 'backup', 'examples', 'about', 'account']);
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');

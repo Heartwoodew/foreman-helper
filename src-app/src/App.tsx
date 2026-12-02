@@ -3,6 +3,7 @@ import { Icon } from './components/ui.tsx';
 import { parseHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
 import { useAppState } from './state-context.tsx';
 import { Calcs } from './views/Calcs.tsx';
+import { Account } from './views/Account.tsx';
 import { About, Backup, Examples, FirstWeek, HoldPoints, Hours, MoreHome, Toolbox, Units } from './views/Extras.tsx';
 import { Guide } from './views/Guide.tsx';
 import { Home } from './views/Home.tsx';
@@ -49,7 +50,8 @@ const TABS: { id: TabId; href: string; label: string }[] = [
 
 function Shell() {
   const route = useRoute();
-  const { state, update, storageNote } = useAppState();
+  const { state, update, storageNote, user, authReady, uploadOffer, accountNote, acceptUpload, declineUpload } = useAppState();
+  const accountLabel = !authReady ? 'Account' : user ? user.email?.split('@')[0] || 'Signed in' : 'Sign in';
   const tab = tabFor(route);
   const printing = route.page === 'logs' && route.print;
 
@@ -63,21 +65,41 @@ function Shell() {
           <p className="kicker">Civcorp · Yatala</p>
           <p className="brand">Field Helper</p>
         </div>
-        <button
-          type="button"
-          className="btn small"
-          onClick={() =>
-            update((prev) => ({
-              ...prev,
-              settings: { ...prev.settings, theme: prev.settings.theme === 'dark' ? 'light' : 'dark' },
-            }))
-          }
-        >
-          {state.settings.theme === 'dark' ? 'Light' : 'Dark'}
-        </button>
+        <div className="row">
+          <a className="account-chip" href="#/account">
+            {accountLabel}
+          </a>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() =>
+              update((prev) => ({
+                ...prev,
+                settings: { ...prev.settings, theme: prev.settings.theme === 'dark' ? 'light' : 'dark' },
+              }))
+            }
+          >
+            {state.settings.theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+        </div>
       </header>
       <OnlineFlag />
       {storageNote ? <p className="callout warn no-print">{storageNote}</p> : null}
+      {accountNote ? <p className="callout no-print">{accountNote}</p> : null}
+      {uploadOffer ? (
+        <div className="callout warn no-print">
+          <strong>Upload this phone's records?</strong>
+          <p>You are signed in. Records already on this phone can be merged into the account. Nothing already in the account is removed.</p>
+          <div className="row">
+            <button type="button" className="btn primary" onClick={() => void acceptUpload()}>
+              Upload and merge
+            </button>
+            <button type="button" className="btn" onClick={declineUpload}>
+              Not now
+            </button>
+          </div>
+        </div>
+      ) : null}
       <main id="content">
         {route.page === 'home' ? <Home /> : null}
         {route.page === 'guide' ? <Guide topicId={route.topic} /> : null}
@@ -93,6 +115,7 @@ function Shell() {
         {route.page === 'backup' ? <Backup /> : null}
         {route.page === 'examples' ? <Examples /> : null}
         {route.page === 'about' ? <About /> : null}
+        {route.page === 'account' ? <Account /> : null}
       </main>
       {printing ? null : (
         <nav className="tabbar no-print" aria-label="Sections">

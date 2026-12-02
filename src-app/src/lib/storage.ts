@@ -7,6 +7,23 @@ const DB_VERSION = 1;
 const LS_STATE = 'ffh-state-v1';
 const LS_PHOTO = 'ffh-photo:';
 
+type PhotoHooks = {
+  save?: (id: string, blob: Blob) => Promise<string | null>;
+  get?: (id: string) => Promise<Blob | undefined>;
+  remove?: (id: string) => Promise<void>;
+};
+
+let photoHooks: PhotoHooks = {};
+
+/** While an account is signed in, photos go through these hooks instead of the shared phone store. */
+export function setPhotoHooks(next: PhotoHooks): void {
+  photoHooks = next;
+}
+
+function userPhotoKey(uid: string, id: string): string {
+  return `${uid}:${id}`;
+}
+
 let preferLocal = false;
 
 export function usingLocalFallback(): boolean {
@@ -85,37 +102,96 @@ export async function saveState(state: AppState): Promise<void> {
   await transactionDone(tx);
 }
 
-export async function savePhoto(id: string, blob: Blob): Promise<void> {
+async function putPhoto(key: string, blob: Blob): Promise<void> {
   const db = await database();
   if (!db) {
-    localStorage.setItem(LS_PHOTO + id, await blobToDataUrl(blob));
+    localStorage.setItem(LS_PHOTO + key, await blobToDataUrl(blob));
     return;
   }
   const tx = db.transaction('photos', 'readwrite');
-  tx.objectStore('photos').put(blob, id);
+  tx.objectStore('photos').put(blob, key);
   await transactionDone(tx);
 }
 
-export async function getPhoto(id: string): Promise<Blob | undefined> {
+async function readPhoto(key: string): Promise<Blob | undefined> {
   const db = await database();
   if (!db) {
-    const dataUrl = localStorage.getItem(LS_PHOTO + id);
+    const dataUrl = localStorage.getItem(LS_PHOTO + key);
     return dataUrl ? dataUrlToBlob(dataUrl) : undefined;
   }
   const tx = db.transaction('photos', 'readonly');
-  const stored = await requestResult(tx.objectStore('photos').get(id));
+  const stored = await requestResult(tx.objectStore('photos').get(key));
   return stored instanceof Blob ? stored : undefined;
 }
 
-export async function deletePhoto(id: string): Promise<void> {
+async function removePhoto(key: string): Promise<void> {
   const db = await database();
   if (!db) {
-    localStorage.removeItem(LS_PHOTO + id);
+    localStorage.removeItem(LS_PHOTO + key);
     return;
   }
   const tx = db.transaction('photos', 'readwrite');
-  tx.objectStore('photos').delete(id);
+  tx.objectStore('photos').delete(key);
   await transactionDone(tx);
+}
+
+/** Phone-only photo, ignoring any signed-in account hook. */
+export async function readDevicePhoto(id: string): Promise<Blob | undefined> {
+  return readPhoto(id);
+}
+
+export async function saveUidPhoto(uid: string, id: string, blob: Blob): Promise<void> {
+  await putPhoto(userPhotoKey(uid, id), blob);
+}
+
+export async function readUidPhoto(uid: string, id: string): Promise<Blob | undefined> {
+  return readPhoto(userPhotoKey(uid, id));
+}
+
+export async function deleteUidPhoto(uid: string, id: string): Promise<void> {
+  await removePhoto(userPhotoKey(uid, id));
+}
+
+/** Drop photos that belonged to a signed-in account, including ones too big to sync. */
+export async function deletePhotosForUser(uid: string): Promise<void> {
+  const prefix = `${uid}:`;
+  const db = await database();
+  if (!db) {
+    const keys: string[] = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(LS_PHOTO + prefix)) keys.push(key);
+    }
+    for (const key of keys) localStorage.removeItem(key);
+    return;
+  }
+  const tx = db.transaction('photos', 'readwrite');
+  const store = tx.objectStore('photos');
+  const keys = await requestResult(store.getAllKeys());
+  for (const key of keys) {
+    if (String(key).startsWith(prefix)) store.delete(key);
+  }
+  await transactionDone(tx);
+}
+
+/** Returns a note when the photo could not be stored in the account. */
+export async function savePhoto(id: string, blob: Blob): Promise<string | null> {
+  if (photoHooks.save) return photoHooks.save(id, blob);
+  await putPhoto(id, blob);
+  return null;
+}
+
+export async function getPhoto(id: string): Promise<Blob | undefined> {
+  if (photoHooks.get) {
+    const cloud = await photoHooks.get(id);
+    if (cloud) return cloud;
+  }
+  return readPhoto(id);
+}
+
+export async function deletePhoto(id: string): Promise<void> {
+  if (photoHooks.remove) await photoHooks.remove(id);
+  await removePhoto(id);
 }
 
 function photoIds(state: AppState): string[] {
