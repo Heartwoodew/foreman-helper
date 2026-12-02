@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  EARTHWORKS,
   forecastUrl,
   formatDayLabel,
   formatDegrees,
+  formatMm,
+  formatPercent,
   formatUpdated,
   parseOpenMeteoDaily,
   parsePlaceSearch,
@@ -24,6 +25,13 @@ import {
 } from '../lib/weather.ts';
 
 type Busy = 'gps' | 'forecast' | 'search' | null;
+
+function shortDay(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(date);
+}
 
 function storageGet(key: string): string | null {
   return localStorage.getItem(key);
@@ -274,61 +282,51 @@ export function WeatherCard() {
 
       {forecast ? (
         <>
-          <p className="weather-place">{forecast.place.name}</p>
-          <p className="fine">
-            {forecast.place.source === 'gps' ? "From this phone's location." : 'Saved place on this phone.'} Updated{' '}
-            {formatUpdated(forecast.updatedAt)}. Indicative only. A day is flagged for earthworks when rain is{' '}
-            {EARTHWORKS.rainMm} mm or more, the chance of rain is {EARTHWORKS.rainChance}% or more, or gusts reach{' '}
-            {EARTHWORKS.gustKmh} km/h.
+          <p className="forecast-meta">
+            <span className="forecast-where">{forecast.place.name}</span>
+            <span>{formatUpdated(forecast.updatedAt)}</span>
           </p>
-          <ul className="weather-days">
-            {forecast.days.map((day) => {
-              const flagged = day.wet || day.windy;
-              return (
-                <li key={day.date} className={flagged ? 'weather-day flagged' : 'weather-day'}>
-                  <div className="weather-day-head">
-                    <strong>{formatDayLabel(day.date)}</strong>
-                    <span className="row">
-                      {day.wet ? <span className="pill">Wet day</span> : null}
-                      {day.windy ? <span className="pill">High wind</span> : null}
-                    </span>
-                  </div>
-                  <div className="weather-main">
-                    <WeatherGlyph name={day.icon} />
-                    <div>
-                      <div>{day.summary}</div>
-                      <div className="temps">
-                        {formatDegrees(day.maxC)} <span className="fine">/ {formatDegrees(day.minC)}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <p className="fine">{rainSentence(day)}</p>
-                  <p className="fine">{windSentence(day)}</p>
-                </li>
-              );
-            })}
-          </ul>
+          <ol className="forecast-strip">
+            {forecast.days.map((day) => (
+              <li
+                key={day.date}
+                className={day.wet || day.windy ? 'forecast-col flagged' : 'forecast-col'}
+                aria-label={`${formatDayLabel(day.date)}, ${day.summary}. ${formatDegrees(day.maxC)} max, ${formatDegrees(day.minC)} min. ${rainSentence(day)}. ${windSentence(day)}.${day.wet ? ' Wet day.' : ''}${day.windy ? ' High wind.' : ''}`}
+              >
+                <span className="forecast-day">{shortDay(day.date)}</span>
+                <WeatherGlyph name={day.icon} />
+                <span className="forecast-max">{formatDegrees(day.maxC)}</span>
+                <span className="forecast-min">{formatDegrees(day.minC)}</span>
+                <span className="forecast-rain">{formatMm(day.rainMm)}</span>
+                <span className="forecast-rain">{formatPercent(day.rainChance)}</span>
+                <span className="forecast-gust">{Math.round(day.gustKmh)} km/h</span>
+                <span className="forecast-flags">
+                  {day.wet ? <span className="flag wet">Wet</span> : null}
+                  {day.windy ? <span className="flag wind">Wind</span> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
         </>
       ) : (
         <p>{refreshing ? "Finding the forecast for this phone's location…" : 'No forecast saved on this phone yet.'}</p>
       )}
 
-      {message ? <p className="hint" role="status">{message}</p> : null}
+      {message ? (
+        <p className="hint" role="status">
+          {message}
+        </p>
+      ) : null}
 
       <div className="weather-actions">
+        <button type="button" className="btn small" onClick={() => setShowSearch((open) => !open)} aria-expanded={showSearch}>
+          {showSearch ? 'Hide search' : 'Place'}
+        </button>
         {forecast?.place.source === 'search' ? (
-          <button type="button" className="btn" onClick={() => void locate()} disabled={busy !== null}>
-            Use this phone's location
+          <button type="button" className="btn small" onClick={() => void locate()} disabled={busy !== null}>
+            Use GPS
           </button>
         ) : null}
-        <button
-          type="button"
-          className="btn"
-          onClick={() => setShowSearch((open) => !open)}
-          aria-expanded={showSearch}
-        >
-          {showSearch ? 'Hide search' : 'Search for a suburb'}
-        </button>
       </div>
 
       {showSearch ? (
@@ -358,8 +356,6 @@ export function WeatherCard() {
           ) : null}
         </form>
       ) : null}
-
-      <p className="fine">Open-Meteo forecast, Brisbane time. Saved on this phone for when you have no signal.</p>
     </section>
   );
 }
@@ -413,7 +409,7 @@ function WeatherGlyph({ name }: { name: WeatherIcon }) {
     ),
   };
   return (
-    <svg className="weather-icon" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+    <svg className="weather-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
       {paths[name]}
     </svg>
   );
