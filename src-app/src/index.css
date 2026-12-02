@@ -302,6 +302,49 @@ th { font-size: 0.85rem; }
 .weather-head { justify-content: space-between; }
 .weather-head h2 { margin: 0; }
 .weather-place { margin: 8px 0 4px; font-weight: 800; font-size: 1.15rem; }
+.radar-map {
+  height: 280px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--chip);
+}
+.map-placeholder {
+  min-height: 180px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--chip);
+  font-weight: 750;
+  padding: 16px;
+}
+.radar-time { margin: 8px 0 0; font-weight: 750; font-variant-numeric: tabular-nums; }
+.radar-controls { display: flex; gap: 8px; margin-top: 8px; }
+.radar-controls .btn { flex: 1; }
+.leaflet-container { background: var(--chip); font: inherit; }
+.leaflet-bar { border: 2px solid var(--line) !important; border-radius: 12px !important; overflow: hidden; }
+.leaflet-bar a, .leaflet-bar a:hover {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 1.35rem;
+  color: var(--ink);
+  background: var(--bg-elev);
+  border-bottom-color: var(--line);
+}
+.leaflet-control-attribution {
+  font-size: 11px;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  color: var(--ink);
+}
+.leaflet-control-attribution a { color: inherit; }
+[data-theme='dark'] .radar-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9);
+}
 .weather-days {
   list-style: none;
   padding: 0;

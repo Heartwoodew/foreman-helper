@@ -481,6 +481,7 @@ export function readSavedPlace(getItem: (key: string) => string | null): SavedPl
 export function writeSavedPlace(setItem: (key: string, value: string) => void, place: SavedPlace): void {
   setItem(WEATHER_PLACE_KEY, JSON.stringify(place));
   placeSync?.(place);
+  broadcastPlace();
 }
 
 /** Apply a place from the account without sending it straight back to the account. */
