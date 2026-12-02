@@ -191,6 +191,25 @@ export async function confirmPassword(password: string): Promise<void> {
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
 }
 
+async function mirrorDocs(database: Firestore, uid: string, name: 'contractors' | 'jobs', items: { id: string }[]): Promise<void> {
+  const folder = collection(database, 'users', uid, name);
+  let existing: string[] = [];
+  try {
+    const snap = await getDocs(folder);
+    existing = snap.docs.map((item) => item.id);
+  } catch {
+    existing = [];
+  }
+  const next = new Set(items.map((item) => item.id));
+  for (const item of items) {
+    const plain = JSON.parse(JSON.stringify(item)) as { id: string };
+    await setDoc(doc(database, 'users', uid, name, item.id), plain);
+  }
+  for (const id of existing) {
+    if (!next.has(id)) await deleteDoc(doc(database, 'users', uid, name, id));
+  }
+}
+
 function placeFromDoc(value: unknown): SavedPlace | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Record<string, unknown>;
@@ -264,6 +283,8 @@ export function openUserCloud(
       const plain = normaliseState(JSON.parse(JSON.stringify(state)) as unknown);
       lastStateJson = JSON.stringify(plain);
       await setDoc(stateRef, { state: plain, updatedAt: new Date().toISOString() });
+      await mirrorDocs(database, uid, 'contractors', plain.contractors);
+      await mirrorDocs(database, uid, 'jobs', plain.jobs);
     },
     async writePlace(place) {
       if (!canWrite) return;
@@ -306,7 +327,15 @@ export function openUserCloud(
     },
     async deleteAll() {
       const photos = await getDocs(collection(database, 'users', uid, 'photos'));
-      const refs = [stateRef, placeRef, ...photos.docs.map((item) => item.ref)];
+      const contractors = await getDocs(collection(database, 'users', uid, 'contractors'));
+      const jobs = await getDocs(collection(database, 'users', uid, 'jobs'));
+      const refs = [
+        stateRef,
+        placeRef,
+        ...photos.docs.map((item) => item.ref),
+        ...contractors.docs.map((item) => item.ref),
+        ...jobs.docs.map((item) => item.ref),
+      ];
       for (let index = 0; index < refs.length; index += 400) {
         const batch = writeBatch(database);
         for (const ref of refs.slice(index, index + 400)) batch.delete(ref);

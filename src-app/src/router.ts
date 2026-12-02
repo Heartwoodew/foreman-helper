@@ -13,7 +13,8 @@ export type Route =
   | { page: 'backup' }
   | { page: 'examples' }
   | { page: 'about' }
-  | { page: 'account' };
+  | { page: 'account' }
+  | { page: 'contractors'; mode: 'people' | 'jobs' | 'person' | 'job'; id: string | null };
 
 const MORE = new Set(['more', 'quiz', 'first-week', 'hold-points', 'toolbox', 'units', 'hours', 'backup', 'examples', 'about', 'account']);
 
@@ -24,6 +25,12 @@ export function parseHash(hash: string): Route {
   if (head === 'guide') return { page: 'guide', topic: second ?? null };
   if (head === 'calcs') return { page: 'calcs', calc: second ?? null };
   if (head === 'logs') return { page: 'logs', log: second ?? null, print: third === 'print' };
+  if (head === 'contractors') {
+    if (!second) return { page: 'contractors', mode: 'people', id: null };
+    if (second === 'jobs') return { page: 'contractors', mode: 'jobs', id: null };
+    if (second === 'job') return { page: 'contractors', mode: 'job', id: third ?? 'new' };
+    return { page: 'contractors', mode: 'person', id: second };
+  }
   if (MORE.has(head)) return { page: head } as Route;
   return { page: 'home' };
 }
@@ -42,5 +49,6 @@ export function routeKey(route: Route): string {
   if (route.page === 'guide') return `guide:${route.topic ?? ''}`;
   if (route.page === 'calcs') return `calcs:${route.calc ?? ''}`;
   if (route.page === 'logs') return `logs:${route.log ?? ''}:${route.print ? 'print' : ''}`;
+  if (route.page === 'contractors') return `contractors:${route.mode}:${route.id ?? ''}`;
   return route.page;
 }
