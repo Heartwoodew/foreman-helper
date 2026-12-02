@@ -1,5 +1,5 @@
-const CACHE = "field-helper-mx5ob8pd";
-const FILES = ["./index.html","./assets/index-BH1ArCFO.css","./assets/index-BJoVUqCP.js","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest"];
+const CACHE = "field-helper-mx5ot9w8";
+const FILES = ["./index.html","./assets/index-CqWxo-oM.css","./assets/index-eCX86P9V.js","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest"];
 function abs(file) { return new URL(file, self.location).href; }
 const ASSETS = FILES.map(abs);
 self.addEventListener('install', (event) => {

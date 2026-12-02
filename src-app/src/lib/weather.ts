@@ -13,6 +13,21 @@ export const EARTHWORKS = {
 
 export const WEATHER_STORAGE_KEY = 'ffh-weather-v1';
 export const WEATHER_PLACE_KEY = 'ffh-weather-place-v1';
+/** Snapshot of this phone’s place and forecast, restored when an account signs out. */
+export const DEVICE_WEATHER_KEY = 'ffh-weather-device-stash';
+export const WEATHER_PLACE_EVENT = 'ffh-weather-place';
+
+let placeSync: ((place: SavedPlace) => void) | null = null;
+
+/** Called when this phone saves a place, so a signed-in account can copy it. */
+export function setWeatherPlaceSync(listener: ((place: SavedPlace) => void) | null): void {
+  placeSync = listener;
+}
+
+function broadcastPlace(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(WEATHER_PLACE_EVENT));
+}
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
@@ -465,4 +480,47 @@ export function readSavedPlace(getItem: (key: string) => string | null): SavedPl
 
 export function writeSavedPlace(setItem: (key: string, value: string) => void, place: SavedPlace): void {
   setItem(WEATHER_PLACE_KEY, JSON.stringify(place));
+  placeSync?.(place);
+}
+
+/** Apply a place from the account without sending it straight back to the account. */
+export function applySavedPlace(setItem: (key: string, value: string) => void, place: SavedPlace): void {
+  setItem(WEATHER_PLACE_KEY, JSON.stringify(place));
+  broadcastPlace();
+}
+
+type WeatherStore = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+  removeItem: (key: string) => void;
+};
+
+/** Keep the phone’s forecast aside before an account replaces it. Does nothing if a stash already exists. */
+export function stashDeviceWeather(store: WeatherStore): void {
+  if (store.getItem(DEVICE_WEATHER_KEY) !== null) return;
+  store.setItem(
+    DEVICE_WEATHER_KEY,
+    JSON.stringify({
+      place: store.getItem(WEATHER_PLACE_KEY),
+      forecast: store.getItem(WEATHER_STORAGE_KEY),
+    }),
+  );
+}
+
+/** Put the phone’s forecast back and drop the stash. */
+export function restoreDeviceWeather(store: WeatherStore): void {
+  const raw = store.getItem(DEVICE_WEATHER_KEY);
+  if (raw === null) return;
+  store.removeItem(DEVICE_WEATHER_KEY);
+  try {
+    const parsed = JSON.parse(raw) as { place?: string | null; forecast?: string | null };
+    if (parsed.place) store.setItem(WEATHER_PLACE_KEY, parsed.place);
+    else store.removeItem(WEATHER_PLACE_KEY);
+    if (parsed.forecast) store.setItem(WEATHER_STORAGE_KEY, parsed.forecast);
+    else store.removeItem(WEATHER_STORAGE_KEY);
+  } catch {
+    store.removeItem(WEATHER_PLACE_KEY);
+    store.removeItem(WEATHER_STORAGE_KEY);
+  }
+  broadcastPlace();
 }

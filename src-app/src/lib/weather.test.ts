@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEVICE_WEATHER_KEY,
   EARTHWORKS,
   earthworksFlags,
   forecastUrl,
@@ -13,9 +14,12 @@ import {
   rainSentence,
   readCachedForecast,
   readSavedPlace,
+  restoreDeviceWeather,
+  stashDeviceWeather,
   weatherIcon,
   weatherSummary,
   windCompass,
+  WEATHER_STORAGE_KEY,
   windSentence,
   writeCachedForecast,
   writeSavedPlace,
@@ -193,6 +197,29 @@ describe('forecast cache', () => {
     writeSavedPlace((key, value) => memory.set(key, value), place);
     expect(readSavedPlace((key) => memory.get(key) ?? null)).toEqual(place);
     expect(readSavedPlace(() => '{"name":"X"}')).toBeNull();
+  });
+
+  it('restores the phone forecast after an account overwrites it', () => {
+    const memory = new Map<string, string>();
+    const store = {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        memory.set(key, value);
+      },
+      removeItem: (key: string) => {
+        memory.delete(key);
+      },
+    };
+    writeSavedPlace(store.setItem, { name: 'Yatala, Queensland', latitude: -27.7, longitude: 153.2, source: 'search' });
+    store.setItem(WEATHER_STORAGE_KEY, '{"place":"phone"}');
+    stashDeviceWeather(store);
+    writeSavedPlace(store.setItem, { name: 'Beenleigh, Queensland', latitude: -27.71, longitude: 153.2, source: 'gps' });
+    store.setItem(WEATHER_STORAGE_KEY, '{"place":"account"}');
+    stashDeviceWeather(store);
+    restoreDeviceWeather(store);
+    expect(readSavedPlace(store.getItem)?.name).toBe('Yatala, Queensland');
+    expect(store.getItem(WEATHER_STORAGE_KEY)).toBe('{"place":"phone"}');
+    expect(store.getItem(DEVICE_WEATHER_KEY)).toBeNull();
   });
 });
 

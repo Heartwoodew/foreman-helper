@@ -4,7 +4,7 @@ A mobile-first field aide for Alex Daly, industrial development foreman, Civcorp
 
 The notes come from the December 2026 crash course. Calculators, checklists and logs were added for the phone. It is not a specification. If a number disagrees with the project spec or the ITP, use those.
 
-Records stay in this browser (IndexedDB, with a localStorage fallback). Logs and photos are not sent to a server. The home-page forecast sends a location to Open-Meteo (and a place-name lookup) when there is signal, then keeps the last forecast on the phone.
+Records stay on this phone until you sign in. An optional account syncs logs, checklists, diary, quiz scores, settings, hours and the weather place to that account. Photos small enough to fit are included. Without an account, or without signal, the phone still works on its own. Signing out clears that account’s copy from the phone. The home-page forecast sends a location to Open-Meteo when there is signal, then keeps the last forecast on the phone.
 
 ## Run it locally
 
@@ -53,6 +53,7 @@ Open the installed icon once after an update, while you have signal, so the new 
 - Quiz flashcards and multiple choice, with a score and weak topics.
 - First-week checklist, hold-point reminders, a toolbox-talk picker, a units converter, and a plant and crew hours tally.
 - A five-day forecast on the home page, from the phone’s location or a suburb search. Wet days and high-wind days are flagged as indicative.
+- An optional account (email or Google) with sync for one person’s records. The phone still works signed out.
 - Light theme for the sun, and a dark option. Large tap targets and a bottom tab bar.
 
 ## Rules of thumb
