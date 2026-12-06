@@ -52,7 +52,7 @@ export function RadarMap() {
     const onPlace = () => {
       const next = currentPlace();
       setPlace((previous) => {
-        if (!next) return previous;
+        if (!next) return null;
         if (
           previous &&
           previous.name === next.name &&

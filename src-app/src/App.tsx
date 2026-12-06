@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './components/ui.tsx';
+import { geocodeSite, pinProjectWeather, projectLabel, projectSite } from './lib/projects.ts';
 import { parseHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
 import { useAppState } from './state-context.tsx';
+import { useCurrentProject } from './use-project.ts';
 import { Calcs } from './views/Calcs.tsx';
 import { Account } from './views/Account.tsx';
 import { Contractors } from './views/Contractors.tsx';
@@ -10,6 +12,7 @@ import { About, Backup, Examples, FirstWeek, HoldPoints, Hours, MoreHome, Toolbo
 import { Guide } from './views/Guide.tsx';
 import { Home } from './views/Home.tsx';
 import { Logs } from './views/Logs.tsx';
+import { Projects } from './views/Projects.tsx';
 import { Quiz } from './views/Quiz.tsx';
 
 function useRoute(): Route {
@@ -50,9 +53,51 @@ const TABS: { id: TabId; href: string; label: string }[] = [
   { id: 'more', href: '#/more', label: 'More' },
 ];
 
+function ProjectSiteSync() {
+  const { update } = useAppState();
+  const { project } = useCurrentProject();
+  const { id, place, latitude, longitude } = project;
+  const site = projectSite(project);
+  const siteStamp = site ? `${id}|${site.name}|${site.latitude}|${site.longitude}` : `${id}|`;
+
+  useEffect(() => {
+    pinProjectWeather(projectSite(project));
+  }, [siteStamp, project]);
+
+  useEffect(() => {
+    const address = place.trim();
+    if (latitude != null && longitude != null) return;
+    if (address.length < 2) return;
+    let cancelled = false;
+    const run = () => {
+      if (cancelled || !navigator.onLine) return;
+      void geocodeSite(address).then((hit) => {
+        if (cancelled || !hit) return;
+        update((prev) => ({
+          ...prev,
+          projects: prev.projects.map((item) =>
+            item.id === id && item.place.trim() === address && item.latitude == null
+              ? { ...item, latitude: hit.latitude, longitude: hit.longitude }
+              : item,
+          ),
+        }));
+      });
+    };
+    run();
+    window.addEventListener('online', run);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', run);
+    };
+  }, [id, place, latitude, longitude, update]);
+
+  return null;
+}
+
 function Shell() {
   const route = useRoute();
   const { state, update, storageNote, user, authReady, uploadOffer, accountNote, acceptUpload, declineUpload } = useAppState();
+  const { project } = useCurrentProject();
   const accountLabel = !authReady ? 'Account' : user ? user.email?.split('@')[0] || 'Signed in' : 'Sign in';
   const tab = tabFor(route);
   const printing = route.page === 'logs' && route.print;
@@ -63,8 +108,10 @@ function Shell() {
         Skip to content
       </a>
       <header className="topbar no-print">
-        <div>
-          <p className="kicker">Civcorp · Yatala</p>
+        <div className="topbar-title">
+          <a className="kicker kicker-link" href="#/projects">
+            {projectLabel(project)}
+          </a>
           <p className="brand">Field Helper</p>
         </div>
         <div className="row">
@@ -85,6 +132,7 @@ function Shell() {
           </button>
         </div>
       </header>
+      <ProjectSiteSync />
       <OnlineFlag />
       {storageNote ? <p className="callout warn no-print">{storageNote}</p> : null}
       {accountNote ? <p className="callout no-print">{accountNote}</p> : null}
@@ -120,6 +168,7 @@ function Shell() {
         {route.page === 'account' ? <Account /> : null}
         {route.page === 'contractors' ? <Contractors mode={route.mode} id={route.id} /> : null}
         {route.page === 'crew' ? <Crew id={route.id} /> : null}
+        {route.page === 'projects' ? <Projects id={route.id} /> : null}
       </main>
       {printing ? null : (
         <nav className="tabbar no-print" aria-label="Sections">

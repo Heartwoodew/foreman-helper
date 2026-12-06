@@ -4,12 +4,17 @@ import { searchContent } from '../content/search.ts';
 import { expiryAlertCount } from '../lib/contractors.ts';
 import { crewAlertCount } from '../lib/crew.ts';
 import { brisbaneIso, brisbaneLong } from '../lib/dates.ts';
+import { projectLabel, projectSite } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
+import { useCurrentProject } from '../use-project.ts';
 import { RadarMap } from './RadarMap.tsx';
 import { WeatherCard } from './WeatherCard.tsx';
 
 export function Home() {
   const { state } = useAppState();
+  const { project } = useCurrentProject();
+  const label = projectLabel(project);
+  const place = project.place.trim();
   const [query, setQuery] = useState('');
   const hits = searchContent(query);
   const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
@@ -24,12 +29,13 @@ export function Home() {
         <p className="kicker">{brisbaneLong()}</p>
         <h1>On site, {firstName}</h1>
         <p>
-          Industrial pads and services for Civcorp at Yatala. Levels, lime, pipes, tests and the day’s records stay on this phone
-          after the first load, with or without signal.
+          {label}
+          {place ? `, ${place}` : ''}. Levels, lime, pipes, tests and the day’s records stay on this phone after the first load,
+          with or without signal.
         </p>
       </div>
 
-      <WeatherCard />
+      <WeatherCard site={projectSite(project)} />
       <RadarMap />
 
       <a className={contractorAlerts > 0 ? 'list-link' : 'list-link'} href="#/contractors">

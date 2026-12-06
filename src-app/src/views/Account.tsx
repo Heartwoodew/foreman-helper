@@ -87,8 +87,8 @@ export function Account() {
         <p className="kicker">Account</p>
         <h1>{user ? 'Signed in' : 'Sign in'}</h1>
         <p>
-          The phone works with no account and with no signal. An account keeps your logs, checklists, diary, quiz scores,
-          settings, hours and weather place with you. On a shared phone, sign out so the next person does not see them.
+          The phone works with no account and with no signal. An account keeps your projects, logs, checklists, diary, quiz
+          scores, settings, hours and weather place with you. On a shared phone, sign out so the next person does not see them.
         </p>
       </div>
       {error ? <p className="callout warn">{error}</p> : null}

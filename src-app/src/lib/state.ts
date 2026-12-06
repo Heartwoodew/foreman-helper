@@ -1,5 +1,13 @@
 import { normaliseContractors, normaliseJobs, type Contractor, type Job } from './contractors.ts';
 import { normaliseCrew, type CrewMember } from './crew.ts';
+import {
+  currentProjectId,
+  DEFAULT_PROJECT_ID,
+  normaliseProjectList,
+  seedProjects,
+  withProjectsForLogs,
+  type Project,
+} from './projects.ts';
 
 export type Theme = 'light' | 'dark';
 
@@ -12,6 +20,7 @@ export type LogRecord = {
   photoIds: string[];
   ticks: Record<string, boolean>;
   fields: Record<string, string>;
+  projectId: string;
 };
 
 export type HourEntry = {
@@ -44,6 +53,8 @@ export type AppState = {
   contractors: Contractor[];
   jobs: Job[];
   crew: CrewMember[];
+  projects: Project[];
+  currentProjectId: string;
 };
 
 export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compaction', 'traffic', 'diary'];
@@ -69,6 +80,8 @@ export function emptyState(): AppState {
     contractors: [],
     jobs: [],
     crew: [],
+    projects: seedProjects(),
+    currentProjectId: DEFAULT_PROJECT_ID,
   };
 }
 
@@ -78,11 +91,33 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function asLog(value: unknown): LogRecord[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((row): row is LogRecord => {
-    if (!row || typeof row !== 'object') return false;
-    const item = row as LogRecord;
-    return typeof item.id === 'string' && typeof item.date === 'string' && item.fields && typeof item.fields === 'object';
-  });
+  const records: LogRecord[] = [];
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    const item = row as Partial<LogRecord>;
+    if (typeof item.id !== 'string' || typeof item.date !== 'string' || !item.fields || typeof item.fields !== 'object') continue;
+    const projectId = typeof item.projectId === 'string' && item.projectId.trim() ? item.projectId.trim() : DEFAULT_PROJECT_ID;
+    records.push({
+      id: item.id,
+      date: item.date,
+      notes: typeof item.notes === 'string' ? item.notes : '',
+      photoIds: Array.isArray(item.photoIds) ? item.photoIds.filter((id): id is string => typeof id === 'string') : [],
+      ticks: asStringBoolMap(item.ticks),
+      fields: asFields(item.fields),
+      projectId,
+    });
+  }
+  return records;
+}
+
+function asFields(value: unknown): Record<string, string> {
+  const record = asRecord(value);
+  const fields: Record<string, string> = {};
+  for (const [key, item] of Object.entries(record)) {
+    if (typeof item === 'string') fields[key] = item;
+    else if (typeof item === 'number' || typeof item === 'boolean') fields[key] = String(item);
+  }
+  return fields;
 }
 
 /** Fill anything missing so an older backup still opens. */
@@ -90,9 +125,20 @@ export function normaliseState(raw: unknown): AppState {
   const base = emptyState();
   const incoming = asRecord(raw);
   const settings = asRecord(incoming.settings);
-  const logs = asRecord(incoming.logs);
+  const logBag = asRecord(incoming.logs);
   const quiz = asRecord(incoming.quiz);
   const hold = asRecord(incoming.holdToday);
+  const logs = {
+    prestart: asLog(logBag.prestart),
+    dewatering: asLog(logBag.dewatering),
+    ass: asLog(logBag.ass),
+    pipe: asLog(logBag.pipe),
+    compaction: asLog(logBag.compaction),
+    traffic: asLog(logBag.traffic),
+    diary: asLog(logBag.diary),
+  };
+  const referenced = LOG_IDS.flatMap((id) => logs[id].map((record) => record.projectId));
+  const projects = withProjectsForLogs(normaliseProjectList(incoming.projects), referenced);
   return {
     settings: {
       theme: settings.theme === 'dark' ? 'dark' : 'light',
@@ -105,15 +151,7 @@ export function normaliseState(raw: unknown): AppState {
     },
     toolboxDate: typeof incoming.toolboxDate === 'string' ? incoming.toolboxDate : '',
     toolboxId: typeof incoming.toolboxId === 'string' ? incoming.toolboxId : '',
-    logs: {
-      prestart: asLog(logs.prestart),
-      dewatering: asLog(logs.dewatering),
-      ass: asLog(logs.ass),
-      pipe: asLog(logs.pipe),
-      compaction: asLog(logs.compaction),
-      traffic: asLog(logs.traffic),
-      diary: asLog(logs.diary),
-    },
+    logs,
     hours: Array.isArray(incoming.hours)
       ? incoming.hours.filter((row): row is HourEntry => {
           if (!row || typeof row !== 'object') return false;
@@ -128,6 +166,8 @@ export function normaliseState(raw: unknown): AppState {
     contractors: normaliseContractors(incoming.contractors),
     jobs: normaliseJobs(incoming.jobs),
     crew: normaliseCrew(incoming.crew),
+    projects,
+    currentProjectId: currentProjectId(incoming.currentProjectId, projects),
   };
 }
 

@@ -484,6 +484,12 @@ export function writeSavedPlace(setItem: (key: string, value: string) => void, p
   broadcastPlace();
 }
 
+/** Drop the saved place and tell the forecast and radar to look again. */
+export function dropSavedPlace(removeItem: (key: string) => void): void {
+  removeItem(WEATHER_PLACE_KEY);
+  broadcastPlace();
+}
+
 /** Apply a place from the account without sending it straight back to the account. */
 export function applySavedPlace(setItem: (key: string, value: string) => void, place: SavedPlace): void {
   setItem(WEATHER_PLACE_KEY, JSON.stringify(place));
