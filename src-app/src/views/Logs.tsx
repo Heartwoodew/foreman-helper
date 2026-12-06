@@ -6,10 +6,17 @@ import { downloadText } from '../lib/download.ts';
 import { deletePhoto, getPhoto, savePhoto } from '../lib/storage.ts';
 import type { LogRecord } from '../lib/state.ts';
 import { shrinkImage } from '../lib/photos.ts';
+import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
+import { useCurrentProject } from '../use-project.ts';
+import { ProjectSwitch } from './Projects.tsx';
 
-function blankRecord(): LogRecord {
-  return { id: crypto.randomUUID(), date: brisbaneIso(), notes: '', photoIds: [], ticks: {}, fields: {} };
+function blankRecord(projectId: string): LogRecord {
+  return { id: crypto.randomUUID(), date: brisbaneIso(), notes: '', photoIds: [], ticks: {}, fields: {}, projectId };
+}
+
+function forProject(records: LogRecord[], projectId: string): LogRecord[] {
+  return records.filter((record) => record.projectId === projectId);
 }
 
 export function Logs({ logId, print }: { logId: string | null; print: boolean }) {
@@ -25,8 +32,9 @@ function LogIndex() {
       <div>
         <p className="kicker">Records</p>
         <h1>Daily logs</h1>
-        <p>Tick them off, date them, add a note and a photo. Everything stays on this phone. Export a CSV or a printable page when you have signal, or when you do not.</p>
+        <p>Tick them off, date them, add a note and a photo. Entries stay on this phone, under the project selected here. Export or print covers that project only.</p>
       </div>
+      <ProjectSwitch />
       {LOGS.map((log) => (
         <a key={log.id} className="list-link" href={`#/logs/${log.id}`}>
           <strong>{log.title}</strong>
@@ -39,7 +47,8 @@ function LogIndex() {
 
 function LogBook({ config }: { config: LogConfig }) {
   const { state, update } = useAppState();
-  const records = state.logs[config.id];
+  const { project } = useCurrentProject();
+  const records = forProject(state.logs[config.id], project.id);
   const [editing, setEditing] = useState<{ record: LogRecord; fresh: boolean } | null>(null);
   const [filter, setFilter] = useState('');
   const [message, setMessage] = useState('');
@@ -75,6 +84,7 @@ function LogBook({ config }: { config: LogConfig }) {
         config={config}
         initial={editing.record}
         fresh={editing.fresh}
+        projectName={projectLabel(state.projects.find((item) => item.id === editing.record.projectId) ?? project)}
         onCancel={() => setEditing(null)}
         onSave={save}
         onDelete={() => remove(editing.record)}
@@ -90,14 +100,34 @@ function LogBook({ config }: { config: LogConfig }) {
         <h1>{config.title}</h1>
         <p>{config.blurb}</p>
       </div>
+      <ProjectSwitch />
       {message ? <p className="callout">{message}</p> : null}
       <div className="row">
-        <button type="button" className="btn primary" onClick={() => setEditing({ record: blankRecord(), fresh: true })}>
+        <button type="button" className="btn primary" onClick={() => setEditing({ record: blankRecord(project.id), fresh: true })}>
           Add entry
         </button>
-        <button type="button" className="btn" onClick={() => downloadText(`${config.id}-${brisbaneIso()}.csv`, recordsToCsv(config, records), 'text/csv;charset=utf-8')}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => downloadText(exportName(config, projectLabel(project)), recordsToCsv(config, records), 'text/csv;charset=utf-8')}
+        >
           Export CSV
         </button>
+        {typeof navigator.share === 'function' ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              const title = `${config.title} · ${projectLabel(project)}`;
+              void navigator.share({ title, text: recordsToCsv(config, records) }).catch((error: unknown) => {
+                if (error instanceof DOMException && error.name === 'AbortError') return;
+                setMessage('Sharing did not finish. Export the CSV instead.');
+              });
+            }}
+          >
+            Share
+          </button>
+        ) : null}
         <a className="btn" href={`#/logs/${config.id}/print`}>
           Print view
         </a>
@@ -106,7 +136,13 @@ function LogBook({ config }: { config: LogConfig }) {
         <label htmlFor="log-filter">Filter</label>
         <input id="log-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Date, lot, pH, name" />
       </div>
-      {visible.length === 0 ? <p className="card">Nothing here yet. Add the first entry before you leave the work front.</p> : null}
+      {visible.length === 0 ? (
+        <p className="card">
+          {needle
+            ? `Nothing on ${projectLabel(project)} matches that filter.`
+            : `Nothing on ${projectLabel(project)} yet. Add the first entry before you leave the work front, or switch project.`}
+        </p>
+      ) : null}
       {visible.map((record) => (
         <button key={record.id} type="button" className="list-link" onClick={() => setEditing({ record, fresh: false })}>
           <strong>{record.date}</strong>
@@ -122,6 +158,7 @@ function Editor({
   config,
   initial,
   fresh,
+  projectName,
   onCancel,
   onSave,
   onDelete,
@@ -129,6 +166,7 @@ function Editor({
   config: LogConfig;
   initial: LogRecord;
   fresh: boolean;
+  projectName: string;
   onCancel: () => void;
   onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
   onDelete: () => void;
@@ -194,6 +232,7 @@ function Editor({
       >
         Back to the list
       </button>
+      <p className="kicker">{projectName}</p>
       <h1>{fresh ? `New ${config.title.toLowerCase()}` : config.title}</h1>
       <div className="field">
         <label htmlFor="entry-date">Date</label>
@@ -306,6 +345,10 @@ export function PhotoView({ id }: { id: string }) {
   return <img className="thumb" src={url} alt="Site photo" />;
 }
 
+function exportName(config: LogConfig, label: string): string {
+  return `${config.id}-${projectFileSlug(label)}-${brisbaneIso()}.csv`;
+}
+
 function recordsToCsv(config: LogConfig, records: LogRecord[]): string {
   const headers = ['Date', ...config.fields.map((field) => field.label), ...config.ticks.map((tick) => tick.text), 'Notes', 'Photo count'];
   const rows = records.map((record) => [
@@ -320,22 +363,31 @@ function recordsToCsv(config: LogConfig, records: LogRecord[]): string {
 
 function PrintLog({ config }: { config: LogConfig }) {
   const { state } = useAppState();
-  const records = state.logs[config.id].slice().sort((a, b) => a.date.localeCompare(b.date));
+  const { project } = useCurrentProject();
+  const label = projectLabel(project);
+  const records = forProject(state.logs[config.id], project.id)
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date));
   return (
     <article className="stack">
-      <div className="row no-print">
-        <a className="btn" href={`#/logs/${config.id}`}>
-          Back
-        </a>
-        <button type="button" className="btn primary" onClick={() => window.print()}>
-          Print or save as PDF
-        </button>
+      <div className="stack no-print">
+        <ProjectSwitch />
+        <div className="row">
+          <a className="btn" href={`#/logs/${config.id}`}>
+            Back
+          </a>
+          <button type="button" className="btn primary" onClick={() => window.print()}>
+            Print or save as PDF
+          </button>
+        </div>
       </div>
       <header>
         <p className="kicker">Foreman Field Helper</p>
         <h1>{config.title}</h1>
         <p>
-          {state.settings.name} · printed {brisbaneLong()} · {records.length} entries. This pack was stored on the phone. It does not replace a signed ITP.
+          {label}
+          {project.number ? ` · ${project.number}` : ''} · {state.settings.name} · printed {brisbaneLong()} · {records.length}{' '}
+          {records.length === 1 ? 'entry' : 'entries'} on this project. This pack was stored on the phone. It does not replace a signed ITP.
         </p>
       </header>
       {records.length === 0 ? <p>No entries.</p> : null}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PROJECT_ID } from './projects.ts';
 import { emptyState, type AppState, type LogRecord } from './state.ts';
 import {
   CLOUD_PHOTO_BYTES,
@@ -19,6 +20,7 @@ function diary(id: string, notes: string, extra: Partial<LogRecord> = {}): LogRe
     photoIds: extra.photoIds ?? [],
     ticks: extra.ticks ?? {},
     fields: extra.fields ?? { weather: notes },
+    projectId: extra.projectId ?? DEFAULT_PROJECT_ID,
   };
 }
 

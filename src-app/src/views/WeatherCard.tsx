@@ -23,6 +23,7 @@ import {
   type SavedPlace,
   type WeatherIcon,
 } from '../lib/weather.ts';
+import { savedPlaceIsProjectSite } from '../lib/projects.ts';
 
 type Busy = 'gps' | 'forecast' | 'search' | null;
 
@@ -72,7 +73,7 @@ function geoCode(error: unknown): number {
   return 0;
 }
 
-export function WeatherCard() {
+export function WeatherCard({ site }: { site: SavedPlace | null }) {
   const [forecast, setForecast] = useState<CachedForecast | null>(readInitialForecast);
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -82,6 +83,10 @@ export function WeatherCard() {
   const forecastRef = useRef(forecast);
   const requestId = useRef(0);
   const pendingPlace = useRef<SavedPlace | null>(null);
+  const sawSite = useRef(false);
+  const siteName = site?.name ?? '';
+  const siteLat = site?.latitude;
+  const siteLon = site?.longitude;
 
   const rememberPlace = useCallback((place: SavedPlace) => {
     try {
@@ -182,6 +187,14 @@ export function WeatherCard() {
   useEffect(() => {
     const onPlace = () => {
       const place = readInitialPlace();
+      if (!place || savedPlaceIsProjectSite(place)) {
+        if (siteLat == null || siteLon == null) {
+          forecastRef.current = null;
+          setForecast(null);
+          void locate();
+        }
+        return;
+      }
       const pending = pendingPlace.current;
       if (
         place &&
@@ -209,16 +222,22 @@ export function WeatherCard() {
     };
     window.addEventListener(WEATHER_PLACE_EVENT, onPlace);
     return () => window.removeEventListener(WEATHER_PLACE_EVENT, onPlace);
-  }, [loadForecast]);
+  }, [loadForecast, locate, siteLat, siteLon]);
 
   useEffect(() => {
-    const saved = readInitialPlace() ?? forecastRef.current?.place ?? null;
-    if (saved?.source === 'search') {
+    if (siteLat != null && siteLon != null) {
+      sawSite.current = true;
+      void loadForecast({ name: siteName, latitude: siteLat, longitude: siteLon, source: 'search' });
+      return;
+    }
+    if (sawSite.current) return;
+    const saved = readInitialPlace();
+    if (saved && !savedPlaceIsProjectSite(saved) && saved.source === 'search') {
       void loadForecast(saved);
       return;
     }
     void locate();
-  }, [loadForecast, locate]);
+  }, [siteName, siteLat, siteLon, loadForecast, locate]);
 
   async function onSearch(event: FormEvent) {
     event.preventDefault();

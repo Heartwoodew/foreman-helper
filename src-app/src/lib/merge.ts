@@ -1,5 +1,6 @@
 import { mergeContractors, mergeJobs } from './contractors.ts';
 import { mergeCrew } from './crew.ts';
+import { mergeProjectLists, preferProjectId, projectsAreWork } from './projects.ts';
 import { emptyState, normaliseState, LOG_IDS, type AppState, type HourEntry, type LogRecord, type QuizTally } from './state.ts';
 import type { SavedPlace } from './weather.ts';
 
@@ -22,6 +23,7 @@ export function hasLocalWork(state: AppState): boolean {
   if (value.holdToday.date && Object.values(value.holdToday.ticks).some(Boolean)) return true;
   if (value.toolboxDate || value.toolboxId) return true;
   if (value.hours.length > 0) return true;
+  if (projectsAreWork(value.projects)) return true;
   for (const id of LOG_IDS) {
     if (value.logs[id].length > 0) return true;
   }
@@ -57,6 +59,7 @@ function mergeLog(local: LogRecord, cloud: LogRecord): LogRecord {
     photoIds: [...new Set([...cloud.photoIds, ...local.photoIds])],
     ticks: orTicks(local.ticks, cloud.ticks),
     fields,
+    projectId: preferProjectId(local.projectId, cloud.projectId),
   };
 }
 
@@ -162,6 +165,8 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
     contractors: mergeContractors(left.contractors, right.contractors),
     jobs: mergeJobs(left.jobs, right.jobs),
     crew: mergeCrew(left.crew, right.crew),
+    projects: mergeProjectLists(left.projects, right.projects),
+    currentProjectId: left.currentProjectId || right.currentProjectId,
   });
 }
 

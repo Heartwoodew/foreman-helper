@@ -14,6 +14,7 @@ import { useAppState, restoreIntoApp } from '../state-context.tsx';
 
 export function MoreHome() {
   const links = [
+    ['#/projects', 'Projects', 'The site you are on. Logs, the diary and the forecast follow it.'],
     ['#/account', 'Account', 'Sign in to keep records with you. The phone still works without an account.'],
     ['#/contractors', 'Contractors', 'Subbies, QBCC and insurance dates, and the jobs they are on.'],
     ['#/crew', 'Crew', 'Your own people, tickets and the hours booked to a job.'],
@@ -402,7 +403,7 @@ export function Backup() {
       <div>
         <p className="kicker">Your phone</p>
         <h1>Backup and restore</h1>
-        <p>One JSON file with the logs, ticks, quiz score, hours and photos. Restoring replaces what is on this phone.</p>
+        <p>One JSON file with every project’s logs, ticks, quiz score, hours and photos. Restoring replaces what is on this phone.</p>
       </div>
       <div className="field">
         <label htmlFor="foreman-name">Name on printouts</label>

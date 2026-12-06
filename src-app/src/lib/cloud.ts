@@ -38,6 +38,7 @@ import {
 } from 'firebase/firestore';
 import { dataUrlToBlob, blobToDataUrl } from './blob.ts';
 import { googleSignInUsesRedirect, LOCAL_PHOTO_NOTE, photoFitsInCloud } from './merge.ts';
+import { healStoredState } from './projects.ts';
 import { emptyState, normaliseState, type AppState } from './state.ts';
 import { deleteUidPhoto, readUidPhoto, saveUidPhoto } from './storage.ts';
 import type { SavedPlace } from './weather.ts';
@@ -191,7 +192,13 @@ export async function confirmPassword(password: string): Promise<void> {
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
 }
 
-async function mirrorDocs(database: Firestore, uid: string, name: 'contractors' | 'jobs' | 'crew', items: { id: string }[]): Promise<void> {
+async function mirrorDocs(
+  database: Firestore,
+  uid: string,
+  name: 'contractors' | 'jobs' | 'crew' | 'projects',
+  items: { id: string }[],
+  keepMissing = false,
+): Promise<void> {
   const folder = collection(database, 'users', uid, name);
   let existing: string[] = [];
   try {
@@ -202,11 +209,22 @@ async function mirrorDocs(database: Firestore, uid: string, name: 'contractors' 
   }
   const next = new Set(items.map((item) => item.id));
   for (const item of items) {
+    if (!item.id || item.id.includes('/')) continue;
     const plain = JSON.parse(JSON.stringify(item)) as { id: string };
     await setDoc(doc(database, 'users', uid, name, item.id), plain);
   }
+  if (keepMissing) return;
   for (const id of existing) {
     if (!next.has(id)) await deleteDoc(doc(database, 'users', uid, name, id));
+  }
+}
+
+async function readMirroredProjects(database: Firestore, uid: string): Promise<unknown[]> {
+  try {
+    const snap = await getDocs(collection(database, 'users', uid, 'projects'));
+    return snap.docs.map((item) => item.data());
+  } catch {
+    return [];
   }
 }
 
@@ -262,17 +280,35 @@ export function openUserCloud(
   const placeRef = doc(database, 'users', uid, 'data', 'weather');
   let canWrite = false;
   let lastStateJson = '';
+  let snapshotTicket = 0;
 
   const unsubscribe = onSnapshot(
     stateRef,
     (snap) => {
-      const waiting = !snap.exists() && snap.metadata.fromCache && navigator.onLine;
-      if (waiting) return;
-      const trustworthy = snap.exists() || !snap.metadata.fromCache;
-      if (trustworthy) canWrite = true;
-      const state = snap.exists() ? normaliseState((snap.data() as { state?: unknown }).state) : emptyState();
-      if (trustworthy && JSON.stringify(state) === lastStateJson) return;
-      onState(state, trustworthy);
+      const mine = ++snapshotTicket;
+      void (async () => {
+        const waiting = !snap.exists() && snap.metadata.fromCache && navigator.onLine;
+        if (waiting) return;
+        const trustworthy = snap.exists() || !snap.metadata.fromCache;
+        if (trustworthy) canWrite = true;
+        const raw = snap.exists() ? (snap.data() as { state?: unknown }).state : null;
+        const hadProjects = !!raw && typeof raw === 'object' && Array.isArray((raw as { projects?: unknown }).projects);
+        const mirrored = snap.exists() ? await readMirroredProjects(database, uid) : [];
+        if (mine !== snapshotTicket) return;
+        const healed = raw ? healStoredState(raw, mirrored) : null;
+        const state = healed ? normaliseState(healed) : emptyState();
+        const json = JSON.stringify(state);
+        if (trustworthy && json === lastStateJson) return;
+        onState(state, trustworthy);
+        if (!trustworthy || !snap.exists() || hadProjects) return;
+        lastStateJson = json;
+        try {
+          await setDoc(stateRef, { state, updatedAt: new Date().toISOString() });
+          await mirrorDocs(database, uid, 'projects', state.projects, true);
+        } catch {
+          // The migrated copy is still what this phone shows. The next edit writes it again.
+        }
+      })().catch(() => onError('Account records could not be read. This phone is still using its own copy.'));
     },
     () => onError('Account records could not be read. This phone is still using its own copy.'),
   );
@@ -286,6 +322,7 @@ export function openUserCloud(
       await mirrorDocs(database, uid, 'contractors', plain.contractors);
       await mirrorDocs(database, uid, 'jobs', plain.jobs);
       await mirrorDocs(database, uid, 'crew', plain.crew);
+      await mirrorDocs(database, uid, 'projects', plain.projects, true);
     },
     async writePlace(place) {
       if (!canWrite) return;
@@ -331,6 +368,7 @@ export function openUserCloud(
       const contractors = await getDocs(collection(database, 'users', uid, 'contractors'));
       const jobs = await getDocs(collection(database, 'users', uid, 'jobs'));
       const crew = await getDocs(collection(database, 'users', uid, 'crew'));
+      const projects = await getDocs(collection(database, 'users', uid, 'projects'));
       const refs = [
         stateRef,
         placeRef,
@@ -338,6 +376,7 @@ export function openUserCloud(
         ...contractors.docs.map((item) => item.ref),
         ...jobs.docs.map((item) => item.ref),
         ...crew.docs.map((item) => item.ref),
+        ...projects.docs.map((item) => item.ref),
       ];
       for (let index = 0; index < refs.length; index += 400) {
         const batch = writeBatch(database);
