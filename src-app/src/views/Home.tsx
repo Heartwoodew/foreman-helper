@@ -38,9 +38,24 @@ export function Home() {
       <a className="btn primary block" href="#/logs/diary/today">
         Today’s log
       </a>
+      <div className="grid-2">
+        <a className="btn block" href="#/logs/diary/photo">
+          Add photo
+        </a>
+        <a className="btn block" href="#/logs/diary/work">
+          Mark work
+        </a>
+      </div>
+      <a className="list-link" href="#/project">
+        <strong>Project</strong>
+        <span className="fine">{label}. Map, pits and daily logs.</span>
+      </a>
 
       <WeatherCard site={projectSite(project)} />
-      <RadarMap />
+      <details className="tuck">
+        <summary>Rain radar</summary>
+        <RadarMap />
+      </details>
 
       <a className={contractorAlerts > 0 ? 'list-link' : 'list-link'} href="#/contractors">
         <strong>
@@ -92,24 +107,27 @@ export function Home() {
         </div>
       </a>
 
-      <div className="grid-2">
-        <a className="list-link" href="#/logs/prestart">
-          <strong>Today’s prestart</strong>
-          <span className="fine">Tick it off and keep a note.</span>
-        </a>
-        <a className="list-link" href="#/logs/diary">
-          <strong>Daily diary</strong>
-          <span className="fine">Weather, crew, plant, delays.</span>
-        </a>
-        <a className="list-link" href="#/calcs">
-          <strong>Calculators</strong>
-          <span className="fine">Grade, trench, lime, compaction.</span>
-        </a>
-        <a className="list-link" href="#/toolbox">
-          <strong>Toolbox talk</strong>
-          <span className="fine">A five-minute topic for the crew.</span>
-        </a>
-      </div>
+      <details className="tuck">
+        <summary>More tools</summary>
+        <div className="stack">
+          <a className="list-link" href="#/logs/prestart">
+            <strong>Today’s prestart</strong>
+            <span className="fine">Tick it off and keep a note.</span>
+          </a>
+          <a className="list-link" href="#/calcs">
+            <strong>Calculators</strong>
+            <span className="fine">Grade, trench, lime, compaction.</span>
+          </a>
+          <a className="list-link" href="#/toolbox">
+            <strong>Toolbox talk</strong>
+            <span className="fine">A five-minute topic for the crew.</span>
+          </a>
+          <a className="list-link" href="#/logs">
+            <strong>All logs</strong>
+            <span className="fine">Export, print and email.</span>
+          </a>
+        </div>
+      </details>
 
       <section className="card">
         <h2>You’ll need</h2>

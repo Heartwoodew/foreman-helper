@@ -3,28 +3,56 @@ import { LOGS, logById, type LogConfig } from '../content/logs.ts';
 import { brisbaneIso, brisbaneLong } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
 import { recordsToCsv } from '../lib/logmail.ts';
-import { deletePhoto, getPhoto, savePhoto } from '../lib/storage.ts';
+import { deletePhoto, savePhoto } from '../lib/storage.ts';
 import type { LogRecord } from '../lib/state.ts';
 import { shrinkImage } from '../lib/photos.ts';
 import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { DiaryTools } from './DiaryTools.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
+import { PhotoView } from './PhotoView.tsx';
 import { ProjectSwitch } from './Projects.tsx';
 
+export { PhotoView };
+
 function blankRecord(projectId: string): LogRecord {
-  return { id: crypto.randomUUID(), date: brisbaneIso(), notes: '', photoIds: [], ticks: {}, fields: {}, projectId };
+  return {
+    id: crypto.randomUUID(),
+    date: brisbaneIso(),
+    notes: '',
+    photoIds: [],
+    prestartPhotoIds: [],
+    costingPhotoIds: [],
+    pins: [],
+    work: { lineIds: [], structureIds: [], status: '', box: null },
+    ticks: {},
+    fields: {},
+    projectId,
+  };
 }
 
 function forProject(records: LogRecord[], projectId: string): LogRecord[] {
   return records.filter((record) => record.projectId === projectId);
 }
 
-export function Logs({ logId, print, today }: { logId: string | null; print: boolean; today?: boolean }) {
+export function Logs({
+  logId,
+  print,
+  today,
+  focus,
+  entry,
+}: {
+  logId: string | null;
+  print: boolean;
+  today?: boolean;
+  focus?: 'photo' | 'work' | null;
+  entry?: string | null;
+}) {
   const config = logId ? logById(logId) : undefined;
   if (!config) return <LogIndex />;
   if (print) return <PrintLog config={config} />;
-  return <LogBook config={config} openToday={Boolean(today) && config.id === 'diary'} />;
+  return <LogBook config={config} openToday={Boolean(today) && config.id === 'diary'} focus={focus ?? null} entry={entry ?? null} />;
 }
 
 function LogIndex() {
@@ -47,7 +75,17 @@ function LogIndex() {
   );
 }
 
-function LogBook({ config, openToday }: { config: LogConfig; openToday: boolean }) {
+function LogBook({
+  config,
+  openToday,
+  focus,
+  entry,
+}: {
+  config: LogConfig;
+  openToday: boolean;
+  focus: 'photo' | 'work' | null;
+  entry: string | null;
+}) {
   const { state, update } = useAppState();
   const { project } = useCurrentProject();
   const records = forProject(state.logs[config.id], project.id);
@@ -69,7 +107,8 @@ function LogBook({ config, openToday }: { config: LogConfig; openToday: boolean 
     for (const id of removedPhotoIds) void deletePhoto(id);
     setEditing(null);
     setMessage('Saved on this phone.');
-    if (window.location.hash.endsWith('/today')) window.location.hash = `#/logs/${config.id}`;
+    const third = window.location.hash.split('/')[3];
+    if (third && third !== 'print') window.location.hash = `#/logs/${config.id}`;
   }
 
   function remove(record: LogRecord) {
@@ -77,13 +116,31 @@ function LogBook({ config, openToday }: { config: LogConfig; openToday: boolean 
       ...prev,
       logs: { ...prev.logs, [config.id]: prev.logs[config.id].filter((item) => item.id !== record.id) },
     }));
-    for (const id of record.photoIds) void deletePhoto(id);
+    for (const id of [...record.photoIds, ...(record.prestartPhotoIds ?? []), ...(record.costingPhotoIds ?? [])]) void deletePhoto(id);
     setEditing(null);
     if (window.location.hash.endsWith('/today')) window.location.hash = `#/logs/${config.id}`;
   }
 
   if (openToday) {
-    return <TodayEntry config={config} onSave={save} onDelete={remove} />;
+    return <TodayEntry config={config} focus={focus} onSave={save} onDelete={remove} />;
+  }
+
+  const opened = entry ? records.find((record) => record.id === entry) : undefined;
+  if (opened && !editing) {
+    return (
+      <Editor
+        config={config}
+        initial={opened}
+        fresh={false}
+        focus={focus}
+        projectName={projectLabel(project)}
+        onCancel={() => {
+          window.location.hash = `#/logs/${config.id}`;
+        }}
+        onSave={save}
+        onDelete={() => remove(opened)}
+      />
+    );
   }
 
   if (editing) {
@@ -92,6 +149,7 @@ function LogBook({ config, openToday }: { config: LogConfig; openToday: boolean 
         config={config}
         initial={editing.record}
         fresh={editing.fresh}
+        focus={focus}
         projectName={projectLabel(state.projects.find((item) => item.id === editing.record.projectId) ?? project)}
         onCancel={() => setEditing(null)}
         onSave={save}
@@ -156,6 +214,16 @@ function LogBook({ config, openToday }: { config: LogConfig; openToday: boolean 
         <button key={record.id} type="button" className="list-link" onClick={() => setEditing({ record, fresh: false })}>
           <strong>{record.date}</strong>
           <span>{config.summary(record)}</span>
+          {config.id === 'diary' ? (
+            <span className="row">
+              <span className={(record.prestartPhotoIds?.length ?? 0) > 0 ? 'pill ok' : 'pill due'}>
+                {(record.prestartPhotoIds?.length ?? 0) > 0 ? '✓ Prestart' : 'Prestart missing'}
+              </span>
+              <span className={(record.costingPhotoIds?.length ?? 0) > 0 ? 'pill ok' : 'pill due'}>
+                {(record.costingPhotoIds?.length ?? 0) > 0 ? '✓ Costing' : 'Costing missing'}
+              </span>
+            </span>
+          ) : null}
           {record.notes ? <span className="fine">{record.notes}</span> : null}
         </button>
       ))}
@@ -167,6 +235,7 @@ function Editor({
   config,
   initial,
   fresh,
+  focus,
   projectName,
   onCancel,
   onSave,
@@ -175,6 +244,7 @@ function Editor({
   config: LogConfig;
   initial: LogRecord;
   fresh: boolean;
+  focus: 'photo' | 'work' | null;
   projectName: string;
   onCancel: () => void;
   onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
@@ -297,24 +367,34 @@ function Editor({
           )}
         </div>
       ))}
-      <div className="field">
-        <label htmlFor="entry-notes">Notes</label>
-        <textarea id="entry-notes" value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
-      </div>
-      <div className="field">
-        <label htmlFor="entry-photos">Photos</label>
-        <input id="entry-photos" type="file" accept="image/*" multiple onChange={(event) => void addPhotos(event.target.files)} />
-      </div>
-      <div className="thumbs">
-        {draft.photoIds.map((id) => (
-          <figure key={id}>
-            <PhotoView id={id} />
-            <button type="button" className="btn small" onClick={() => removePhoto(id)}>
-              Remove
-            </button>
-          </figure>
-        ))}
-      </div>
+      {config.id === 'diary' ? (
+        <DiaryTools draft={draft} setDraft={setDraft} focus={focus} onTrack={(id) => sessionAdded.current.push(id)} />
+      ) : null}
+      <details className="tuck" open={config.id !== 'diary'}>
+        <summary>{config.id === 'diary' ? 'Notes and crew' : 'Notes'}</summary>
+        <div className="field">
+          <label htmlFor="entry-notes">Notes</label>
+          <textarea id="entry-notes" value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
+        </div>
+      </details>
+      {config.id === 'diary' ? null : (
+        <>
+          <div className="field">
+            <label htmlFor="entry-photos">Photos</label>
+            <input id="entry-photos" type="file" accept="image/*" multiple onChange={(event) => void addPhotos(event.target.files)} />
+          </div>
+          <div className="thumbs">
+            {draft.photoIds.map((id) => (
+              <figure key={id}>
+                <PhotoView id={id} />
+                <button type="button" className="btn small" onClick={() => removePhoto(id)}>
+                  Remove
+                </button>
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
       {photoNote ? <p className="hint">{photoNote}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
       <button type="submit" className="btn primary block" disabled={busy}>
@@ -335,35 +415,18 @@ function Editor({
   );
 }
 
-export function PhotoView({ id }: { id: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    let objectUrl = '';
-    void getPhoto(id).then((blob) => {
-      if (!active || !blob) return;
-      objectUrl = URL.createObjectURL(blob);
-      setUrl(objectUrl);
-    });
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [id]);
-  if (!url) return <span className="thumb" />;
-  return <img className="thumb" src={url} alt="Site photo" />;
-}
-
 function exportName(config: LogConfig, label: string): string {
   return `${config.id}-${projectFileSlug(label)}-${brisbaneIso()}.csv`;
 }
 
 function TodayEntry({
   config,
+  focus,
   onSave,
   onDelete,
 }: {
   config: LogConfig;
+  focus: 'photo' | 'work' | null;
   onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
   onDelete: (record: LogRecord) => void;
 }) {
@@ -379,6 +442,10 @@ function TodayEntry({
           date: today,
           notes: '',
           photoIds: [],
+          prestartPhotoIds: [],
+          costingPhotoIds: [],
+          pins: [],
+          work: { lineIds: [], structureIds: [], status: '', box: null },
           ticks: {},
           fields: {},
           projectId: project.id,
@@ -403,6 +470,7 @@ function TodayEntry({
       config={config}
       initial={record}
       fresh={false}
+      focus={focus}
       projectName={projectLabel(project)}
       onCancel={() => {
         window.location.hash = '#/logs/diary';

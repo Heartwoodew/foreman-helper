@@ -2,7 +2,7 @@ import { normaliseContractors, normaliseJobs, type Contractor, type Job } from '
 import { normaliseCrew, type CrewMember } from './crew.ts';
 import {
   currentProjectId,
-  DEFAULT_PROJECT_ID,
+  GREENBANK_PROJECT_ID,
   normaliseProjectList,
   seedProjects,
   withProjectsForLogs,
@@ -18,9 +18,23 @@ export type LogRecord = {
   date: string;
   notes: string;
   photoIds: string[];
+  prestartPhotoIds?: string[];
+  costingPhotoIds?: string[];
+  pins?: { photoId: string; structureId?: string; lineId?: string; e?: number; n?: number }[];
+  work?: {
+    lineIds: string[];
+    structureIds: string[];
+    status: '' | 'excavated' | 'laid' | 'backfilled' | 'tested';
+    box: { e: number; n: number; w: number; h: number } | null;
+  };
   ticks: Record<string, boolean>;
   fields: Record<string, string>;
   projectId: string;
+};
+
+export type SurveyEdits = {
+  structures: Record<string, Record<string, string>>;
+  pipes: Record<string, Record<string, string>>;
 };
 
 export type HourEntry = {
@@ -55,6 +69,7 @@ export type AppState = {
   crew: CrewMember[];
   projects: Project[];
   currentProjectId: string;
+  surveyEdits: SurveyEdits;
 };
 
 export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compaction', 'traffic', 'diary'];
@@ -81,7 +96,8 @@ export function emptyState(): AppState {
     jobs: [],
     crew: [],
     projects: seedProjects(),
-    currentProjectId: DEFAULT_PROJECT_ID,
+    currentProjectId: GREENBANK_PROJECT_ID,
+    surveyEdits: { structures: {}, pipes: {} },
   };
 }
 
@@ -96,12 +112,16 @@ function asLog(value: unknown): LogRecord[] {
     if (!row || typeof row !== 'object') continue;
     const item = row as Partial<LogRecord>;
     if (typeof item.id !== 'string' || typeof item.date !== 'string' || !item.fields || typeof item.fields !== 'object') continue;
-    const projectId = typeof item.projectId === 'string' && item.projectId.trim() ? item.projectId.trim() : DEFAULT_PROJECT_ID;
+    const projectId = typeof item.projectId === 'string' && item.projectId.trim() ? item.projectId.trim() : GREENBANK_PROJECT_ID;
     records.push({
       id: item.id,
       date: item.date,
       notes: typeof item.notes === 'string' ? item.notes : '',
-      photoIds: Array.isArray(item.photoIds) ? item.photoIds.filter((id): id is string => typeof id === 'string') : [],
+      photoIds: asIds(item.photoIds),
+      prestartPhotoIds: asIds(item.prestartPhotoIds),
+      costingPhotoIds: asIds(item.costingPhotoIds),
+      pins: asPins(item.pins),
+      work: asWork(item.work),
       ticks: asStringBoolMap(item.ticks),
       fields: asFields(item.fields),
       projectId,
@@ -168,7 +188,61 @@ export function normaliseState(raw: unknown): AppState {
     crew: normaliseCrew(incoming.crew),
     projects,
     currentProjectId: currentProjectId(incoming.currentProjectId, projects),
+    surveyEdits: asEdits(incoming.surveyEdits),
   };
+}
+
+function asIds(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && id.length > 0) : [];
+}
+
+function asPins(value: unknown): NonNullable<LogRecord['pins']> {
+  if (!Array.isArray(value)) return [];
+  const pins: NonNullable<LogRecord['pins']> = [];
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    const pin = row as Record<string, unknown>;
+    if (typeof pin.photoId !== 'string') continue;
+    pins.push({
+      photoId: pin.photoId,
+      structureId: typeof pin.structureId === 'string' ? pin.structureId : undefined,
+      lineId: typeof pin.lineId === 'string' ? pin.lineId : undefined,
+      e: typeof pin.e === 'number' ? pin.e : undefined,
+      n: typeof pin.n === 'number' ? pin.n : undefined,
+    });
+  }
+  return pins;
+}
+
+function asWork(value: unknown): NonNullable<LogRecord['work']> {
+  const row = asRecord(value);
+  const status = row.status;
+  const box = asRecord(row.box);
+  const ready =
+    typeof box.e === 'number' && typeof box.n === 'number' && typeof box.w === 'number' && typeof box.h === 'number';
+  return {
+    lineIds: asIds(row.lineIds),
+    structureIds: asIds(row.structureIds),
+    status: status === 'excavated' || status === 'laid' || status === 'backfilled' || status === 'tested' ? status : '',
+    box: ready ? { e: box.e as number, n: box.n as number, w: box.w as number, h: box.h as number } : null,
+  };
+}
+
+function asEdits(value: unknown): SurveyEdits {
+  const row = asRecord(value);
+  return { structures: asCellMap(row.structures), pipes: asCellMap(row.pipes) };
+}
+
+function asCellMap(value: unknown): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  const record = asRecord(value);
+  for (const [id, cells] of Object.entries(record)) {
+    const bag = asRecord(cells);
+    const next: Record<string, string> = {};
+    for (const [key, item] of Object.entries(bag)) if (typeof item === 'string') next[key] = item;
+    if (Object.keys(next).length > 0) out[id] = next;
+  }
+  return out;
 }
 
 function asStringBoolMap(value: unknown): Record<string, boolean> {

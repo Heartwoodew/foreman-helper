@@ -12,6 +12,7 @@ import { About, Backup, Examples, FirstWeek, HoldPoints, Hours, MoreHome, Toolbo
 import { Guide } from './views/Guide.tsx';
 import { Home } from './views/Home.tsx';
 import { Logs } from './views/Logs.tsx';
+import { ProjectHome } from './views/ProjectHome.tsx';
 import { Projects } from './views/Projects.tsx';
 import { Quiz } from './views/Quiz.tsx';
 
@@ -109,7 +110,7 @@ function Shell() {
       </a>
       <header className="topbar no-print">
         <div className="topbar-title">
-          <a className="kicker kicker-link" href="#/projects">
+          <a className="kicker kicker-link" href="#/project">
             {projectLabel(project)}
           </a>
           <p className="brand">Field Helper</p>
@@ -154,7 +155,8 @@ function Shell() {
         {route.page === 'home' ? <Home /> : null}
         {route.page === 'guide' ? <Guide topicId={route.topic} /> : null}
         {route.page === 'calcs' ? <Calcs calcId={route.calc} /> : null}
-        {route.page === 'logs' ? <Logs logId={route.log} print={route.print} today={route.today} /> : null}
+        {route.page === 'logs' ? <Logs logId={route.log} print={route.print} today={route.today} focus={route.focus} entry={route.entry} /> : null}
+        {route.page === 'project' ? <ProjectHome panel={route.panel} /> : null}
         {route.page === 'more' ? <MoreHome /> : null}
         {route.page === 'quiz' ? <Quiz /> : null}
         {route.page === 'first-week' ? <FirstWeek /> : null}

@@ -111,7 +111,7 @@ export function seedProjects(): Project[] {
     },
     {
       id: GREENBANK_PROJECT_ID,
-      name: 'Greenbank Commercial Precinct',
+      name: 'Teviot Rd',
       client: 'Civcorp',
       place: '142 Teviot Rd, Greenbank',
       number: '',
@@ -155,9 +155,11 @@ function asProject(value: unknown): Project | null {
   const latitude = asCoord(row.latitude, -90, 90);
   const longitude = asCoord(row.longitude, -180, 180);
   const paired = latitude != null && longitude != null;
+  let name = clip(typeof row.name === 'string' && row.name.trim() ? row.name : 'Project', 80);
+  if (id === GREENBANK_PROJECT_ID && name === 'Greenbank Commercial Precinct') name = 'Teviot Rd';
   return {
     id,
-    name: clip(typeof row.name === 'string' && row.name.trim() ? row.name : 'Project', 80),
+    name,
     client: clip(typeof row.client === 'string' ? row.client : '', 80),
     place: clip(typeof row.place === 'string' ? row.place : '', 180),
     number: clip(typeof row.number === 'string' ? row.number : '', 40),
@@ -211,11 +213,16 @@ export function withProjectsForLogs(projects: Project[], projectIds: Iterable<st
 
 export function currentProjectId(value: unknown, projects: Project[]): string {
   if (typeof value === 'string' && projects.some((project) => project.id === value)) return value;
-  return projects.find((project) => project.id === DEFAULT_PROJECT_ID)?.id ?? projects.find((project) => !project.archived)?.id ?? projects[0].id;
+  return (
+    projects.find((project) => project.id === GREENBANK_PROJECT_ID)?.id ??
+    projects.find((project) => project.id === DEFAULT_PROJECT_ID)?.id ??
+    projects.find((project) => !project.archived)?.id ??
+    projects[0].id
+  );
 }
 
 export function resolveCurrentProject(projects: Project[], deviceId: string | null, stateId: string): Project {
-  for (const id of [deviceId, stateId, DEFAULT_PROJECT_ID]) {
+  for (const id of [deviceId, stateId, GREENBANK_PROJECT_ID, DEFAULT_PROJECT_ID]) {
     if (!id) continue;
     const found = projects.find((project) => project.id === id);
     if (found) return found;

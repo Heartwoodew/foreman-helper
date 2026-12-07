@@ -75,13 +75,15 @@ export function mailtoHref(to: string, subject: string, body: string): string {
 }
 
 export function recordsToCsv(config: LogConfig, records: LogRecord[]): string {
-  const headers = ['Date', ...config.fields.map((field) => field.label), ...config.ticks.map((tick) => tick.text), 'Notes', 'Photo count'];
+  const diary = config.id === 'diary';
+  const headers = ['Date', ...config.fields.map((field) => field.label), ...config.ticks.map((tick) => tick.text), 'Notes', 'Photo count', ...(diary ? ['Prestart record', 'Daily costing diary'] : [])];
   const rows = records.map((record) => [
     record.date,
     ...config.fields.map((field) => record.fields[field.key] ?? ''),
     ...config.ticks.map((tick) => (record.ticks[tick.id] ? 'yes' : 'no')),
     record.notes,
     record.photoIds.length,
+    ...(diary ? [record.prestartPhotoIds?.length ? String(record.prestartPhotoIds.length) : 'missing', record.costingPhotoIds?.length ? String(record.costingPhotoIds.length) : 'missing'] : []),
   ]);
   return toCsv(headers, rows);
 }
@@ -290,7 +292,7 @@ function buildDay(logs: LogsBag, projectId: string, date: string): Section[] {
 function addDiary(add: (title: string, line: string) => void, record: LogRecord): void {
   const config = logById('diary');
   if (!config) return;
-  const notes = [record.notes.trim(), prefixed('Deliveries', shown(config, record, 'deliveries')), photoNote(record)].filter(Boolean);
+  const notes = [record.notes.trim(), prefixed('Deliveries', shown(config, record, 'deliveries')), photoNote(record), documentNote(record)].filter(Boolean);
   if (notes.length > 0) add('Diary notes', notes.join('\n'));
   const weather = shown(config, record, 'weather');
   if (weather) add('Weather', weather);
@@ -444,6 +446,16 @@ function shown(config: LogConfig, record: LogRecord, key: string): string {
   const text = (option ? option.label : raw).trim();
   if (!text) return '';
   return field?.unit ? `${text} ${field.unit}` : text;
+}
+
+function documentNote(record: LogRecord): string {
+  if (!Array.isArray(record.prestartPhotoIds) && !Array.isArray(record.costingPhotoIds)) return '';
+  const line = (label: string, ids: string[] | undefined) => {
+    if (!Array.isArray(ids)) return '';
+    if (ids.length === 0) return `${label}: missing`;
+    return ids.length === 1 ? `${label}: 1 photo` : `${label}: ${ids.length} photos`;
+  };
+  return [line('Prestart record', record.prestartPhotoIds), line('Daily costing diary', record.costingPhotoIds)].filter(Boolean).join('\n');
 }
 
 function photoNote(record: LogRecord): string {

@@ -74,6 +74,8 @@ function photoIds(state: AppState): string[] {
   for (const records of Object.values(state.logs)) {
     for (const record of records) {
       for (const id of record.photoIds) ids.add(id);
+      for (const id of record.prestartPhotoIds ?? []) ids.add(id);
+      for (const id of record.costingPhotoIds ?? []) ids.add(id);
     }
   }
   for (const id of directoryPhotoIds(state.contractors, state.jobs)) ids.add(id);

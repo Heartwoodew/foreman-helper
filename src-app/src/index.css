@@ -163,7 +163,7 @@ p { margin: 0 0 10px; }
 .btn.primary, .choice.right { background: var(--accent); color: var(--accent-ink); }
 .btn.danger { background: var(--bad); color: white; }
 [data-theme='dark'] .btn.danger { color: #1a1612; }
-.btn.small { min-height: 44px; padding: 8px 12px; }
+.btn.small { min-height: 48px; padding: 8px 12px; }
 .btn.block, .choice { width: 100%; }
 a.btn { color: inherit; }
 .btn.primary { color: var(--accent-ink); }
@@ -264,7 +264,7 @@ legend { font-weight: 800; margin-bottom: 8px; }
 .pill.due { background: var(--warn-bg); }
 .pill.bad { background: var(--bad-bg); }
 a.back, button.back {
-  min-height: 44px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   padding: 8px 2px;
@@ -439,6 +439,67 @@ th { font-size: 0.85rem; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.grow { flex: 1; min-width: 0; }
+.tuck {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  padding: 4px 12px 12px;
+}
+.tuck summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pill.ok { background: var(--good-bg); color: var(--good); }
+.map-frame { display: flex; flex-direction: column; gap: 8px; }
+.site-map, .site-3d {
+  width: 100%;
+  height: min(74vh, 680px);
+  background: var(--bg-elev);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  touch-action: none;
+}
+.site-map { display: block; }
+.map-ground { fill: var(--bg); }
+.map-road, .map-note, .pit text { fill: var(--ink); font-weight: 700; }
+.pipe { stroke: #1d4ed8; stroke-width: 1.4; }
+.pipe.on { stroke: var(--accent); stroke-width: 2.4; }
+.pit circle { fill: var(--bg-elev); stroke: var(--ink); stroke-width: 0.6; }
+.pit.on circle { stroke: var(--accent); stroke-width: 1.2; }
+.photo-pin circle { fill: var(--accent); stroke: var(--ink); stroke-width: 0.4; }
+.work-latest { fill: color-mix(in srgb, var(--accent) 35%, transparent); stroke: var(--accent); stroke-width: 0.8; }
+.work-old { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--ink); stroke-width: 0.4; }
+.work-draft { fill: transparent; stroke: var(--accent); stroke-width: 0.7; stroke-dasharray: 1.5 1; }
+.layer-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.layer-bar .btn { flex: 0 0 auto; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: color-mix(in srgb, var(--bg) 94%, black);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+.thumb.large { width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
+.thumb-btn { padding: 0; border: 0; background: transparent; min-height: 48px; }
+[data-theme='dark'] .pipe { stroke: #7dd3fc; }
 
 @media print {
   .no-print, .tabbar, .topbar { display: none !important; }

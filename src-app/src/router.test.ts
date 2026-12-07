@@ -3,8 +3,10 @@ import { parseHash } from './router.ts';
 
 describe('log routes', () => {
   it('opens today’s diary without treating it as the print view', () => {
-    expect(parseHash('#/logs/diary/today')).toEqual({ page: 'logs', log: 'diary', print: false, today: true });
-    expect(parseHash('#/logs/diary/print')).toEqual({ page: 'logs', log: 'diary', print: true, today: false });
-    expect(parseHash('#/logs')).toEqual({ page: 'logs', log: null, print: false, today: false });
+    expect(parseHash('#/logs/diary/today')).toEqual({ page: 'logs', log: 'diary', print: false, today: true, focus: null, entry: null });
+    expect(parseHash('#/logs/diary/print')).toEqual({ page: 'logs', log: 'diary', print: true, today: false, focus: null, entry: null });
+    expect(parseHash('#/logs/diary/photo')).toEqual({ page: 'logs', log: 'diary', print: false, today: true, focus: 'photo', entry: null });
+    expect(parseHash('#/logs')).toEqual({ page: 'logs', log: null, print: false, today: false, focus: null, entry: null });
+    expect(parseHash('#/project')).toEqual({ page: 'project', panel: 'map' });
   });
 });
