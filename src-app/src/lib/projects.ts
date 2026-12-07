@@ -23,6 +23,8 @@ export type Project = {
   client: string;
   place: string;
   number: string;
+  /** Optional address for log drafts. Blank means the mail app asks. The app never sends mail. */
+  reportTo: string;
   archived: boolean;
   latitude: number | null;
   longitude: number | null;
@@ -102,6 +104,7 @@ export function seedProjects(): Project[] {
       client: 'Civcorp',
       place: '',
       number: '',
+      reportTo: '',
       archived: false,
       latitude: null,
       longitude: null,
@@ -112,6 +115,7 @@ export function seedProjects(): Project[] {
       client: 'Civcorp',
       place: '142 Teviot Rd, Greenbank',
       number: '',
+      reportTo: '',
       archived: false,
       latitude: -27.73941,
       longitude: 152.98461,
@@ -157,6 +161,7 @@ function asProject(value: unknown): Project | null {
     client: clip(typeof row.client === 'string' ? row.client : '', 80),
     place: clip(typeof row.place === 'string' ? row.place : '', 180),
     number: clip(typeof row.number === 'string' ? row.number : '', 40),
+    reportTo: clip(typeof row.reportTo === 'string' ? row.reportTo : '', 120),
     archived: row.archived === true,
     latitude: paired ? latitude : null,
     longitude: paired ? longitude : null,
@@ -194,6 +199,7 @@ export function withProjectsForLogs(projects: Project[], projectIds: Iterable<st
         client: '',
         place: '',
         number: '',
+        reportTo: '',
         archived: false,
         latitude: null,
         longitude: null,
@@ -229,6 +235,7 @@ export function projectsAreWork(projects: Project[]): boolean {
       project.client !== seed.client ||
       project.place !== seed.place ||
       project.number !== seed.number ||
+      project.reportTo !== seed.reportTo ||
       project.archived !== seed.archived
     );
   });
@@ -254,6 +261,7 @@ export function mergeProjectLists(local: Project[], cloud: Project[]): Project[]
       client: preferLine(project.client, existing.client),
       place: preferLine(project.place, existing.place),
       number: preferLine(project.number, existing.number),
+      reportTo: preferLine(project.reportTo, existing.reportTo),
       archived: project.archived || existing.archived,
       latitude: project.latitude ?? existing.latitude,
       longitude: project.longitude ?? existing.longitude,
@@ -277,6 +285,7 @@ export function preferProjectId(local: string, cloud: string): string {
 /**
  * Older copies of the app drop an unknown project list when they save.
  * The mirror keeps the list. Union it back. Never remove a project that is already there.
+ * A blank log-email address is filled from the mirror. An address already on the phone stays.
  */
 export function healStoredState(raw: unknown, mirroredProjects: unknown[]): unknown {
   if (!raw || typeof raw !== 'object') return raw;
@@ -291,12 +300,37 @@ export function healStoredState(raw: unknown, mirroredProjects: unknown[]): unkn
       .map((item) => (item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' ? (item as { id: string }).id : ''))
       .filter(Boolean),
   );
+  const mirrorById = new Map<string, unknown>();
+  for (const item of mirrored) {
+    const id = projectIdOf(item);
+    if (id) mirrorById.set(id, item);
+  }
+  let filledReport = false;
+  const patched = current.map((item) => {
+    const id = projectIdOf(item);
+    const mirror = id ? mirrorById.get(id) : undefined;
+    if (!mirror || reportToOf(item) || !reportToOf(mirror)) return item;
+    filledReport = true;
+    return { ...(item as Record<string, unknown>), reportTo: reportToOf(mirror) };
+  });
   const extra = mirrored.filter((item) => {
-    const id = typeof (item as { id?: unknown }).id === 'string' ? (item as { id: string }).id : '';
+    const id = projectIdOf(item);
     return id.length > 0 && !ids.has(id);
   });
-  if (extra.length === 0) return raw;
-  return { ...incoming, projects: [...current, ...extra] };
+  if (extra.length === 0 && !filledReport) return raw;
+  return { ...incoming, projects: extra.length > 0 ? [...patched, ...extra] : patched };
+}
+
+function projectIdOf(item: unknown): string {
+  if (!item || typeof item !== 'object') return '';
+  const id = (item as { id?: unknown }).id;
+  return typeof id === 'string' ? id : '';
+}
+
+function reportToOf(item: unknown): string {
+  if (!item || typeof item !== 'object') return '';
+  const value = (item as { reportTo?: unknown }).reportTo;
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 const STATE_NAMES = [

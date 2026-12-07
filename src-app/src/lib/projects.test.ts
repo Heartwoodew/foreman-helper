@@ -183,4 +183,43 @@ describe('project merge and place search', () => {
     expect(pickPlace(hits, 'Greenbank, New South Wales')?.label).toContain('New South Wales');
     expect(searchPhrases('142 Teviot Rd, Greenbank')).toEqual(['142 Teviot Rd, Greenbank', 'Greenbank', 'Teviot Rd Greenbank']);
   });
+
+  it('keeps an optional log email and restores one an older save dropped', () => {
+    const withEmail = normaliseState({
+      projects: [
+        {
+          id: 'pad-9',
+          name: 'Pad 9',
+          client: 'Civcorp',
+          place: '',
+          number: '',
+          archived: false,
+          reportTo: '  alex@civcorp.example  ',
+        },
+      ],
+    });
+    expect(withEmail.projects.find((item) => item.id === 'pad-9')?.reportTo).toBe('alex@civcorp.example');
+    const legacy = normaliseState({ logs: { diary: [legacyDiary('d1', 'Rain')] } });
+    expect(legacy.projects.every((item) => item.reportTo === '')).toBe(true);
+    const local = emptyState();
+    const cloud = emptyState();
+    cloud.projects = cloud.projects.map((item) => (item.id === DEFAULT_PROJECT_ID ? { ...item, reportTo: 'site@civcorp.example' } : item));
+    expect(mergeAppState(local, cloud).projects.find((item) => item.id === DEFAULT_PROJECT_ID)?.reportTo).toBe('site@civcorp.example');
+    const healed = normaliseState(
+      healStoredState({ projects: seedProjects() }, [
+        { id: DEFAULT_PROJECT_ID, name: 'Yatala', client: 'Civcorp', reportTo: 'site@civcorp.example' },
+      ]),
+    );
+    expect(healed.projects.find((item) => item.id === DEFAULT_PROJECT_ID)?.reportTo).toBe('site@civcorp.example');
+    const kept = normaliseState(
+      healStoredState(
+        { projects: seedProjects().map((item) => (item.id === DEFAULT_PROJECT_ID ? { ...item, reportTo: 'phone@civcorp.example' } : item)) },
+        [{ id: DEFAULT_PROJECT_ID, reportTo: 'cloud@civcorp.example' }],
+      ),
+    );
+    expect(kept.projects.find((item) => item.id === DEFAULT_PROJECT_ID)?.reportTo).toBe('phone@civcorp.example');
+    const emailed = emptyState();
+    emailed.projects = emailed.projects.map((item) => (item.id === DEFAULT_PROJECT_ID ? { ...item, reportTo: 'site@civcorp.example' } : item));
+    expect(projectsAreWork(emailed.projects)).toBe(true);
+  });
 });

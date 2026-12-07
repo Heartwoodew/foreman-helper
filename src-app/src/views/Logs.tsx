@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { LOGS, logById, type LogConfig } from '../content/logs.ts';
-import { toCsv } from '../lib/csv.ts';
 import { brisbaneIso, brisbaneLong } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
+import { recordsToCsv } from '../lib/logmail.ts';
 import { deletePhoto, getPhoto, savePhoto } from '../lib/storage.ts';
 import type { LogRecord } from '../lib/state.ts';
 import { shrinkImage } from '../lib/photos.ts';
 import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { LogEmailPanel } from './LogMail.tsx';
 import { ProjectSwitch } from './Projects.tsx';
 
 function blankRecord(projectId: string): LogRecord {
@@ -19,11 +20,11 @@ function forProject(records: LogRecord[], projectId: string): LogRecord[] {
   return records.filter((record) => record.projectId === projectId);
 }
 
-export function Logs({ logId, print }: { logId: string | null; print: boolean }) {
+export function Logs({ logId, print, today }: { logId: string | null; print: boolean; today?: boolean }) {
   const config = logId ? logById(logId) : undefined;
   if (!config) return <LogIndex />;
   if (print) return <PrintLog config={config} />;
-  return <LogBook config={config} />;
+  return <LogBook config={config} openToday={Boolean(today) && config.id === 'diary'} />;
 }
 
 function LogIndex() {
@@ -32,9 +33,10 @@ function LogIndex() {
       <div>
         <p className="kicker">Records</p>
         <h1>Daily logs</h1>
-        <p>Tick them off, date them, add a note and a photo. Entries stay on this phone, under the project selected here. Export or print covers that project only.</p>
+        <p>Tick them off, date them, add a note and a photo. Entries stay on this phone, under the project selected here. Export, print and the log email cover that project only.</p>
       </div>
       <ProjectSwitch />
+      <LogEmailPanel />
       {LOGS.map((log) => (
         <a key={log.id} className="list-link" href={`#/logs/${log.id}`}>
           <strong>{log.title}</strong>
@@ -45,7 +47,7 @@ function LogIndex() {
   );
 }
 
-function LogBook({ config }: { config: LogConfig }) {
+function LogBook({ config, openToday }: { config: LogConfig; openToday: boolean }) {
   const { state, update } = useAppState();
   const { project } = useCurrentProject();
   const records = forProject(state.logs[config.id], project.id);
@@ -67,6 +69,7 @@ function LogBook({ config }: { config: LogConfig }) {
     for (const id of removedPhotoIds) void deletePhoto(id);
     setEditing(null);
     setMessage('Saved on this phone.');
+    if (window.location.hash.endsWith('/today')) window.location.hash = `#/logs/${config.id}`;
   }
 
   function remove(record: LogRecord) {
@@ -76,6 +79,11 @@ function LogBook({ config }: { config: LogConfig }) {
     }));
     for (const id of record.photoIds) void deletePhoto(id);
     setEditing(null);
+    if (window.location.hash.endsWith('/today')) window.location.hash = `#/logs/${config.id}`;
+  }
+
+  if (openToday) {
+    return <TodayEntry config={config} onSave={save} onDelete={remove} />;
   }
 
   if (editing) {
@@ -132,6 +140,7 @@ function LogBook({ config }: { config: LogConfig }) {
           Print view
         </a>
       </div>
+      {config.id === 'diary' ? <LogEmailPanel /> : null}
       <div className="field">
         <label htmlFor="log-filter">Filter</label>
         <input id="log-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Date, lot, pH, name" />
@@ -349,16 +358,59 @@ function exportName(config: LogConfig, label: string): string {
   return `${config.id}-${projectFileSlug(label)}-${brisbaneIso()}.csv`;
 }
 
-function recordsToCsv(config: LogConfig, records: LogRecord[]): string {
-  const headers = ['Date', ...config.fields.map((field) => field.label), ...config.ticks.map((tick) => tick.text), 'Notes', 'Photo count'];
-  const rows = records.map((record) => [
-    record.date,
-    ...config.fields.map((field) => record.fields[field.key] ?? ''),
-    ...config.ticks.map((tick) => (record.ticks[tick.id] ? 'yes' : 'no')),
-    record.notes,
-    record.photoIds.length,
-  ]);
-  return toCsv(headers, rows);
+function TodayEntry({
+  config,
+  onSave,
+  onDelete,
+}: {
+  config: LogConfig;
+  onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
+  onDelete: (record: LogRecord) => void;
+}) {
+  const { state, update } = useAppState();
+  const { project } = useCurrentProject();
+  const today = brisbaneIso();
+  const existing = forProject(state.logs.diary, project.id).find((record) => record.date === today);
+  const [created] = useState<LogRecord | null>(() =>
+    existing
+      ? null
+      : {
+          id: `diary-${project.id}-${today}`,
+          date: today,
+          notes: '',
+          photoIds: [],
+          ticks: {},
+          fields: {},
+          projectId: project.id,
+        },
+  );
+  const record = existing ?? created;
+
+  useEffect(() => {
+    if (!created || existing) return;
+    update((prev) => {
+      const list = prev.logs.diary;
+      if (list.some((item) => item.id === created.id || (item.projectId === project.id && item.date === today))) return prev;
+      return { ...prev, logs: { ...prev.logs, diary: [created, ...list] } };
+    });
+  }, [created, existing, project.id, today, update]);
+
+  if (!record) return null;
+
+  return (
+    <Editor
+      key={record.id}
+      config={config}
+      initial={record}
+      fresh={false}
+      projectName={projectLabel(project)}
+      onCancel={() => {
+        window.location.hash = '#/logs/diary';
+      }}
+      onSave={onSave}
+      onDelete={() => onDelete(record)}
+    />
+  );
 }
 
 function PrintLog({ config }: { config: LogConfig }) {
