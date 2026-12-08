@@ -10,6 +10,7 @@ export function SiteView3D({
   visible,
   layerKey,
   activeIds,
+  focusLine,
   onPipe,
 }: {
   structures: StructureRow[];
@@ -17,6 +18,8 @@ export function SiteView3D({
   visible: (lineId: string) => boolean;
   layerKey: string;
   activeIds: string[];
+  /** When set, the camera frames this line and the other runs are dimmed. */
+  focusLine?: string;
   onPipe?: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -65,6 +68,7 @@ export function SiteView3D({
 
     const pipeMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
     const hotMat = new THREE.MeshLambertMaterial({ color: 0x9a3412 });
+    const dimMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.18 });
     const pitMat = new THREE.MeshLambertMaterial({ color: 0xf4f1ea });
     const grateMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
     const headMat = new THREE.MeshLambertMaterial({ color: 0x78716c });
@@ -88,7 +92,8 @@ export function SiteView3D({
       const length = start.distanceTo(end);
       if (length < 0.05) continue;
       const radius = Math.max(0.55, (pipe.diameter ?? 300) / 2000);
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 8), activeKey.split(',').includes(pipe.id) ? hotMat : pipeMat);
+      const onRun = !focusLine || pipe.line === focusLine;
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 8), !onRun ? dimMat : activeKey.split(',').includes(pipe.id) ? hotMat : pipeMat);
       mesh.position.copy(start).lerp(end, 0.5);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
       mesh.userData.pipeId = pipe.id;
@@ -103,7 +108,8 @@ export function SiteView3D({
       const bottom = height(row.invert, -1.2);
       const depth = Math.max(0.4, top - bottom);
       const kind = pitKind(row);
-      const mesh = chamberMesh(kind, depth, pitMat, headMat);
+      const onRun = !focusLine || row.line === focusLine;
+      const mesh = chamberMesh(kind, depth, onRun ? pitMat : dimMat, onRun ? headMat : dimMat);
       mesh.position.set(X(row.e as number), bottom + depth / 2, Z(row.n as number));
       const capWidth = kind === 'double' ? 6.4 : kind === 'grate' ? 5.2 : kind === 'headwall' ? 6.2 : kind === 'manhole' ? 4.6 : 3.8;
       const capDepth = kind === 'grate' ? 1.8 : kind === 'double' ? 3.4 : kind === 'manhole' ? 4.6 : 3.8;
@@ -118,8 +124,23 @@ export function SiteView3D({
       meshes.push(label);
     }
 
-    const mid = new THREE.Vector3(0, 0, 0);
-    camera.position.set(0, 90, 160);
+    const framed = focusLine ? placed.filter((row) => row.line === focusLine) : placed;
+    const frameRows = framed.length ? framed : placed;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const row of frameRows) {
+      const x = X(row.e as number);
+      const z = Z(row.n as number);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+    const mid = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+    const span = Math.max(16, maxX - minX, maxZ - minZ);
+    camera.position.set(mid.x + span * 0.15, span * 0.75, mid.z + span * 0.95);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(mid);
     controls.enableDamping = false;
@@ -166,7 +187,7 @@ export function SiteView3D({
     };
     // `visible` is read from the render that changed layerKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [structures, pipes, layerKey, activeKey]);
+  }, [structures, pipes, layerKey, activeKey, focusLine]);
 
   return (
     <div className="map-frame">

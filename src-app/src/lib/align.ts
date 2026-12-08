@@ -1,3 +1,4 @@
+import { lotFit } from './cadastre.ts';
 import type { Bounds } from './survey.ts';
 
 /** How the local setout (metres, +N north, +E east) sits on the ground. */
@@ -13,22 +14,21 @@ export type Alignment = {
 
 const METRES_PER_DEGREE = 111_320;
 
-/**
- * Approximate fit. The long sections are a local grid, not MGA.
- * The south-west of the works is placed just inside the Teviot Road / Anderson Drive corner at Greenbank.
- */
-export function defaultAlignment(bounds: Bounds): Alignment {
-  const cornerLat = -27.73941;
-  const cornerLng = 152.98461;
-  const north = 45 / METRES_PER_DEGREE;
-  const east = 40 / (METRES_PER_DEGREE * Math.cos((cornerLat * Math.PI) / 180));
+/** Centre of lot 9006, the project pin. */
+export const TEVIOT_SITE = {
+  latitude: -27.733068,
+  longitude: 152.986189,
+};
+
+export function defaultAlignment(_bounds: Bounds): Alignment {
+  const fit = lotFit();
   return {
-    anchorE: bounds.minE,
-    anchorN: bounds.minN,
-    latitude: cornerLat + north,
-    longitude: cornerLng + east,
-    rotation: 0,
-    metresPerUnit: 1,
+    anchorE: fit.similarity.anchorE,
+    anchorN: fit.similarity.anchorN,
+    latitude: fit.similarity.latitude,
+    longitude: fit.similarity.longitude,
+    rotation: fit.similarity.rotation,
+    metresPerUnit: fit.similarity.scale,
   };
 }
 

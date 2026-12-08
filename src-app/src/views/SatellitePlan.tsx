@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { latLngToLocal, localToLatLng, type Alignment } from '../lib/align.ts';
 import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
+import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import { pitKind, placedStructures, tightBounds, type PipeRow, type StructureRow, type WorkBox } from '../lib/survey.ts';
 import { PitGlyph, type MapPin } from './SiteMap.tsx';
@@ -24,6 +25,7 @@ export function SatellitePlan({
   opacity,
   alignment,
   aligning,
+  highlightLine = null,
   onStructure,
   onPipe,
   onPin,
@@ -42,6 +44,7 @@ export function SatellitePlan({
   opacity: number;
   alignment: Alignment;
   aligning: boolean;
+  highlightLine?: string | null;
   onStructure?: (id: string) => void;
   onPipe?: (id: string) => void;
   onPin?: (photoId: string) => void;
@@ -136,7 +139,18 @@ export function SatellitePlan({
   const sample = project((tight?.minE ?? 0) + 10, tight?.minN ?? 0);
   const origin = project(tight?.minE ?? 0, tight?.minN ?? 0);
   const metresPerPx = sample.x === origin.x ? 1 : 10 / Math.abs(sample.x - origin.x);
-  const pitSize = Math.max(18, 2.6 / Math.max(metresPerPx, 0.05));
+  const pitSize = pitScreenSize(metresPerPx);
+  const showLabels = labelsAtThisZoom(metresPerPx);
+  const drawn = placedStructures(structures).filter((row) => visible(row.line));
+  const labelPlaces = showLabels && map
+    ? layoutLabels(
+        drawn.map((row) => {
+          const point = project(row.e as number, row.n as number);
+          return { id: row.id, x: point.x, y: point.y, r: pitSize };
+        }),
+        11,
+      )
+    : [];
 
   function onPointerDown(event: React.PointerEvent) {
     if (!aligning || !onNudge) return;
@@ -161,42 +175,35 @@ export function SatellitePlan({
     <div className="map-frame">
     <div className={`map-stage${aligning ? ' aligning' : ''}`}>
       <div ref={host} className="basemap" />
+      <div className="north-arrow" aria-label="True north">
+        <span>N</span>
+        <i />
+      </div>
       <svg className="plan-overlay" aria-label="Plan on the satellite image" onPointerDown={onPointerDown}>
-        {frame >= 0 && tight && map
-          ? PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => {
-              const nw = project(tight.minE, tight.maxN);
-              const ne = project(tight.maxE, tight.maxN);
-              const sw = project(tight.minE, tight.minN);
-              const a = ne.x - nw.x;
-              const b = ne.y - nw.y;
-              const c = sw.x - nw.x;
-              const d = sw.y - nw.y;
-              return (
-                <image
-                  key={sheet.id}
-                  href={sheet.href}
-                  width={1}
-                  height={1}
-                  opacity={opacity}
-                  preserveAspectRatio="none"
-                  transform={`matrix(${a} ${b} ${c} ${d} ${nw.x} ${nw.y})`}
-                />
-              );
-            })
+        {frame >= 0 && map
+          ? PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => (
+              <image
+                key={sheet.id}
+                href={sheet.href}
+                width={PLAN_IMAGE.width}
+                height={PLAN_IMAGE.height}
+                opacity={opacity}
+                preserveAspectRatio="none"
+                transform={sheetSvgMatrix(sheet.id, project)}
+              />
+            ))
           : null}
-        {frame >= 0 && tight && map && visible('earthworks') ? (
+        {frame >= 0 && map && visible('earthworks') ? (
           <image
             href={EARTHWORKS_SHEET.bandsHref}
-            width={1}
-            height={1}
+            width={PLAN_IMAGE.width}
+            height={PLAN_IMAGE.height}
             opacity={0.82}
             preserveAspectRatio="none"
-            transform={`matrix(${project(tight.maxE, tight.maxN).x - project(tight.minE, tight.maxN).x} ${project(tight.maxE, tight.maxN).y - project(tight.minE, tight.maxN).y} ${project(tight.minE, tight.minN).x - project(tight.minE, tight.maxN).x} ${project(tight.minE, tight.minN).y - project(tight.minE, tight.maxN).y} ${project(tight.minE, tight.maxN).x} ${project(tight.minE, tight.maxN).y})`}
+            transform={sheetSvgMatrix('earthworks-bands', project)}
           />
         ) : null}
-        {frame >= 0 && map && visible('site') && tight ? (
-          <SiteOutline project={project} tight={tight} />
-        ) : null}
+        {frame >= 0 && map && visible('site') ? <SiteOutline project={project} /> : null}
         {frame >= 0 && map
           ? pipes
               .filter((pipe) => visible(pipe.line))
@@ -207,27 +214,31 @@ export function SatellitePlan({
                 const a = project(from.e, from.n);
                 const b = project(to.e, to.n);
                 const hot = activeIds.includes(pipe.id);
-                return <line key={pipe.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={hot ? 'pipe on' : 'pipe'} strokeWidth={hot ? 5 : 3} />;
+                const dim = highlightLine != null && pipe.line !== highlightLine;
+                return <line key={pipe.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={dim ? 'pipe dim' : hot ? 'pipe on' : 'pipe'} strokeWidth={hot && !dim ? 5 : 3} />;
               })
           : null}
         {frame >= 0 && map
-          ? placedStructures(structures)
-              .filter((row) => visible(row.line))
-              .map((row) => {
-                const point = project(row.e as number, row.n as number);
-                return (
-                  <PitGlyph
-                    key={row.id}
-                    x={point.x}
-                    y={point.y}
-                    kind={pitKind(row)}
-                    size={pitSize}
-                    label={row.id}
-                    labelSize={Math.max(11, pitSize * 0.38)}
-                    on={activeIds.includes(row.id)}
-                  />
-                );
-              })
+          ? drawn.map((row) => {
+              const point = project(row.e as number, row.n as number);
+              const place = labelPlaces.find((item) => item.id === row.id);
+              return (
+                <PitGlyph
+                  key={row.id}
+                  x={point.x}
+                  y={point.y}
+                  kind={pitKind(row)}
+                  size={pitSize}
+                  label={row.id}
+                  labelSize={11}
+                  on={activeIds.includes(row.id)}
+                  showLabel={Boolean(place?.shown)}
+                  labelDx={place?.dx ?? pitSize}
+                  labelDy={place?.dy ?? -pitSize * 0.3}
+                  leader={Boolean(place?.leader)}
+                />
+              );
+            })
           : null}
         {frame >= 0 && map && visible('diary')
           ? areas.map((area) => {
@@ -267,26 +278,15 @@ export function SatellitePlan({
         <button type="button" className="btn small" onClick={() => mapRef.current?.zoomOut()}>
           Wider
         </button>
-        <span className="fine">{IMAGERY_NAME}. The fit is approximate until you align it.</span>
+        <span className="fine">{IMAGERY_NAME}. Sheets, pits and the boundary share one frame. Align still nudges the whole frame.</span>
       </div>
     </div>
     </div>
   );
 }
 
-function SiteOutline({
-  project,
-  tight,
-}: {
-  project: (e: number, n: number) => { x: number; y: number };
-  tight: { minE: number; minN: number; maxE: number; maxN: number };
-}) {
-  const corners = [
-    project(tight.minE - 8, tight.minN - 8),
-    project(tight.maxE + 8, tight.minN - 8),
-    project(tight.maxE + 8, tight.maxN + 8),
-    project(tight.minE - 8, tight.maxN + 8),
-  ];
+function SiteOutline({ project }: { project: (e: number, n: number) => { x: number; y: number } }) {
+  const corners = siteRing().map((point) => project(point.e, point.n));
   return <polygon className="site-boundary" points={corners.map((point) => `${point.x},${point.y}`).join(' ')} />;
 }
 
