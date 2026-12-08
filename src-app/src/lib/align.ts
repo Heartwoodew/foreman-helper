@@ -1,3 +1,4 @@
+import { lotFit } from './cadastre.ts';
 import type { Bounds } from './survey.ts';
 
 /** How the local setout (metres, +N north, +E east) sits on the ground. */
@@ -13,37 +14,21 @@ export type Alignment = {
 
 const METRES_PER_DEGREE = 111_320;
 
-/**
- * The south-west corner of the site boundary, where Teviot Road meets Anderson Drive.
- * Read from Alex's Google Maps mark (8 Dec 2026): the vacant block east of Teviot Road,
- * north of Leanne Court and the start of Anderson Drive, west of Ginger Park.
- * Map centre was -27.7351183, 152.9818444 at zoom 16.75. The red box, scaled with the
- * 100 m bar on that screenshot, has its south-west corner here.
- * Local +N is turned 3.4° west of true north so the plan's west boundary follows Teviot Road
- * (about 2.6° east of north) and the south boundary stays near Anderson Drive.
- */
-export const TEVIOT_CORNER = {
-  e: 8545.396,
-  n: 32262.349,
-  latitude: -27.734169,
-  longitude: 152.985668,
-  rotation: -3.43,
-};
-
-/** Centre of the site ring, for the project pin. */
+/** Centre of lot 9006, the project pin. */
 export const TEVIOT_SITE = {
-  latitude: -27.733431,
-  longitude: 152.98645,
+  latitude: -27.733068,
+  longitude: 152.986189,
 };
 
 export function defaultAlignment(_bounds: Bounds): Alignment {
+  const fit = lotFit();
   return {
-    anchorE: TEVIOT_CORNER.e,
-    anchorN: TEVIOT_CORNER.n,
-    latitude: TEVIOT_CORNER.latitude,
-    longitude: TEVIOT_CORNER.longitude,
-    rotation: TEVIOT_CORNER.rotation,
-    metresPerUnit: 1,
+    anchorE: fit.similarity.anchorE,
+    anchorN: fit.similarity.anchorN,
+    latitude: fit.similarity.latitude,
+    longitude: fit.similarity.longitude,
+    rotation: fit.similarity.rotation,
+    metresPerUnit: fit.similarity.scale,
   };
 }
 

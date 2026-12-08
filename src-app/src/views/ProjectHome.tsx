@@ -16,8 +16,9 @@ import { shiftAlignment } from '../lib/align.ts';
 import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, resolvedAlignment, savePrefs, type MapPrefs } from '../lib/mapprefs.ts';
 import { collectGallery } from '../lib/gallery.ts';
+import { lotFitLabel } from '../lib/cadastre.ts';
 import { pitsOutOfPlan, withPlanPositions } from '../lib/planframe.ts';
-import { projectLabel } from '../lib/projects.ts';
+import { GREENBANK_PROJECT_ID, projectLabel } from '../lib/projects.ts';
 import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
@@ -143,6 +144,7 @@ function Folder({
             ? `Plan check: ${outside.map((flag) => `${flag.id} is ${flag.metres.toFixed(1)} m off the stormwater sheet`).join('. ')}.`
             : 'Plan check: every pit read on the stormwater layout is within 1 m of that sheet.'}
         </p>
+        {project.id === GREENBANK_PROJECT_ID ? <p className="fine">{lotFitLabel()}</p> : null}
       </header>
       <div className="row">
         <label className="field grow">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultAlignment, latLngToLocal, localToLatLng, shiftAlignment, TEVIOT_CORNER, TEVIOT_SITE } from './align.ts';
+import { defaultAlignment, latLngToLocal, localToLatLng, shiftAlignment, TEVIOT_SITE } from './align.ts';
+import { lotFit } from './cadastre.ts';
 import { pitKind } from './survey.ts';
 
 describe('plan alignment', () => {
@@ -17,18 +18,22 @@ describe('plan alignment', () => {
     expect(east.longitude).toBeGreaterThan(align.longitude);
   });
 
-  it('puts the Teviot Road corner on the marked block and turns north toward the road', () => {
+  it('fits lot 9006 with one similarity and reports each corner', () => {
+    const fit = lotFit();
+    expect(fit.similarity.scale).toBeGreaterThan(1.1);
+    expect(fit.similarity.scale).toBeLessThan(1.4);
+    expect(fit.rms).toBeGreaterThan(4);
+    expect(fit.rms).toBeLessThan(8);
+    const byName = Object.fromEntries(fit.corners.map((corner) => [corner.name, corner.metres]));
+    expect(byName.SW).toBeGreaterThan(6);
+    expect(byName.SW).toBeLessThan(12);
+    expect(byName.NE).toBeLessThan(4);
     const align = defaultAlignment(bounds);
-    expect(align.latitude).toBeCloseTo(TEVIOT_CORNER.latitude, 5);
-    expect(align.longitude).toBeCloseTo(TEVIOT_CORNER.longitude, 5);
+    expect(align.metresPerUnit).toBeCloseTo(fit.similarity.scale, 6);
+    expect(align.rotation).toBeCloseTo(fit.similarity.rotation, 4);
     const north = localToLatLng(align.anchorE, align.anchorN + 100, align);
-    const eastMetres = (north.longitude - align.longitude) * 111_320 * Math.cos((align.latitude * Math.PI) / 180);
-    const northMetres = (north.latitude - align.latitude) * 111_320;
-    const bearing = (Math.atan2(eastMetres, northMetres) * 180) / Math.PI;
-    expect(bearing).toBeCloseTo(TEVIOT_CORNER.rotation, 1);
-    expect(TEVIOT_SITE.latitude).toBeGreaterThan(align.latitude);
-    expect(TEVIOT_SITE.latitude).toBeGreaterThan(-27.7342);
-    expect(TEVIOT_SITE.latitude).toBeLessThan(-27.732);
+    expect(north.latitude).toBeGreaterThan(align.latitude);
+    expect(TEVIOT_SITE.latitude).toBeCloseTo(-27.733068, 5);
   });
 
   it('nudges the drawing east on the imagery', () => {

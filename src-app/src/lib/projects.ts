@@ -14,8 +14,8 @@ import {
  * A project is one site Alex is running. Logs stay attached to it.
  * The two seeds match the sites in use when projects were added:
  * Civcorp · Yatala (today's header) and Civcorp Greenbank Commercial Precinct.
- * Teviot Rd's coordinates are the centre of the vacant block east of Teviot Road
- * and north of Anderson Drive, so the forecast is not the other Greenbank in New South Wales.
+ * Teviot Rd's coordinates are the centre of lot 9006 on SP351253, the vacant block
+ * east of Teviot Road and north of Anderson Drive, so the forecast is not the other Greenbank in New South Wales.
  */
 export type Project = {
   id: string;
@@ -117,8 +117,8 @@ export function seedProjects(): Project[] {
       number: '',
       reportTo: '',
       archived: false,
-      latitude: -27.733431,
-      longitude: 152.98645,
+      latitude: -27.733068,
+      longitude: 152.986189,
     },
   ];
 }

@@ -17,8 +17,8 @@ export const STORMWATER_TO_METRES: Aff = [
 /** Sheet pixel to stormwater-layout pixel. Stormwater itself is the identity. */
 const TO_STORMWATER: Record<string, Aff> = {
   'stormwater-layout': [1, 0, 0, 1, 0, 0],
-  'earthworks-plan': [0.96568116, -0.23337607, 0.23337607, 0.96568116, -129.10764533, 171.63533949],
-  'earthworks-bands': [0.96568116, -0.23337607, 0.23337607, 0.96568116, -129.10764533, 171.63533949],
+  'earthworks-plan': [0.96568116, -0.23337607, 0.23337607, 0.96568116, -89.10764533, 131.63533949],
+  'earthworks-bands': [0.96568116, -0.23337607, 0.23337607, 0.96568116, -89.10764533, 131.63533949],
   'esc-plan': [0.910148763867596, 0.04769887553150576, -0.04769887553150576, 0.910148763867596, 282.47610800846235, 65.23860847544182],
   'sewer-plan': [0.8467089295691113, -0.04437413469783852, 0.04437413469783852, 0.8467089295691113, 203.773411773774, 154.6605353184466],
   'water-plan': [0.78973951094902, -0.041388493980913564, 0.041388493980913564, 0.78973951094902, 232.47307674984972, 149.17721683829149],
@@ -64,17 +64,22 @@ export const PLAN_PIXELS: Record<string, readonly [number, number]> = {
   '3/1A': [817, 676],
 };
 
-/** Site boundary on the stormwater photo, clockwise from the north-west corner. */
+/**
+ * Site boundary corners on the stormwater photo, matched to lot 9006 on SP351253.
+ * Order: south-west, north-west, north-east, south-east.
+ */
+export const SITE_CORNER_PIXELS = {
+  SW: [504, 774],
+  NW: [440, 251],
+  NE: [1190, 316],
+  SE: [1182, 812],
+} as const;
+
 const SITE_PIXELS: readonly (readonly [number, number])[] = [
-  [460, 245],
-  [760, 215],
-  [1120, 250],
-  [1220, 430],
-  [1185, 800],
-  [900, 865],
-  [500, 875],
-  [395, 680],
-  [385, 430],
+  SITE_CORNER_PIXELS.SW,
+  SITE_CORNER_PIXELS.NW,
+  SITE_CORNER_PIXELS.NE,
+  SITE_CORNER_PIXELS.SE,
 ];
 
 export const PLAN_TOLERANCE_M = 1;
