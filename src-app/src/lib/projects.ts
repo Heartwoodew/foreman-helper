@@ -320,12 +320,26 @@ export function healStoredState(raw: unknown, mirroredProjects: unknown[]): unkn
     filledReport = true;
     return { ...(item as Record<string, unknown>), reportTo: reportToOf(mirror) };
   });
+  const removed = removedProjectIds(incoming);
   const extra = mirrored.filter((item) => {
     const id = projectIdOf(item);
-    return id.length > 0 && !ids.has(id);
+    return id.length > 0 && !ids.has(id) && !removed.has(id);
   });
-  if (extra.length === 0 && !filledReport) return raw;
-  return { ...incoming, projects: extra.length > 0 ? [...patched, ...extra] : patched };
+  const withoutRemoved = (extra.length > 0 ? [...patched, ...extra] : patched).filter((item) => !removed.has(projectIdOf(item)));
+  if (extra.length === 0 && !filledReport && withoutRemoved.length === current.length) return raw;
+  return { ...incoming, projects: withoutRemoved };
+}
+
+function removedProjectIds(raw: Record<string, unknown>): Set<string> {
+  const value = raw.removedProjects;
+  const ids = new Set<string>();
+  if (!Array.isArray(value)) return ids;
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const id = (item as { id?: unknown }).id;
+    if (typeof id === 'string' && id.trim()) ids.add(id.trim());
+  }
+  return ids;
 }
 
 function projectIdOf(item: unknown): string {
