@@ -89,6 +89,8 @@ export type AppState = {
   currentProjectId: string;
   surveyEdits: SurveyEdits;
   photoMeta: Record<string, PhotoMeta>;
+  /** Projects merged away. `into` is where their records now live. */
+  removedProjects: { id: string; into: string }[];
 };
 
 export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compaction', 'traffic', 'diary'];
@@ -118,6 +120,7 @@ export function emptyState(): AppState {
     currentProjectId: GREENBANK_PROJECT_ID,
     surveyEdits: { structures: {}, pipes: {} },
     photoMeta: {},
+    removedProjects: [],
   };
 }
 
@@ -177,8 +180,14 @@ export function normaliseState(raw: unknown): AppState {
     traffic: asLog(logBag.traffic),
     diary: asLog(logBag.diary),
   };
-  const referenced = LOG_IDS.flatMap((id) => logs[id].map((record) => record.projectId));
-  const projects = withProjectsForLogs(normaliseProjectList(incoming.projects), referenced);
+  const removedProjects = asTombstones(incoming.removedProjects);
+  const movedLogs = retargetLogs(logs, removedProjects);
+  const referenced = LOG_IDS.flatMap((id) => movedLogs[id].map((record) => record.projectId));
+  const listed = withProjectsForLogs(normaliseProjectList(incoming.projects), referenced).filter(
+    (project) => !removedProjects.some((tomb) => tomb.id === project.id),
+  );
+  const seeded = seedProjects().filter((project) => !removedProjects.some((tomb) => tomb.id === project.id));
+  const projects = listed.length > 0 ? listed : seeded;
   return {
     settings: {
       theme: settings.theme === 'dark' ? 'dark' : 'light',
@@ -191,7 +200,7 @@ export function normaliseState(raw: unknown): AppState {
     },
     toolboxDate: typeof incoming.toolboxDate === 'string' ? incoming.toolboxDate : '',
     toolboxId: typeof incoming.toolboxId === 'string' ? incoming.toolboxId : '',
-    logs,
+    logs: movedLogs,
     hours: Array.isArray(incoming.hours)
       ? incoming.hours.filter((row): row is HourEntry => {
           if (!row || typeof row !== 'object') return false;
@@ -207,10 +216,179 @@ export function normaliseState(raw: unknown): AppState {
     jobs: normaliseJobs(incoming.jobs),
     crew: normaliseCrew(incoming.crew),
     projects,
-    currentProjectId: currentProjectId(incoming.currentProjectId, projects),
+    currentProjectId: currentProjectId(resolveProjectId(incoming.currentProjectId, removedProjects), projects),
     surveyEdits: asEdits(incoming.surveyEdits),
-    photoMeta: asPhotoMeta(incoming.photoMeta),
+    photoMeta: retargetPhotoMeta(asPhotoMeta(incoming.photoMeta), removedProjects, projects),
+    removedProjects,
   };
+}
+
+function asTombstones(value: unknown): { id: string; into: string }[] {
+  if (!Array.isArray(value)) return [];
+  const rows: { id: string; into: string }[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { id?: unknown; into?: unknown };
+    if (typeof row.id !== 'string' || typeof row.into !== 'string') continue;
+    const id = row.id.trim();
+    const into = row.into.trim();
+    if (!id || !into || id === into) continue;
+    rows.push({ id, into });
+  }
+  return collapseTombstones(rows);
+}
+
+function collapseTombstones(rows: { id: string; into: string }[]): { id: string; into: string }[] {
+  const map = new Map<string, string>();
+  for (const row of rows) map.set(row.id, row.into);
+  const out: { id: string; into: string }[] = [];
+  for (const id of map.keys()) {
+    const into = resolveProjectId(id, [...map.entries()].map(([key, value]) => ({ id: key, into: value })));
+    if (into !== id) out.push({ id, into });
+  }
+  return out;
+}
+
+export function resolveProjectId(value: unknown, removed: { id: string; into: string }[]): string {
+  let current = typeof value === 'string' ? value.trim() : '';
+  const seen = new Set<string>();
+  while (current && !seen.has(current)) {
+    const next = removed.find((row) => row.id === current);
+    if (!next) return current;
+    seen.add(current);
+    current = next.into;
+  }
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function retargetLogs(logs: Record<LogId, LogRecord[]>, removed: { id: string; into: string }[]): Record<LogId, LogRecord[]> {
+  const next = {} as Record<LogId, LogRecord[]>;
+  for (const id of LOG_IDS) next[id] = foldMovedDays(logs[id], removed);
+  return next;
+}
+
+/**
+ * A tombstone moves a record onto the project it was merged into.
+ * Two logs for the same day are folded together so neither day's notes, ticks,
+ * photos or quantities are dropped. Two different map areas on that day both stay.
+ */
+function foldMovedDays(records: LogRecord[], removed: { id: string; into: string }[]): LogRecord[] {
+  const shifted = records.map((record) => {
+    const projectId = resolveProjectId(record.projectId, removed) || record.projectId;
+    return { record, projectId, moved: projectId !== record.projectId };
+  });
+  const groups = new Map<string, typeof shifted>();
+  const order: string[] = [];
+  for (const row of shifted) {
+    const key = `${row.projectId}\0${row.record.date}`;
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else {
+      groups.set(key, [row]);
+      order.push(key);
+    }
+  }
+  const out: LogRecord[] = [];
+  for (const key of order) {
+    const group = groups.get(key) ?? [];
+    const moved = group.some((row) => row.moved);
+    if (group.length < 2 || !moved || boxesConflict(group.map((row) => row.record))) {
+      for (const row of group) out.push({ ...row.record, projectId: row.projectId });
+      continue;
+    }
+    const base = group.find((row) => !row.moved) ?? group[0];
+    let combined: LogRecord = { ...base.record, projectId: base.projectId };
+    for (const row of group) {
+      if (row.record.id === combined.id) continue;
+      combined = combineDay(combined, { ...row.record, projectId: row.projectId });
+    }
+    out.push(combined);
+  }
+  return out;
+}
+
+function boxesConflict(records: LogRecord[]): boolean {
+  const boxes = records.flatMap((record) => (record.work?.box ? [record.work.box] : []));
+  if (boxes.length < 2) return false;
+  const [first] = boxes;
+  return boxes.some((box) => box.e !== first.e || box.n !== first.n || box.w !== first.w || box.h !== first.h);
+}
+
+function combineDay(target: LogRecord, source: LogRecord): LogRecord {
+  const fields = { ...target.fields };
+  for (const [key, value] of Object.entries(source.fields)) fields[key] = joinLines(fields[key] ?? '', value);
+  return {
+    ...target,
+    notes: joinLines(target.notes, source.notes),
+    photoIds: unionIds(target.photoIds, source.photoIds),
+    prestartPhotoIds: unionIds(target.prestartPhotoIds ?? [], source.prestartPhotoIds ?? []),
+    costingPhotoIds: unionIds(target.costingPhotoIds ?? [], source.costingPhotoIds ?? []),
+    pins: unionPins(target.pins, source.pins),
+    work: unionWork(target.work, source.work),
+    ticks: orChecklist(target.ticks, source.ticks),
+    fields,
+  };
+}
+
+function joinLines(left: string, right: string): string {
+  const lines = left
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const seen = new Set(lines);
+  for (const line of right.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    lines.push(trimmed);
+  }
+  return lines.join('\n');
+}
+
+function unionIds(left: string[], right: string[]): string[] {
+  return [...new Set([...left, ...right])];
+}
+
+function unionPins(left: LogRecord['pins'], right: LogRecord['pins']): LogRecord['pins'] {
+  const byId = new Map<string, NonNullable<LogRecord['pins']>[number]>();
+  for (const pin of left ?? []) byId.set(pin.photoId, pin);
+  for (const pin of right ?? []) if (!byId.has(pin.photoId)) byId.set(pin.photoId, pin);
+  const pins = [...byId.values()];
+  return pins.length > 0 ? pins : undefined;
+}
+
+function unionWork(left: LogRecord['work'], right: LogRecord['work']): LogRecord['work'] {
+  if (!left && !right) return undefined;
+  const rank = ['', 'excavated', 'laid', 'backfilled', 'tested'];
+  const leftStatus = left?.status ?? '';
+  const rightStatus = right?.status ?? '';
+  const status = rank.indexOf(rightStatus) > rank.indexOf(leftStatus) ? rightStatus : leftStatus;
+  return {
+    lineIds: unionIds(left?.lineIds ?? [], right?.lineIds ?? []),
+    structureIds: unionIds(left?.structureIds ?? [], right?.structureIds ?? []),
+    status: status === 'excavated' || status === 'laid' || status === 'backfilled' || status === 'tested' ? status : '',
+    box: left?.box ?? right?.box ?? null,
+  };
+}
+
+function orChecklist(left: Record<string, boolean>, right: Record<string, boolean>): Record<string, boolean> {
+  const ticks = { ...left };
+  for (const [key, value] of Object.entries(right)) ticks[key] = Boolean(ticks[key]) || Boolean(value);
+  return ticks;
+}
+
+function retargetPhotoMeta(
+  photos: Record<string, PhotoMeta>,
+  removed: { id: string; into: string }[],
+  projects: { id: string; name: string }[],
+): Record<string, PhotoMeta> {
+  const out: Record<string, PhotoMeta> = {};
+  for (const [id, photo] of Object.entries(photos)) {
+    const projectId = resolveProjectId(photo.projectId, removed) || photo.projectId;
+    const project = projects.find((item) => item.id === projectId);
+    out[id] = { ...photo, projectId, projectName: project?.name || photo.projectName };
+  }
+  return out;
 }
 
 function asPhotoMeta(value: unknown): Record<string, PhotoMeta> {

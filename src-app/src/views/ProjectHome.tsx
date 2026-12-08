@@ -21,6 +21,7 @@ import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { ProjectGallery } from './Gallery.tsx';
+import { MergeProject } from './MergeProject.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 import { IMAGERY_NAME, SatellitePlan } from './SatellitePlan.tsx';
@@ -150,6 +151,7 @@ function Folder({
           New
         </a>
       </div>
+      <MergeProject sourceId={project.id} />
       <div className="seg" role="group" aria-label="Map style">
         <button type="button" aria-checked={mode === '2d'} onClick={() => setMode('2d')}>
           2D

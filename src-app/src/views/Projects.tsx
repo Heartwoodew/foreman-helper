@@ -3,6 +3,7 @@ import { parsePlaceSearch, searchUrl, type PlaceHit } from '../lib/weather.ts';
 import { projectLabel, writeDeviceProjectId, type Project } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { MergeProject } from './MergeProject.tsx';
 
 function blankProject(): Project {
   return {
@@ -318,6 +319,7 @@ function ProjectEditor({
       <button type="submit" className="btn primary block">
         Save project
       </button>
+      {!fresh ? <MergeProject sourceId={initial.id} /> : null}
       {!fresh ? (
         <button
           type="button"
