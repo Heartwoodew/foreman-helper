@@ -60,6 +60,27 @@ function mergeLog(local: LogRecord, cloud: LogRecord): LogRecord {
     ticks: orTicks(local.ticks, cloud.ticks),
     fields,
     projectId: preferProjectId(local.projectId, cloud.projectId),
+    prestartPhotoIds: [...new Set([...(cloud.prestartPhotoIds ?? []), ...(local.prestartPhotoIds ?? [])])],
+    costingPhotoIds: [...new Set([...(cloud.costingPhotoIds ?? []), ...(local.costingPhotoIds ?? [])])],
+    pins: mergePins(local.pins, cloud.pins),
+    work: mergeWork(local.work, cloud.work),
+  };
+}
+
+function mergePins(local: LogRecord['pins'], cloud: LogRecord['pins']): LogRecord['pins'] {
+  const byId = new Map<string, NonNullable<LogRecord['pins']>[number]>();
+  for (const pin of cloud ?? []) byId.set(pin.photoId, pin);
+  for (const pin of local ?? []) byId.set(pin.photoId, pin);
+  return [...byId.values()];
+}
+
+function mergeWork(local: LogRecord['work'], cloud: LogRecord['work']): LogRecord['work'] {
+  if (!local && !cloud) return undefined;
+  return {
+    lineIds: [...new Set([...(cloud?.lineIds ?? []), ...(local?.lineIds ?? [])])],
+    structureIds: [...new Set([...(cloud?.structureIds ?? []), ...(local?.structureIds ?? [])])],
+    status: local?.status || cloud?.status || '',
+    box: local?.box ?? cloud?.box ?? null,
   };
 }
 
@@ -167,6 +188,10 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
     crew: mergeCrew(left.crew, right.crew),
     projects: mergeProjectLists(left.projects, right.projects),
     currentProjectId: left.currentProjectId || right.currentProjectId,
+    surveyEdits: {
+      structures: { ...right.surveyEdits.structures, ...left.surveyEdits.structures },
+      pipes: { ...right.surveyEdits.pipes, ...left.surveyEdits.pipes },
+    },
   });
 }
 

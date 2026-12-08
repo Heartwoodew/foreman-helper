@@ -47,16 +47,16 @@ describe('project migration', () => {
       id: 'd1',
       notes: 'Rain at 14:00',
       photoIds: ['pit-photo'],
-      projectId: DEFAULT_PROJECT_ID,
+      projectId: GREENBANK_PROJECT_ID,
       ticks: { ppe: true },
     });
-    expect(state.logs.pipe[0]?.projectId).toBe(DEFAULT_PROJECT_ID);
+    expect(state.logs.pipe[0]?.projectId).toBe(GREENBANK_PROJECT_ID);
     expect(state.logs.pipe[0]?.fields.lot).toBe('4');
     expect(state.hours).toHaveLength(1);
     expect(state.settings).toEqual({ theme: 'dark', name: 'Alex Daly' });
     expect(state.projects.map((project) => project.id)).toEqual([DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID]);
     expect(projectLabel(state.projects[0])).toBe('Civcorp · Yatala');
-    expect(state.currentProjectId).toBe(DEFAULT_PROJECT_ID);
+    expect(state.currentProjectId).toBe(GREENBANK_PROJECT_ID);
     expect(projectsAreWork(state.projects)).toBe(false);
   });
 
@@ -81,10 +81,10 @@ describe('project migration', () => {
     const state = normaliseState(raw);
     expect(state.logs.diary.map((row) => row.id)).toEqual(['kept', 'old']);
     expect(state.logs.diary.find((row) => row.id === 'kept')?.projectId).toBe('pad-9');
-    expect(state.logs.diary.find((row) => row.id === 'old')?.projectId).toBe(DEFAULT_PROJECT_ID);
+    expect(state.logs.diary.find((row) => row.id === 'old')?.projectId).toBe(GREENBANK_PROJECT_ID);
     const pad = state.projects.find((project) => project.id === 'pad-9');
     expect(pad).toMatchObject({ name: 'Pad 9', client: 'Civcorp', archived: true, number: 'P9' });
-    expect(state.projects.some((project) => project.id === DEFAULT_PROJECT_ID)).toBe(true);
+    expect(state.projects.some((project) => project.id === GREENBANK_PROJECT_ID)).toBe(true);
     expect(state.projects.filter((project) => project.id === 'pad-9')).toHaveLength(1);
   });
 

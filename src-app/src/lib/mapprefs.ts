@@ -1,0 +1,75 @@
+import { defaultAlignment, type Alignment } from './align.ts';
+import type { Bounds } from './survey.ts';
+
+export const OVERLAY_GROUPS = [
+  { id: 'stormwater', label: 'Stormwater' },
+  { id: 'sewer', label: 'Sewer' },
+  { id: 'water', label: 'Water main' },
+  { id: 'esc', label: 'ESC' },
+  { id: 'catchments', label: 'Catchments' },
+  { id: 'site', label: 'Site' },
+  { id: 'diary', label: 'Diary' },
+] as const;
+
+export const PLAN_SHEETS = [
+  { id: 'stormwater-layout', label: 'Stormwater plan', href: './plans/stormwater-layout.jpg' },
+  { id: 'esc-plan', label: 'ESC plan', href: './plans/esc-plan.jpg' },
+  { id: 'sewer-plan', label: 'Sewer plan', href: './plans/sewer-plan.jpg' },
+  { id: 'water-plan', label: 'Water plan', href: './plans/water-plan.jpg' },
+  { id: 'catchment-major', label: 'Catchment major', href: './plans/catchment-major.jpg' },
+  { id: 'catchment-minor', label: 'Catchment minor', href: './plans/catchment-minor.jpg' },
+  { id: 'flow-spreader', label: 'Flow spreader', href: './plans/flow-spreader.jpg' },
+] as const;
+
+export type MapPrefs = {
+  groups: Record<string, boolean>;
+  lines: Record<string, boolean>;
+  sheets: Record<string, boolean>;
+  opacity: number;
+  satellite: boolean;
+  alignment: Alignment | null;
+};
+
+const KEY = 'ffh-map-overlays';
+
+export function defaultPrefs(): MapPrefs {
+  return {
+    groups: Object.fromEntries(OVERLAY_GROUPS.map((item) => [item.id, true])),
+    lines: {},
+    sheets: {},
+    opacity: 0.45,
+    satellite: true,
+    alignment: null,
+  };
+}
+
+export function loadPrefs(): MapPrefs {
+  const base = defaultPrefs();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<MapPrefs>;
+    return {
+      groups: { ...base.groups, ...(parsed.groups ?? {}) },
+      lines: { ...base.lines, ...(parsed.lines ?? {}) },
+      sheets: { ...base.sheets, ...(parsed.sheets ?? {}) },
+      opacity: typeof parsed.opacity === 'number' ? Math.min(1, Math.max(0, parsed.opacity)) : base.opacity,
+      satellite: parsed.satellite !== false,
+      alignment: parsed.alignment && typeof parsed.alignment.latitude === 'number' ? parsed.alignment : null,
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function savePrefs(prefs: MapPrefs): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prefs));
+  } catch {
+    return;
+  }
+}
+
+export function resolvedAlignment(prefs: MapPrefs, bounds: Bounds): Alignment {
+  return prefs.alignment ?? defaultAlignment(bounds);
+}

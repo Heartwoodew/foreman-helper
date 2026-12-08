@@ -1,0 +1,497 @@
+import { useEffect, useRef, useState } from 'react';
+import { PLAN_SHEETS } from '../lib/mapprefs.ts';
+import {
+  pitKind,
+  placedStructures,
+  surveyBounds,
+  tightBounds,
+  type Bounds,
+  type PitKind,
+  type PipeRow,
+  type StructureRow,
+  type WorkBox,
+} from '../lib/survey.ts';
+
+export type MapPin = { id: string; e: number; n: number; photoId: string };
+
+type View = { minE: number; minN: number; w: number; h: number };
+
+function viewFrom(bounds: Bounds): View {
+  return { minE: bounds.minE, minN: bounds.minN, w: bounds.maxE - bounds.minE, h: bounds.maxN - bounds.minN };
+}
+
+export function SiteMap({
+  structures,
+  pipes,
+  visible,
+  areas,
+  pins,
+  activeIds,
+  activeBox,
+  sheets,
+  opacity,
+  mode,
+  onStructure,
+  onPipe,
+  onArea,
+  onPin,
+  onBox,
+  onPoint,
+}: {
+  structures: StructureRow[];
+  pipes: PipeRow[];
+  visible: (lineId: string) => boolean;
+  areas: { id: string; box: WorkBox; latest: boolean }[];
+  pins: MapPin[];
+  activeIds: string[];
+  activeBox: WorkBox | null;
+  sheets?: Record<string, boolean>;
+  opacity?: number;
+  mode: 'browse' | 'mark' | 'place';
+  onStructure?: (id: string) => void;
+  onPipe?: (id: string) => void;
+  onArea?: (id: string) => void;
+  onPin?: (photoId: string) => void;
+  onBox?: (box: WorkBox) => void;
+  onPoint?: (point: { e: number; n: number }) => void;
+}) {
+  const bounds = surveyBounds(structures);
+  const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
+  const [tool, setTool] = useState<'move' | 'box'>(mode === 'mark' ? 'box' : 'move');
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const drag = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    view: View;
+    moved: boolean;
+    box: WorkBox | null;
+    originE: number;
+    originN: number;
+  } | null>(null);
+  const pinch = useRef<{ dist: number; view: View } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+
+  useEffect(() => {
+    if (!view && bounds) setView(viewFrom(bounds));
+  }, [bounds, view]);
+
+  if (!bounds || !view) {
+    return <p className="card">No setout coordinates on this plan yet. Add easting and northing in the levels table.</p>;
+  }
+
+  const byId = new Map(structures.map((row) => [row.id, row]));
+  const shownPipes = pipes.filter((pipe) => visible(pipe.line));
+  const shownIds = new Set<string>();
+  for (const pipe of shownPipes) {
+    if (visible(pipe.line)) {
+      shownIds.add(pipe.from);
+      shownIds.add(pipe.to);
+    }
+  }
+  for (const row of structures) if (visible(row.line)) shownIds.add(row.id);
+  const pits = placedStructures(structures).filter((row) => shownIds.has(row.id));
+
+  function toWorld(clientX: number, clientY: number, current: View) {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return { e: current.minE, n: current.minN };
+    const u = (clientX - rect.left) / rect.width;
+    const v = (clientY - rect.top) / rect.height;
+    return { e: current.minE + u * current.w, n: current.minN + (1 - v) * current.h };
+  }
+
+  function screenSlop(current: View) {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return 4;
+    return (28 / rect.width) * current.w;
+  }
+
+  function hit(point: { e: number; n: number }, current: View) {
+    const slop = screenSlop(current);
+    let pin: MapPin | null = null;
+    let pinDist = slop;
+    for (const item of pins) {
+      const dist = Math.hypot(item.e - point.e, item.n - point.n);
+      if (dist < pinDist) {
+        pin = item;
+        pinDist = dist;
+      }
+    }
+    if (pin) return { kind: 'pin' as const, pin };
+    let pit: StructureRow | null = null;
+    let pitDist = slop;
+    for (const row of pits) {
+      const dist = Math.hypot((row.e as number) - point.e, (row.n as number) - point.n);
+      if (dist < pitDist) {
+        pit = row;
+        pitDist = dist;
+      }
+    }
+    if (pit) return { kind: 'pit' as const, pit };
+    let found: PipeRow | null = null;
+    let best = slop * 0.7;
+    for (const pipe of shownPipes) {
+      const a = byId.get(pipe.from);
+      const b = byId.get(pipe.to);
+      if (a?.e == null || a.n == null || b?.e == null || b.n == null) continue;
+      const dist = segmentDistance(point, { e: a.e, n: a.n }, { e: b.e, n: b.n });
+      if (dist < best) {
+        found = pipe;
+        best = dist;
+      }
+    }
+    if (found) return { kind: 'pipe' as const, pipe: found };
+    const area = [...areas].reverse().find((item) => inside(point, item.box));
+    if (area) return { kind: 'area' as const, area };
+    return null;
+  }
+
+  function onPointerDown(event: React.PointerEvent) {
+    const current = viewRef.current;
+    if (!current) return;
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, view: current };
+      drag.current = null;
+      return;
+    }
+    const world = toWorld(event.clientX, event.clientY, current);
+    drag.current = {
+      pointer: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      view: current,
+      moved: false,
+      box: tool === 'box' && mode === 'mark' ? { e: world.e, n: world.n, w: 0, h: 0 } : null,
+      originE: world.e,
+      originN: world.n,
+    };
+  }
+
+  function onPointerMove(event: React.PointerEvent) {
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size >= 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const scale = pinch.current.dist / dist;
+      const start = pinch.current.view;
+      const w = clamp(start.w * scale, 20, 800);
+      const h = clamp(start.h * scale, 20, 800);
+      const cx = start.minE + start.w / 2;
+      const cy = start.minN + start.h / 2;
+      setView({ minE: cx - w / 2, minN: cy - h / 2, w, h });
+      return;
+    }
+    const gesture = drag.current;
+    if (!gesture || gesture.pointer !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (Math.hypot(dx, dy) > 8) gesture.moved = true;
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    if (gesture.box && mode === 'mark') {
+      const world = toWorld(event.clientX, event.clientY, gesture.view);
+      const e = Math.min(gesture.originE, world.e);
+      const n = Math.min(gesture.originN, world.n);
+      gesture.box = { e, n, w: Math.abs(world.e - gesture.originE), h: Math.abs(world.n - gesture.originN) };
+      setView((prev) => (prev ? { ...prev } : prev));
+      return;
+    }
+    const shiftE = (-dx / rect.width) * gesture.view.w;
+    const shiftN = (dy / rect.height) * gesture.view.h;
+    setView({ ...gesture.view, minE: gesture.view.minE + shiftE, minN: gesture.view.minN + shiftN });
+  }
+
+  function onPointerUp(event: React.PointerEvent) {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    const gesture = drag.current;
+    drag.current = null;
+    const current = viewRef.current;
+    if (!gesture || !current || gesture.pointer !== event.pointerId) return;
+    if (gesture.box && gesture.moved && gesture.box.w > 1 && gesture.box.h > 1) {
+      onBox?.(normalBox(gesture.box));
+      return;
+    }
+    if (gesture.moved) return;
+    const point = toWorld(event.clientX, event.clientY, current);
+    if (mode === 'place') {
+      onPoint?.(point);
+      return;
+    }
+    const target = hit(point, current);
+    if (!target) {
+      if (mode === 'mark') onPoint?.(point);
+      return;
+    }
+    if (target.kind === 'pin') onPin?.(target.pin.photoId);
+    else if (target.kind === 'pit') onStructure?.(target.pit.id);
+    else if (target.kind === 'pipe') onPipe?.(target.pipe.id);
+    else onArea?.(target.area.id);
+  }
+
+  const draft = drag.current?.box && drag.current.box.w > 1 ? normalBox(drag.current.box) : null;
+  const label = view.w / 42;
+
+  return (
+    <div className="map-frame">
+      <svg
+        ref={svgRef}
+        className="site-map"
+        viewBox={`${view.minE} ${-(view.minN + view.h)} ${view.w} ${view.h}`}
+        role="img"
+        aria-label="Site map"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
+        <SheetUnderlay structures={structures} sheets={sheets} opacity={opacity ?? 0.45} />
+        {visible('site') ? <SiteFrame structures={structures} /> : null}
+        {visible('site') ? (
+          <g className="map-site">
+            <text x={view.minE + 4} y={-(view.minN + view.h / 2)} fontSize={label * 1.3} className="map-road">
+              Teviot Rd
+            </text>
+            <text x={view.minE + view.w / 2} y={-(view.minN + 6)} fontSize={label * 1.3} textAnchor="middle" className="map-road">
+              Anderson Dr
+            </text>
+          </g>
+        ) : null}
+        {visible('esc') ? (
+          <text x={view.minE + view.w - 4} y={-(view.minN + view.h - 6)} fontSize={label} textAnchor="end" className="map-note">
+            Flow spreader NE — setout not read
+          </text>
+        ) : null}
+        {visible('diary')
+          ? areas.map((area) => (
+              <rect
+                key={area.id}
+                x={area.box.e}
+                y={-(area.box.n + area.box.h)}
+                width={area.box.w}
+                height={area.box.h}
+                className={area.latest ? 'work-latest' : 'work-old'}
+              />
+            ))
+          : null}
+        {visible('diary') && activeBox ? (
+          <rect x={activeBox.e} y={-(activeBox.n + activeBox.h)} width={activeBox.w} height={activeBox.h} className="work-latest" />
+        ) : null}
+        {draft ? <rect x={draft.e} y={-(draft.n + draft.h)} width={draft.w} height={draft.h} className="work-draft" /> : null}
+        {shownPipes.map((pipe) => {
+          const a = byId.get(pipe.from);
+          const b = byId.get(pipe.to);
+          if (a?.e == null || a.n == null || b?.e == null || b.n == null) return null;
+          const on = activeIds.includes(pipe.id) || activeIds.includes(pipe.line);
+          return (
+            <line
+              key={pipe.id}
+              x1={a.e}
+              y1={-a.n}
+              x2={b.e}
+              y2={-b.n}
+              className={on ? 'pipe on' : 'pipe'}
+            />
+          );
+        })}
+        {pits.map((row) => {
+          const on = activeIds.includes(row.id) || activeIds.includes(row.line);
+          const px = svgRef.current?.clientWidth || 360;
+          const size = Math.max(2.6, (18 * view.w) / px);
+          return (
+            <PitGlyph
+              key={row.id}
+              x={row.e as number}
+              y={-(row.n as number)}
+              kind={pitKind(row)}
+              size={size}
+              label={row.id}
+              labelSize={Math.max(size * 0.42, (11 * view.w) / px)}
+              on={on}
+            />
+          );
+        })}
+        {visible('diary') ? pins.map((pin) => (
+          <g key={pin.id} className="photo-pin">
+            <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
+          </g>
+        )) : null}
+      </svg>
+      <div className="row map-tools">
+        <button type="button" className="btn small" onClick={() => bounds && setView(viewFrom(bounds))}>
+          Whole site
+        </button>
+        {mode === 'mark' ? (
+          <button type="button" className={`btn small ${tool === 'box' ? 'primary' : ''}`} onClick={() => setTool(tool === 'box' ? 'move' : 'box')}>
+            {tool === 'box' ? 'Drawing a box' : 'Draw a box'}
+          </button>
+        ) : (
+          <span className="fine">Pinch to zoom. Drag to move. Tap a pit or pipe.</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function LayerBar({
+  lines,
+  visible,
+  onToggle,
+  onAll,
+}: {
+  lines: { id: string; name: string }[];
+  visible: (id: string) => boolean;
+  onToggle: (id: string) => void;
+  onAll: (on: boolean) => void;
+}) {
+  return (
+    <div className="layer-bar" aria-label="Map layers">
+      <button type="button" className="btn small" onClick={() => onAll(true)}>
+        All on
+      </button>
+      <button type="button" className="btn small" onClick={() => onAll(false)}>
+        All off
+      </button>
+      {lines.map((line) => (
+        <button
+          key={line.id}
+          type="button"
+          className={`btn small ${visible(line.id) ? 'primary' : ''}`}
+          aria-pressed={visible(line.id)}
+          onClick={() => onToggle(line.id)}
+        >
+          {line.name.replace('Line ', '')}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SheetUnderlay({
+  structures,
+  sheets,
+  opacity,
+}: {
+  structures: StructureRow[];
+  sheets?: Record<string, boolean>;
+  opacity: number;
+}) {
+  const tight = tightBounds(structures);
+  if (!tight || !sheets) return null;
+  const width = tight.maxE - tight.minE;
+  const height = tight.maxN - tight.minN;
+  return (
+    <g>
+      {PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => (
+        <image
+          key={sheet.id}
+          href={sheet.href}
+          x={tight.minE}
+          y={-tight.maxN}
+          width={width}
+          height={height}
+          opacity={opacity}
+          preserveAspectRatio="none"
+        />
+      ))}
+    </g>
+  );
+}
+
+function SiteFrame({ structures }: { structures: StructureRow[] }) {
+  const tight = tightBounds(structures);
+  if (!tight) return null;
+  const pad = 8;
+  return (
+    <rect
+      x={tight.minE - pad}
+      y={-(tight.maxN + pad)}
+      width={tight.maxE - tight.minE + pad * 2}
+      height={tight.maxN - tight.minN + pad * 2}
+      className="site-boundary"
+    />
+  );
+}
+
+export function PitGlyph({
+  x,
+  y,
+  kind,
+  size,
+  label,
+  labelSize,
+  on,
+}: {
+  x: number;
+  y: number;
+  kind: PitKind;
+  size: number;
+  label: string;
+  labelSize: number;
+  on: boolean;
+}) {
+  const s = size;
+  return (
+    <g className={`pit pit-${kind}${on ? ' on' : ''}`} transform={`translate(${x} ${y})`}>
+      {kind === 'manhole' ? (
+        <>
+          <circle r={s * 0.55} />
+          <circle r={s * 0.28} className="pit-inner" />
+        </>
+      ) : null}
+      {kind === 'inlet' ? (
+        <>
+          <rect x={-s * 0.5} y={-s * 0.5} width={s} height={s} />
+          <line x1={-s * 0.35} y1={-s * 0.15} x2={s * 0.35} y2={-s * 0.15} className="pit-bar" />
+          <line x1={-s * 0.35} y1={s * 0.15} x2={s * 0.35} y2={s * 0.15} className="pit-bar" />
+        </>
+      ) : null}
+      {kind === 'double' ? (
+        <>
+          <rect x={-s} y={-s * 0.45} width={s * 2} height={s * 0.9} />
+          <line x1={-s * 0.7} y1={0} x2={s * 0.7} y2={0} className="pit-bar" />
+        </>
+      ) : null}
+      {kind === 'grate' ? (
+        <>
+          <rect x={-s * 0.85} y={-s * 0.28} width={s * 1.7} height={s * 0.56} />
+          <line x1={-s * 0.45} y1={-s * 0.28} x2={-s * 0.45} y2={s * 0.28} className="pit-bar" />
+          <line x1={0} y1={-s * 0.28} x2={0} y2={s * 0.28} className="pit-bar" />
+          <line x1={s * 0.45} y1={-s * 0.28} x2={s * 0.45} y2={s * 0.28} className="pit-bar" />
+        </>
+      ) : null}
+      {kind === 'headwall' ? <polygon points={`${-s * 0.3},${s * 0.45} ${-s},${-s * 0.15} ${s},${-s * 0.15} ${s * 0.3},${s * 0.45}`} /> : null}
+      <text x={s * 0.7} y={-s * 0.35} fontSize={labelSize}>
+        {label}
+      </text>
+    </g>
+  );
+}
+
+function inside(point: { e: number; n: number }, box: WorkBox) {
+  return point.e >= box.e && point.e <= box.e + box.w && point.n >= box.n && point.n <= box.n + box.h;
+}
+
+function normalBox(box: WorkBox): WorkBox {
+  return { e: box.e, n: box.n, w: Math.abs(box.w), h: Math.abs(box.h) };
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function segmentDistance(point: { e: number; n: number }, a: { e: number; n: number }, b: { e: number; n: number }) {
+  const dx = b.e - a.e;
+  const dy = b.n - a.n;
+  const len = dx * dx + dy * dy;
+  if (len === 0) return Math.hypot(point.e - a.e, point.n - a.n);
+  const t = Math.min(1, Math.max(0, ((point.e - a.e) * dx + (point.n - a.n) * dy) / len));
+  return Math.hypot(point.e - (a.e + t * dx), point.n - (a.n + t * dy));
+}

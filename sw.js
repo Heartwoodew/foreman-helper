@@ -1,5 +1,5 @@
-const CACHE = "field-helper-mxcphp8d";
-const FILES = ["./index.html","./assets/index-B8ktDQD1.js","./assets/index-D1EgL0VQ.css","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest"];
+const CACHE = "field-helper-mxe0t8u5";
+const FILES = ["./index.html","./assets/index-B2ZDSGCM.js","./assets/index-ljMapHK0.css","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest","./plans/catchment-major.jpg","./plans/catchment-minor.jpg","./plans/esc-plan.jpg","./plans/flow-spreader.jpg","./plans/sewer-plan.jpg","./plans/stormwater-layout.jpg","./plans/water-plan.jpg"];
 function abs(file) { return new URL(file, self.location).href; }
 const ASSETS = FILES.map(abs);
 self.addEventListener('install', (event) => {
