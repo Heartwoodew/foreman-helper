@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
+import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
 /** Pipes with a read invert sit at that level. Others are drawn 1 m under the ground so the run is visible. */
 export function SiteView3D({
@@ -65,7 +65,9 @@ export function SiteView3D({
 
     const pipeMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
     const hotMat = new THREE.MeshLambertMaterial({ color: 0x9a3412 });
-    const pitMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+    const pitMat = new THREE.MeshLambertMaterial({ color: 0xf4f1ea });
+    const grateMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const headMat = new THREE.MeshLambertMaterial({ color: 0x78716c });
     const meshes: THREE.Object3D[] = [];
     const pipeIds: string[] = [];
 
@@ -85,7 +87,7 @@ export function SiteView3D({
       const end = new THREE.Vector3(X(b.e), height(b.invert, -1), Z(b.n));
       const length = start.distanceTo(end);
       if (length < 0.05) continue;
-      const radius = Math.max(2.4, (pipe.diameter ?? 300) / 2000);
+      const radius = Math.max(0.55, (pipe.diameter ?? 300) / 2000);
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 8), activeKey.split(',').includes(pipe.id) ? hotMat : pipeMat);
       mesh.position.copy(start).lerp(end, 0.5);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
@@ -100,8 +102,14 @@ export function SiteView3D({
       const top = height(row.surface, 0);
       const bottom = height(row.invert, -1.2);
       const depth = Math.max(0.4, top - bottom);
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, depth, 10), pitMat);
+      const kind = pitKind(row);
+      const mesh = chamberMesh(kind, depth, pitMat, headMat);
       mesh.position.set(X(row.e as number), bottom + depth / 2, Z(row.n as number));
+      const capWidth = kind === 'double' ? 6.4 : kind === 'grate' ? 5.2 : kind === 'headwall' ? 6.2 : kind === 'manhole' ? 4.6 : 3.8;
+      const capDepth = kind === 'grate' ? 1.8 : kind === 'double' ? 3.4 : kind === 'manhole' ? 4.6 : 3.8;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(capWidth, 0.18, capDepth), grateMat);
+      cap.position.y = depth / 2 + 0.05;
+      mesh.add(cap);
       scene.add(mesh);
       meshes.push(mesh);
       const label = labelSprite(row.id);
@@ -166,6 +174,14 @@ export function SiteView3D({
       <p className="fine">Drag to orbit. Pinch to zoom. A pipe without an invert is drawn 1 m under the ground.</p>
     </div>
   );
+}
+
+function chamberMesh(kind: ReturnType<typeof pitKind>, depth: number, pitMat: THREE.Material, headMat: THREE.Material) {
+  if (kind === 'manhole') return new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, depth, 20), pitMat);
+  if (kind === 'headwall') return new THREE.Mesh(new THREE.BoxGeometry(6, depth * 0.7, 2.4), headMat);
+  if (kind === 'grate') return new THREE.Mesh(new THREE.BoxGeometry(5, depth, 1.6), pitMat);
+  if (kind === 'double') return new THREE.Mesh(new THREE.BoxGeometry(6.2, depth, 3.2), pitMat);
+  return new THREE.Mesh(new THREE.BoxGeometry(3.6, depth, 3.6), pitMat);
 }
 
 function labelSprite(text: string) {

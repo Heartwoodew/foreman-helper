@@ -120,6 +120,20 @@ export function applySurvey(edits: SurveyEdits | undefined): SurveyBook {
   };
 }
 
+export type PitKind = 'manhole' | 'inlet' | 'double' | 'grate' | 'headwall';
+
+/** Field inlet is a grated box. Manholes are round. Existing outlets read as a headwall. */
+export function pitKind(row: Pick<StructureRow, 'id' | 'type' | 'size'>): PitKind {
+  const type = row.type.toLowerCase();
+  const id = row.id.toUpperCase();
+  if (type.includes('manhole') || row.size.includes('1050')) return 'manhole';
+  if (type.includes('headwall') || type.includes('outlet')) return 'headwall';
+  if (id.startsWith('EX') || type.includes('existing')) return 'headwall';
+  if (type.includes('grate') || type.includes('downpipe')) return 'grate';
+  if (type.includes('double')) return 'double';
+  return 'inlet';
+}
+
 export function placedStructures(rows: StructureRow[]): StructureRow[] {
   return rows.filter((row) => row.e != null && row.n != null);
 }
@@ -203,7 +217,7 @@ export function logsForStructure(logs: LogRecord[], structureId: string): LogRec
 
 export type Bounds = { minE: number; minN: number; maxE: number; maxN: number };
 
-export function surveyBounds(rows: StructureRow[]): Bounds | null {
+export function tightBounds(rows: StructureRow[]): Bounds | null {
   const placed = placedStructures(rows);
   if (placed.length === 0) return null;
   let minE = Infinity;
@@ -216,9 +230,15 @@ export function surveyBounds(rows: StructureRow[]): Bounds | null {
     minN = Math.min(minN, row.n as number);
     maxN = Math.max(maxN, row.n as number);
   }
-  const padE = Math.max(12, (maxE - minE) * 0.12);
-  const padN = Math.max(12, (maxN - minN) * 0.18);
-  return { minE: minE - padE, minN: minN - padN, maxE: maxE + padE, maxN: maxN + padN };
+  return { minE, minN, maxE, maxN };
+}
+
+export function surveyBounds(rows: StructureRow[]): Bounds | null {
+  const tight = tightBounds(rows);
+  if (!tight) return null;
+  const padE = Math.max(12, (tight.maxE - tight.minE) * 0.12);
+  const padN = Math.max(12, (tight.maxN - tight.minN) * 0.18);
+  return { minE: tight.minE - padE, minN: tight.minN - padN, maxE: tight.maxE + padE, maxN: tight.maxN + padN };
 }
 
 export function structuresInBox(rows: StructureRow[], box: WorkBox): StructureRow[] {

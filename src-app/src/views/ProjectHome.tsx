@@ -12,11 +12,15 @@ import {
   type PipeRow,
   type StructureRow,
 } from '../lib/survey.ts';
+import { shiftAlignment } from '../lib/align.ts';
+import { OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, resolvedAlignment, savePrefs, type MapPrefs } from '../lib/mapprefs.ts';
 import { projectLabel } from '../lib/projects.ts';
+import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { PhotoView } from './PhotoView.tsx';
-import { LayerBar, SiteMap } from './SiteMap.tsx';
+import { SiteMap } from './SiteMap.tsx';
+import { IMAGERY_NAME, SatellitePlan } from './SatellitePlan.tsx';
 import { SiteView3D } from './SiteView3D.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
@@ -41,35 +45,55 @@ function Folder({
   const { state } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
   const survey = useMemo(() => applySurvey(edits), [edits]);
-  const logs = stateLogs
-    .filter((record) => record.projectId === project.id)
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const logs = useMemo(
+    () =>
+      stateLogs
+        .filter((record) => record.projectId === project.id)
+        .slice()
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
+    [stateLogs, project.id],
+  );
   const progress = useMemo(() => lineProgress(survey, logs), [survey, logs]);
   const [mode, setMode] = useState<'2d' | '3d'>('2d');
-  const [off, setOff] = useState<Record<string, boolean>>({});
+  const [prefs, setPrefs] = useState<MapPrefs>(() => loadPrefs());
+  const [aligning, setAligning] = useState(false);
   const [pick, setPick] = useState<{ kind: 'pit' | 'pipe'; id: string } | null>(null);
   const [photoId, setPhotoId] = useState<string | null>(null);
-  const visible = (id: string) => !off[id];
+  const bounds = surveyBounds(survey.structures);
+  const alignment = bounds ? resolvedAlignment(prefs, bounds) : null;
+  function updatePrefs(next: MapPrefs) {
+    setPrefs(next);
+    savePrefs(next);
+  }
+  function visible(id: string) {
+    const groupOnly = OVERLAY_GROUPS.some((group) => group.id === id) && !survey.lines.some((line) => line.id === id);
+    if (groupOnly) return prefs.groups[id] !== false;
+    if (id === 'diary' || id === 'site' || id === 'esc' || id === 'catchments') return prefs.groups[id] !== false;
+    const line = survey.lines.find((item) => item.id === id);
+    const group = line?.group === 'catchment' ? 'catchments' : line?.group;
+    if (group && prefs.groups[group] === false) return false;
+    return prefs.lines[id] !== false;
+  }
   const byId = new Map(survey.structures.map((row) => [row.id, row]));
   const latest = logs.find((record) => record.work?.box);
-  const areas = logs
-    .filter((record) => record.work?.box)
-    .map((record) => ({ id: record.id, box: record.work!.box!, latest: record.id === latest?.id }));
-  const pins = logs.flatMap((record) =>
-    (record.pins ?? [])
-      .filter((pin) => pin.e != null && pin.n != null)
-      .map((pin) => ({ id: pin.photoId, e: pin.e as number, n: pin.n as number, photoId: pin.photoId })),
+  const areas = useMemo(
+    () =>
+      logs
+        .filter((record) => record.work?.box)
+        .map((record) => ({ id: record.id, box: record.work!.box!, latest: record.id === latest?.id })),
+    [logs, latest?.id],
+  );
+  const pins = useMemo(
+    () =>
+      logs.flatMap((record) =>
+        (record.pins ?? [])
+          .filter((pin) => pin.e != null && pin.n != null)
+          .map((pin) => ({ id: pin.photoId, e: pin.e as number, n: pin.n as number, photoId: pin.photoId })),
+      ),
+    [logs],
   );
   const active = pick ? [pick.id] : [];
-  const layers = [
-    ...survey.lines,
-    { id: 'site', name: 'Roads' },
-  ];
-
-  function toggle(id: string) {
-    setOff((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
+  const stormLines = survey.lines.filter((line) => line.group === 'stormwater');
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
   const selectedPit = pick?.kind === 'pit' ? survey.structures.find((row) => row.id === pick.id) : undefined;
@@ -111,13 +135,49 @@ function Folder({
           3D
         </button>
       </div>
-      <LayerBar
-        lines={layers}
+      <OverlayPanel
+        prefs={prefs}
+        stormLines={stormLines.map((line) => line.id)}
         visible={visible}
-        onToggle={toggle}
-        onAll={(on) => setOff(on ? {} : Object.fromEntries(layers.map((line) => [line.id, true])))}
+        onChange={updatePrefs}
+        aligning={aligning}
+        onAlign={() => setAligning((value) => !value)}
+        onNudge={(east, north) => {
+          if (!alignment) return;
+          updatePrefs({ ...prefs, alignment: shiftAlignment(alignment, east, north) });
+        }}
+        onRotate={(delta) => {
+          if (!alignment) return;
+          updatePrefs({ ...prefs, alignment: { ...alignment, rotation: alignment.rotation + delta } });
+        }}
+        onScale={(factor) => {
+          if (!alignment) return;
+          updatePrefs({ ...prefs, alignment: { ...alignment, metresPerUnit: alignment.metresPerUnit * factor } });
+        }}
+        onReset={() => updatePrefs({ ...prefs, alignment: null })}
       />
-      {mode === '2d' ? (
+      {mode === '2d' && prefs.satellite && alignment ? (
+        <SatellitePlan
+          structures={survey.structures}
+          pipes={survey.pipes}
+          visible={visible}
+          areas={areas}
+          pins={pins}
+          activeIds={active}
+          sheets={prefs.sheets}
+          opacity={prefs.opacity}
+          alignment={alignment}
+          aligning={aligning}
+          onStructure={(id) => setPick({ kind: 'pit', id })}
+          onPipe={(id) => setPick({ kind: 'pipe', id })}
+          onPin={setPhotoId}
+          onArea={(id) => {
+            window.location.hash = `#/logs/diary/${id}`;
+          }}
+          onNudge={(east, north) => updatePrefs({ ...prefs, alignment: shiftAlignment(alignment, east, north) })}
+        />
+      ) : null}
+      {mode === '2d' && !prefs.satellite ? (
         <SiteMap
           structures={survey.structures}
           pipes={survey.pipes}
@@ -126,6 +186,8 @@ function Folder({
           pins={pins}
           activeIds={active}
           activeBox={null}
+          sheets={prefs.sheets}
+          opacity={prefs.opacity}
           mode="browse"
           onStructure={(id) => setPick({ kind: 'pit', id })}
           onPipe={(id) => setPick({ kind: 'pipe', id })}
@@ -134,16 +196,17 @@ function Folder({
           }}
           onPin={setPhotoId}
         />
-      ) : (
+      ) : null}
+      {mode === '3d' ? (
         <SiteView3D
           structures={survey.structures}
           pipes={survey.pipes}
           visible={visible}
-          layerKey={Object.keys(off).filter((id) => off[id]).sort().join('|')}
+          layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}`}
           activeIds={active}
           onPipe={(id) => setPick({ kind: 'pipe', id })}
         />
-      )}
+      ) : null}
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}
@@ -275,4 +338,122 @@ function PipeCard({
 
 function LevelsLink() {
   return <SurveyEditor />;
+}
+
+function OverlayPanel({
+  prefs,
+  stormLines,
+  visible,
+  onChange,
+  aligning,
+  onAlign,
+  onNudge,
+  onRotate,
+  onScale,
+  onReset,
+}: {
+  prefs: MapPrefs;
+  stormLines: string[];
+  visible: (id: string) => boolean;
+  onChange: (next: MapPrefs) => void;
+  aligning: boolean;
+  onAlign: () => void;
+  onNudge: (east: number, north: number) => void;
+  onRotate: (delta: number) => void;
+  onScale: (factor: number) => void;
+  onReset: () => void;
+}) {
+  function toggleGroup(id: string) {
+    onChange({ ...prefs, groups: { ...prefs.groups, [id]: !visible(id) } });
+  }
+  function toggleLine(id: string) {
+    onChange({ ...prefs, lines: { ...prefs.lines, [id]: visible(id) ? false : true } });
+  }
+  function toggleSheet(id: string) {
+    onChange({ ...prefs, sheets: { ...prefs.sheets, [id]: !prefs.sheets[id] } });
+  }
+  function all(on: boolean) {
+    onChange({
+      ...prefs,
+      groups: Object.fromEntries(OVERLAY_GROUPS.map((item) => [item.id, on])),
+      lines: Object.fromEntries(stormLines.map((id) => [id, on])),
+      sheets: Object.fromEntries(PLAN_SHEETS.map((sheet) => [sheet.id, on])),
+      satellite: on,
+    });
+  }
+  return (
+    <section className="stack" aria-label="Overlays">
+      <div className="layer-bar">
+        <button type="button" className="btn small" onClick={() => all(true)}>
+          All on
+        </button>
+        <button type="button" className="btn small" onClick={() => all(false)}>
+          All off
+        </button>
+        <button type="button" className={`btn small ${prefs.satellite ? 'primary' : ''}`} aria-pressed={prefs.satellite} onClick={() => onChange({ ...prefs, satellite: !prefs.satellite })}>
+          Satellite
+        </button>
+      </div>
+      <div className="layer-bar">
+        {OVERLAY_GROUPS.map((group) => (
+          <button key={group.id} type="button" className={`btn small ${visible(group.id) ? 'primary' : ''}`} aria-pressed={visible(group.id)} onClick={() => toggleGroup(group.id)}>
+            {group.label}
+          </button>
+        ))}
+      </div>
+      <details className="tuck" open>
+        <summary>Pipe lines</summary>
+        <div className="layer-bar">
+          {stormLines.map((id) => (
+            <button key={id} type="button" className={`btn small ${visible(id) ? 'primary' : ''}`} aria-pressed={visible(id)} onClick={() => toggleLine(id)}>
+              {id}
+            </button>
+          ))}
+        </div>
+      </details>
+      <details className="tuck" open>
+        <summary>Drawing sheets</summary>
+        <div className="layer-bar">
+          {PLAN_SHEETS.map((sheet) => (
+            <button key={sheet.id} type="button" className={`btn small ${prefs.sheets[sheet.id] ? 'primary' : ''}`} aria-pressed={Boolean(prefs.sheets[sheet.id])} onClick={() => toggleSheet(sheet.id)}>
+              {sheet.label}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          <span>Sheet opacity {Math.round(prefs.opacity * 100)}%</span>
+          <input
+            className="opacity"
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(prefs.opacity * 100)}
+            onChange={(event) => onChange({ ...prefs, opacity: Number(event.target.value) / 100 })}
+          />
+        </label>
+      </details>
+      {prefs.satellite ? (
+        <div className="stack">
+          <button type="button" className={`btn ${aligning ? 'primary' : ''}`} onClick={onAlign}>
+            {aligning ? 'Done aligning' : 'Align to satellite'}
+          </button>
+          {aligning ? (
+            <div className="stack">
+              <p className="fine">Drag the plan, or nudge it. {IMAGERY_NAME}. Saved on this phone.</p>
+              <div className="layer-bar">
+                <button type="button" className="btn small" onClick={() => onNudge(0, 8)}>North</button>
+                <button type="button" className="btn small" onClick={() => onNudge(0, -8)}>South</button>
+                <button type="button" className="btn small" onClick={() => onNudge(-8, 0)}>West</button>
+                <button type="button" className="btn small" onClick={() => onNudge(8, 0)}>East</button>
+                <button type="button" className="btn small" onClick={() => onRotate(-5)}>Rotate</button>
+                <button type="button" className="btn small" onClick={() => onScale(1.05)}>Larger</button>
+                <button type="button" className="btn small" onClick={() => onScale(0.95)}>Smaller</button>
+                <button type="button" className="btn small" onClick={onReset}>Reset</button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
 }

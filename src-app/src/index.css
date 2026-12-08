@@ -479,8 +479,18 @@ th { font-size: 0.85rem; }
 .map-road, .map-note, .pit text { fill: var(--ink); font-weight: 700; }
 .pipe { stroke: #1d4ed8; stroke-width: 1.4; }
 .pipe.on { stroke: var(--accent); stroke-width: 2.4; }
-.pit circle { fill: var(--bg-elev); stroke: var(--ink); stroke-width: 0.6; }
-.pit.on circle { stroke: var(--accent); stroke-width: 1.2; }
+.pit circle, .pit rect, .pit polygon { fill: var(--bg-elev); stroke: var(--ink); stroke-width: 0.35; }
+.pit-bar { stroke: var(--ink); stroke-width: 0.18; }
+.pit-inner { fill: none; }
+.pit.on circle, .pit.on rect, .pit.on polygon { stroke: var(--accent); stroke-width: 0.7; }
+.site-boundary { fill: none; stroke: var(--ink); stroke-width: 0.7; stroke-dasharray: 2 1.2; }
+.map-stage { position: relative; height: min(74vh, 680px); border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--chip); }
+.map-stage .basemap { height: 100%; width: 100%; background: var(--chip); }
+.plan-overlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 450; pointer-events: none; }
+.map-stage.aligning .plan-overlay { pointer-events: auto; touch-action: none; }
+.map-offline { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 500; margin: 0; }
+.photo-pin-dot { fill: var(--accent); stroke: var(--ink); stroke-width: 1; }
+input.opacity { min-height: 48px; }
 .photo-pin circle { fill: var(--accent); stroke: var(--ink); stroke-width: 0.4; }
 .work-latest { fill: color-mix(in srgb, var(--accent) 35%, transparent); stroke: var(--accent); stroke-width: 0.8; }
 .work-old { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--ink); stroke-width: 0.4; }

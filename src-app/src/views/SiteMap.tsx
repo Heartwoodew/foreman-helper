@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import {
+  pitKind,
   placedStructures,
   surveyBounds,
+  tightBounds,
   type Bounds,
+  type PitKind,
   type PipeRow,
   type StructureRow,
   type WorkBox,
@@ -24,6 +28,8 @@ export function SiteMap({
   pins,
   activeIds,
   activeBox,
+  sheets,
+  opacity,
   mode,
   onStructure,
   onPipe,
@@ -39,6 +45,8 @@ export function SiteMap({
   pins: MapPin[];
   activeIds: string[];
   activeBox: WorkBox | null;
+  sheets?: Record<string, boolean>;
+  opacity?: number;
   mode: 'browse' | 'mark' | 'place';
   onStructure?: (id: string) => void;
   onPipe?: (id: string) => void;
@@ -244,6 +252,8 @@ export function SiteMap({
         onPointerCancel={onPointerUp}
       >
         <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
+        <SheetUnderlay structures={structures} sheets={sheets} opacity={opacity ?? 0.45} />
+        {visible('site') ? <SiteFrame structures={structures} /> : null}
         {visible('site') ? (
           <g className="map-site">
             <text x={view.minE + 4} y={-(view.minN + view.h / 2)} fontSize={label * 1.3} className="map-road">
@@ -259,17 +269,19 @@ export function SiteMap({
             Flow spreader NE — setout not read
           </text>
         ) : null}
-        {areas.map((area) => (
-          <rect
-            key={area.id}
-            x={area.box.e}
-            y={-(area.box.n + area.box.h)}
-            width={area.box.w}
-            height={area.box.h}
-            className={area.latest ? 'work-latest' : 'work-old'}
-          />
-        ))}
-        {activeBox ? (
+        {visible('diary')
+          ? areas.map((area) => (
+              <rect
+                key={area.id}
+                x={area.box.e}
+                y={-(area.box.n + area.box.h)}
+                width={area.box.w}
+                height={area.box.h}
+                className={area.latest ? 'work-latest' : 'work-old'}
+              />
+            ))
+          : null}
+        {visible('diary') && activeBox ? (
           <rect x={activeBox.e} y={-(activeBox.n + activeBox.h)} width={activeBox.w} height={activeBox.h} className="work-latest" />
         ) : null}
         {draft ? <rect x={draft.e} y={-(draft.n + draft.h)} width={draft.w} height={draft.h} className="work-draft" /> : null}
@@ -291,20 +303,26 @@ export function SiteMap({
         })}
         {pits.map((row) => {
           const on = activeIds.includes(row.id) || activeIds.includes(row.line);
+          const px = svgRef.current?.clientWidth || 360;
+          const size = Math.max(2.6, (18 * view.w) / px);
           return (
-            <g key={row.id} className={on ? 'pit on' : 'pit'}>
-              <circle cx={row.e as number} cy={-(row.n as number)} r={Math.max(1.6, view.w / 90)} />
-              <text x={(row.e as number) + 2.2} y={-(row.n as number) - 1.4} fontSize={label}>
-                {row.id}
-              </text>
-            </g>
+            <PitGlyph
+              key={row.id}
+              x={row.e as number}
+              y={-(row.n as number)}
+              kind={pitKind(row)}
+              size={size}
+              label={row.id}
+              labelSize={Math.max(size * 0.42, (11 * view.w) / px)}
+              on={on}
+            />
           );
         })}
-        {pins.map((pin) => (
+        {visible('diary') ? pins.map((pin) => (
           <g key={pin.id} className="photo-pin">
             <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
           </g>
-        ))}
+        )) : null}
       </svg>
       <div className="row map-tools">
         <button type="button" className="btn small" onClick={() => bounds && setView(viewFrom(bounds))}>
@@ -353,6 +371,107 @@ export function LayerBar({
         </button>
       ))}
     </div>
+  );
+}
+
+function SheetUnderlay({
+  structures,
+  sheets,
+  opacity,
+}: {
+  structures: StructureRow[];
+  sheets?: Record<string, boolean>;
+  opacity: number;
+}) {
+  const tight = tightBounds(structures);
+  if (!tight || !sheets) return null;
+  const width = tight.maxE - tight.minE;
+  const height = tight.maxN - tight.minN;
+  return (
+    <g>
+      {PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => (
+        <image
+          key={sheet.id}
+          href={sheet.href}
+          x={tight.minE}
+          y={-tight.maxN}
+          width={width}
+          height={height}
+          opacity={opacity}
+          preserveAspectRatio="none"
+        />
+      ))}
+    </g>
+  );
+}
+
+function SiteFrame({ structures }: { structures: StructureRow[] }) {
+  const tight = tightBounds(structures);
+  if (!tight) return null;
+  const pad = 8;
+  return (
+    <rect
+      x={tight.minE - pad}
+      y={-(tight.maxN + pad)}
+      width={tight.maxE - tight.minE + pad * 2}
+      height={tight.maxN - tight.minN + pad * 2}
+      className="site-boundary"
+    />
+  );
+}
+
+export function PitGlyph({
+  x,
+  y,
+  kind,
+  size,
+  label,
+  labelSize,
+  on,
+}: {
+  x: number;
+  y: number;
+  kind: PitKind;
+  size: number;
+  label: string;
+  labelSize: number;
+  on: boolean;
+}) {
+  const s = size;
+  return (
+    <g className={`pit pit-${kind}${on ? ' on' : ''}`} transform={`translate(${x} ${y})`}>
+      {kind === 'manhole' ? (
+        <>
+          <circle r={s * 0.55} />
+          <circle r={s * 0.28} className="pit-inner" />
+        </>
+      ) : null}
+      {kind === 'inlet' ? (
+        <>
+          <rect x={-s * 0.5} y={-s * 0.5} width={s} height={s} />
+          <line x1={-s * 0.35} y1={-s * 0.15} x2={s * 0.35} y2={-s * 0.15} className="pit-bar" />
+          <line x1={-s * 0.35} y1={s * 0.15} x2={s * 0.35} y2={s * 0.15} className="pit-bar" />
+        </>
+      ) : null}
+      {kind === 'double' ? (
+        <>
+          <rect x={-s} y={-s * 0.45} width={s * 2} height={s * 0.9} />
+          <line x1={-s * 0.7} y1={0} x2={s * 0.7} y2={0} className="pit-bar" />
+        </>
+      ) : null}
+      {kind === 'grate' ? (
+        <>
+          <rect x={-s * 0.85} y={-s * 0.28} width={s * 1.7} height={s * 0.56} />
+          <line x1={-s * 0.45} y1={-s * 0.28} x2={-s * 0.45} y2={s * 0.28} className="pit-bar" />
+          <line x1={0} y1={-s * 0.28} x2={0} y2={s * 0.28} className="pit-bar" />
+          <line x1={s * 0.45} y1={-s * 0.28} x2={s * 0.45} y2={s * 0.28} className="pit-bar" />
+        </>
+      ) : null}
+      {kind === 'headwall' ? <polygon points={`${-s * 0.3},${s * 0.45} ${-s},${-s * 0.15} ${s},${-s * 0.15} ${s * 0.3},${s * 0.45}`} /> : null}
+      <text x={s * 0.7} y={-s * 0.35} fontSize={labelSize}>
+        {label}
+      </text>
+    </g>
   );
 }
 

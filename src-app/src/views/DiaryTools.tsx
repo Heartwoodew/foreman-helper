@@ -134,6 +134,8 @@ export function DiaryTools({
           pins={(draft.pins ?? []).flatMap((pin) => (pin.e != null && pin.n != null ? [{ id: pin.photoId, e: pin.e, n: pin.n, photoId: pin.photoId }] : []))}
           activeIds={[...work.structureIds, ...work.lineIds]}
           activeBox={work.box}
+          sheets={{}}
+          opacity={0}
           mode={placeId ? 'place' : 'mark'}
           onStructure={toggleStructure}
           onPipe={togglePipe}
