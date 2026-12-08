@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { latLngToLocal, localToLatLng, type Alignment } from '../lib/align.ts';
+import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import { pitKind, placedStructures, tightBounds, type PipeRow, type StructureRow, type WorkBox } from '../lib/survey.ts';
 import { PitGlyph, type MapPin } from './SiteMap.tsx';
@@ -16,6 +17,8 @@ export function SatellitePlan({
   visible,
   areas,
   pins,
+  geoPins = [],
+  focus = null,
   activeIds,
   sheets,
   opacity,
@@ -32,6 +35,8 @@ export function SatellitePlan({
   visible: (id: string) => boolean;
   areas: { id: string; box: WorkBox; latest: boolean }[];
   pins: MapPin[];
+  geoPins?: { id: string; photoId: string; latitude: number; longitude: number }[];
+  focus?: { latitude: number; longitude: number } | null;
   activeIds: string[];
   sheets: Record<string, boolean>;
   opacity: number;
@@ -49,8 +54,8 @@ export function SatellitePlan({
   const [imagery, setImagery] = useState<'loading' | 'ok' | 'offline'>('loading');
   const alignRef = useRef(alignment);
   alignRef.current = alignment;
-  const live = useRef({ onStructure, onPipe, onPin, onArea, visible, aligning });
-  live.current = { onStructure, onPipe, onPin, onArea, visible, aligning };
+  const live = useRef({ onStructure, onPipe, onPin, onArea, visible, aligning, geoPins });
+  live.current = { onStructure, onPipe, onPin, onArea, visible, aligning, geoPins };
 
   useEffect(() => {
     const el = host.current;
@@ -75,6 +80,16 @@ export function SatellitePlan({
     map.on('move zoom', bump);
     map.on('click', (event) => {
       if (live.current.aligning) return;
+      if (live.current.visible('photos')) {
+        const located = live.current.geoPins.find((pin) => {
+          const point = map.latLngToContainerPoint([pin.latitude, pin.longitude]);
+          return Math.hypot(point.x - event.containerPoint.x, point.y - event.containerPoint.y) < 18;
+        });
+        if (located) {
+          live.current.onPin?.(located.photoId);
+          return;
+        }
+      }
       const local = latLngToLocal(event.latlng.lat, event.latlng.lng, alignRef.current);
       const hit = hitLocal(local, structures, pipes, pins, areas, live.current.visible);
       if (!hit) return;
@@ -102,6 +117,13 @@ export function SatellitePlan({
     map.fitBounds(L.latLngBounds([sw.latitude, sw.longitude], [ne.latitude, ne.longitude]), { padding: [24, 24], animate: false });
     setFrame((value) => value + 1);
   }, [alignment, aligning, structures]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focus) return;
+    map.setView([focus.latitude, focus.longitude], Math.max(map.getZoom(), 18), { animate: false });
+    setFrame((value) => value + 1);
+  }, [focus]);
 
   const tight = tightBounds(structures);
   const map = mapRef.current;
@@ -162,6 +184,16 @@ export function SatellitePlan({
               );
             })
           : null}
+        {frame >= 0 && tight && map && visible('earthworks') ? (
+          <image
+            href={EARTHWORKS_SHEET.bandsHref}
+            width={1}
+            height={1}
+            opacity={0.82}
+            preserveAspectRatio="none"
+            transform={`matrix(${project(tight.maxE, tight.maxN).x - project(tight.minE, tight.maxN).x} ${project(tight.maxE, tight.maxN).y - project(tight.minE, tight.maxN).y} ${project(tight.minE, tight.minN).x - project(tight.minE, tight.maxN).x} ${project(tight.minE, tight.minN).y - project(tight.minE, tight.maxN).y} ${project(tight.minE, tight.maxN).x} ${project(tight.minE, tight.maxN).y})`}
+          />
+        ) : null}
         {frame >= 0 && map && visible('site') && tight ? (
           <SiteOutline project={project} tight={tight} />
         ) : null}
@@ -217,6 +249,13 @@ export function SatellitePlan({
           ? pins.map((pin) => {
               const point = project(pin.e, pin.n);
               return <circle key={pin.id} className="photo-pin-dot" cx={point.x} cy={point.y} r={8} />;
+            })
+          : null}
+        {frame >= 0 && map && visible('photos')
+          ? geoPins.map((pin) => {
+              const point = map.latLngToContainerPoint([pin.latitude, pin.longitude]);
+              const on = activeIds.includes(pin.id);
+              return <circle key={pin.id} className={on ? 'geo-pin on' : 'geo-pin'} cx={point.x} cy={point.y} r={on ? 12 : 9} />;
             })
           : null}
       </svg>

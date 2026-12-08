@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { LogRecord } from '../lib/state.ts';
 import {
   applySurvey,
@@ -13,22 +13,26 @@ import {
   type StructureRow,
 } from '../lib/survey.ts';
 import { shiftAlignment } from '../lib/align.ts';
-import { OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, resolvedAlignment, savePrefs, type MapPrefs } from '../lib/mapprefs.ts';
+import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_SHEET } from '../lib/earthworks.ts';
+import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, resolvedAlignment, savePrefs, type MapPrefs } from '../lib/mapprefs.ts';
+import { collectGallery } from '../lib/gallery.ts';
 import { projectLabel } from '../lib/projects.ts';
 import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { ProjectGallery } from './Gallery.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 import { IMAGERY_NAME, SatellitePlan } from './SatellitePlan.tsx';
 import { SiteView3D } from './SiteView3D.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
-export function ProjectHome({ panel }: { panel: 'map' | 'levels' }) {
+export function ProjectHome({ panel, photoId }: { panel: 'map' | 'levels' | 'photos'; photoId: string | null }) {
   const { state } = useAppState();
   const { project, select } = useCurrentProject();
+  if (panel === 'photos') return <ProjectGallery logs={state.logs} photoMeta={state.photoMeta} projectId={project.id} />;
   if (panel === 'levels') return <LevelsLink />;
-  return <Folder projectId={project.id} select={select} stateLogs={state.logs.diary} edits={state.surveyEdits} />;
+  return <Folder projectId={project.id} select={select} stateLogs={state.logs.diary} edits={state.surveyEdits} photoId={photoId} />;
 }
 
 function Folder({
@@ -36,11 +40,13 @@ function Folder({
   select,
   stateLogs,
   edits,
+  photoId,
 }: {
   projectId: string;
   select: (id: string) => void;
   stateLogs: LogRecord[];
   edits: ReturnType<typeof useAppState>['state']['surveyEdits'];
+  photoId: string | null;
 }) {
   const { state } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
@@ -58,7 +64,11 @@ function Folder({
   const [prefs, setPrefs] = useState<MapPrefs>(() => loadPrefs());
   const [aligning, setAligning] = useState(false);
   const [pick, setPick] = useState<{ kind: 'pit' | 'pipe'; id: string } | null>(null);
-  const [photoId, setPhotoId] = useState<string | null>(null);
+  const [openPhoto, setOpenPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!photoId) return;
+    document.querySelector('.map-stage, .site-map')?.scrollIntoView({ block: 'center' });
+  }, [photoId]);
   const bounds = surveyBounds(survey.structures);
   const alignment = bounds ? resolvedAlignment(prefs, bounds) : null;
   function updatePrefs(next: MapPrefs) {
@@ -92,7 +102,20 @@ function Folder({
       ),
     [logs],
   );
-  const active = pick ? [pick.id] : [];
+  const gallery = useMemo(() => collectGallery(state.logs, state.photoMeta, project.id), [state.logs, state.photoMeta, project.id]);
+  const focus = useMemo(() => {
+    const photo = gallery.find((item) => item.id === photoId && item.latitude != null && item.longitude != null);
+    return photo ? { latitude: photo.latitude as number, longitude: photo.longitude as number } : null;
+  }, [gallery, photoId]);
+  const geoPins = useMemo(
+    () =>
+      gallery.flatMap((item) =>
+        item.latitude == null || item.longitude == null ? [] : [{ id: item.id, photoId: item.id, latitude: item.latitude, longitude: item.longitude }],
+      ),
+    [gallery],
+  );
+  const active = [...(pick ? [pick.id] : []), ...(photoId ? [photoId] : [])];
+  const showSatellite = prefs.satellite || focus != null;
   const stormLines = survey.lines.filter((line) => line.group === 'stormwater');
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
@@ -156,13 +179,15 @@ function Folder({
         }}
         onReset={() => updatePrefs({ ...prefs, alignment: null })}
       />
-      {mode === '2d' && prefs.satellite && alignment ? (
+      {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
           structures={survey.structures}
           pipes={survey.pipes}
           visible={visible}
           areas={areas}
           pins={pins}
+          geoPins={geoPins}
+          focus={focus}
           activeIds={active}
           sheets={prefs.sheets}
           opacity={prefs.opacity}
@@ -170,14 +195,14 @@ function Folder({
           aligning={aligning}
           onStructure={(id) => setPick({ kind: 'pit', id })}
           onPipe={(id) => setPick({ kind: 'pipe', id })}
-          onPin={setPhotoId}
+          onPin={setOpenPhoto}
           onArea={(id) => {
             window.location.hash = `#/logs/diary/${id}`;
           }}
           onNudge={(east, north) => updatePrefs({ ...prefs, alignment: shiftAlignment(alignment, east, north) })}
         />
       ) : null}
-      {mode === '2d' && !prefs.satellite ? (
+      {mode === '2d' && !showSatellite ? (
         <SiteMap
           structures={survey.structures}
           pipes={survey.pipes}
@@ -194,7 +219,7 @@ function Folder({
           onArea={(id) => {
             window.location.hash = `#/logs/diary/${id}`;
           }}
-          onPin={setPhotoId}
+          onPin={setOpenPhoto}
         />
       ) : null}
       {mode === '3d' ? (
@@ -207,19 +232,15 @@ function Folder({
           onPipe={(id) => setPick({ kind: 'pipe', id })}
         />
       ) : null}
+      {visible('earthworks') ? <EarthworksLegend /> : null}
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}
       {selectedPit ? <StructureCard row={selectedPit} logs={logsForStructure(logs, selectedPit.id)} /> : null}
       {selectedPipe ? <PipeCard pipe={selectedPipe} byId={byId} logs={logsForLine(logs, selectedPipe.line)} /> : null}
-      {photoId ? (
-        <div className="lightbox" role="dialog" aria-label="Photo">
-          <button type="button" className="btn" onClick={() => setPhotoId(null)}>
-            Close
-          </button>
-          <PhotoView id={photoId} />
-        </div>
-      ) : null}
+      {visible('photos') && !showSatellite ? <p className="fine">Photo locations sit on the satellite view.</p> : null}
+      {photoId ? <PhotoSpot id={photoId} /> : null}
+      {openPhoto ? <OpenedPhoto id={openPhoto} onClose={() => setOpenPhoto(null)} /> : null}
       <section className="stack">
         <h2>Overall plan</h2>
         <p className="fine">
@@ -241,6 +262,9 @@ function Folder({
       <section className="stack">
         <div className="row">
           <h2>Daily logs</h2>
+          <a className="btn small" href="#/project/photos">
+            Photos
+          </a>
           <a className="btn small" href="#/project/levels">
             Levels
           </a>
@@ -254,6 +278,19 @@ function Folder({
           </a>
         ))}
       </section>
+      <details className="tuck">
+        <summary>Drawing list</summary>
+        <div className="stack">
+          {DRAWINGS.map((drawing) => (
+            <p key={drawing.id}>
+              <strong>{drawing.number || drawing.title}</strong>
+              {drawing.number ? ` · ${drawing.title}` : ''}
+              {drawing.revision ? ` · rev ${drawing.revision}` : ''}
+              {drawing.updated ? ` · updated ${drawing.updated}` : ''}
+            </p>
+          ))}
+        </div>
+      </details>
       <a className="btn" href={`#/projects/${project.id}`}>
         Edit project details
       </a>
@@ -333,6 +370,92 @@ function PipeCard({
         </a>
       ))}
     </article>
+  );
+}
+
+function EarthworksLegend() {
+  return (
+    <section className="card stack" aria-label="Earthworks legend">
+      <h2>
+        {EARTHWORKS_SHEET.number} · rev {EARTHWORKS_SHEET.revision}
+      </h2>
+      <p className="fine">Updated {EARTHWORKS_SHEET.updated}. Depth bands follow the sheet. A blank figure was not read.</p>
+      <div className="legend">
+        {EARTHWORKS_BANDS.map((band) => (
+          <span key={band.id} className="legend-row">
+            <i style={{ background: band.color }} />
+            {band.label}
+          </span>
+        ))}
+      </div>
+      <div className="stack">
+        {EARTHWORKS_QUANTITIES.map((row) => (
+          <p key={row.label}>
+            <strong>{row.label}: </strong>
+            {row.value || '—'}
+          </p>
+        ))}
+      </div>
+      {EARTHWORKS_NOTES.map((note) => (
+        <p key={note} className="fine">
+          {note}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+function PhotoSpot({ id }: { id: string }) {
+  const photo = useGalleryPhoto(id);
+  if (!photo) return null;
+  return (
+    <article className="card stack">
+      <PhotoView id={photo.displayId} />
+      <p>
+        <strong>{photo.entryLabel}</strong>
+        <br />
+        {photo.area}
+        <br />
+        {photo.stampWhen}
+        <br />
+        {photo.placeLabel}
+      </p>
+      <a className="btn" href={`#/logs/${photo.logId}/${photo.entryId}`}>
+        Open log
+      </a>
+    </article>
+  );
+}
+
+function useGalleryPhoto(id: string) {
+  const { state } = useAppState();
+  const { project } = useCurrentProject();
+  return collectGallery(state.logs, state.photoMeta, project.id).find((item) => item.id === id);
+}
+
+function OpenedPhoto({ id, onClose }: { id: string; onClose: () => void }) {
+  const { state } = useAppState();
+  const photo = useGalleryPhoto(id);
+  return (
+    <div className="lightbox" role="dialog" aria-label="Photo">
+      <button type="button" className="btn" onClick={onClose}>
+        Close
+      </button>
+      <PhotoView id={photo?.displayId || state.photoMeta[id]?.stampedId || id} large />
+      {photo ? (
+        <p className="gallery-cap">
+          <strong>{photo.entryLabel}</strong>
+          <span>{photo.area}</span>
+          <span>{photo.stampWhen}</span>
+          <span>{photo.placeLabel}</span>
+        </p>
+      ) : null}
+      {photo ? (
+        <a className="btn" href={`#/logs/${photo.logId}/${photo.entryId}`}>
+          Open log
+        </a>
+      ) : null}
+    </div>
   );
 }
 

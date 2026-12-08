@@ -192,6 +192,7 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
       structures: { ...right.surveyEdits.structures, ...left.surveyEdits.structures },
       pipes: { ...right.surveyEdits.pipes, ...left.surveyEdits.pipes },
     },
+    photoMeta: { ...right.photoMeta, ...left.photoMeta },
   });
 }
 

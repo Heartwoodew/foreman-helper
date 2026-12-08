@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { LOGS, logById, type LogConfig } from '../content/logs.ts';
-import { brisbaneIso, brisbaneLong } from '../lib/dates.ts';
+import { captureSitePhoto } from '../lib/capture.ts';
+import { brisbaneIso, brisbaneLong, formatLogDate } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
+import { collectGallery, photosToCsv, storedIds } from '../lib/gallery.ts';
+import { readDevicePosition } from '../lib/locate.ts';
 import { recordsToCsv } from '../lib/logmail.ts';
 import { deletePhoto, savePhoto } from '../lib/storage.ts';
-import type { LogRecord } from '../lib/state.ts';
-import { shrinkImage } from '../lib/photos.ts';
+import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
 import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { DiaryTools } from './DiaryTools.tsx';
+import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { ProjectSwitch } from './Projects.tsx';
@@ -99,12 +102,15 @@ function LogBook({
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 
   function save(record: LogRecord, removedPhotoIds: string[]) {
+    const blobs = storedIds(state.photoMeta, removedPhotoIds);
     update((prev) => {
       const list = prev.logs[config.id];
       const next = list.some((item) => item.id === record.id) ? list.map((item) => (item.id === record.id ? record : item)) : [record, ...list];
-      return { ...prev, logs: { ...prev.logs, [config.id]: next } };
+      const photoMeta = { ...prev.photoMeta };
+      for (const id of removedPhotoIds) delete photoMeta[id];
+      return { ...prev, logs: { ...prev.logs, [config.id]: next }, photoMeta };
     });
-    for (const id of removedPhotoIds) void deletePhoto(id);
+    for (const id of blobs) void deletePhoto(id);
     setEditing(null);
     setMessage('Saved on this phone.');
     const third = window.location.hash.split('/')[3];
@@ -112,11 +118,18 @@ function LogBook({
   }
 
   function remove(record: LogRecord) {
-    update((prev) => ({
-      ...prev,
-      logs: { ...prev.logs, [config.id]: prev.logs[config.id].filter((item) => item.id !== record.id) },
-    }));
-    for (const id of [...record.photoIds, ...(record.prestartPhotoIds ?? []), ...(record.costingPhotoIds ?? [])]) void deletePhoto(id);
+    const ids = [...record.photoIds, ...(record.prestartPhotoIds ?? []), ...(record.costingPhotoIds ?? [])];
+    const blobs = storedIds(state.photoMeta, ids);
+    update((prev) => {
+      const photoMeta = { ...prev.photoMeta };
+      for (const id of ids) delete photoMeta[id];
+      return {
+        ...prev,
+        photoMeta,
+        logs: { ...prev.logs, [config.id]: prev.logs[config.id].filter((item) => item.id !== record.id) },
+      };
+    });
+    for (const id of blobs) void deletePhoto(id);
     setEditing(null);
     if (window.location.hash.endsWith('/today')) window.location.hash = `#/logs/${config.id}`;
   }
@@ -175,7 +188,11 @@ function LogBook({
         <button
           type="button"
           className="btn"
-          onClick={() => downloadText(exportName(config, projectLabel(project)), recordsToCsv(config, records), 'text/csv;charset=utf-8')}
+          onClick={() => {
+            downloadText(exportName(config, projectLabel(project)), recordsToCsv(config, records), 'text/csv;charset=utf-8');
+            const photos = photosForLog(config.id, records, state.logs, state.photoMeta, project.id);
+            if (photos.length > 0) downloadText(exportName(config, projectLabel(project)).replace(/\.csv$/, '-photos.csv'), photosToCsv(photos), 'text/csv;charset=utf-8');
+          }}
         >
           Export CSV
         </button>
@@ -185,7 +202,9 @@ function LogBook({
             className="btn"
             onClick={() => {
               const title = `${config.title} · ${projectLabel(project)}`;
-              void navigator.share({ title, text: recordsToCsv(config, records) }).catch((error: unknown) => {
+              const photos = photosForLog(config.id, records, state.logs, state.photoMeta, project.id);
+              const text = photos.length > 0 ? `${recordsToCsv(config, records)}\n${photosToCsv(photos)}` : recordsToCsv(config, records);
+              void navigator.share({ title, text }).catch((error: unknown) => {
                 if (error instanceof DOMException && error.name === 'AbortError') return;
                 setMessage('Sharing did not finish. Export the CSV instead.');
               });
@@ -210,7 +229,21 @@ function LogBook({
             : `Nothing on ${projectLabel(project)} yet. Add the first entry before you leave the work front, or switch project.`}
         </p>
       ) : null}
-      {visible.map((record) => (
+      {config.id === 'diary'
+        ? [...new Set(visible.map((record) => record.date))].map((date) => (
+            <section key={date} className="stack">
+              <DayGallery date={date} logs={state.logs} photoMeta={state.photoMeta} projectId={project.id} />
+              {visible
+                .filter((record) => record.date === date)
+                .map((record) => (
+                  <LogRow key={record.id} config={config} record={record} onOpen={() => setEditing({ record, fresh: false })} />
+                ))}
+            </section>
+          ))
+        : null}
+      {config.id === 'diary'
+        ? null
+        : visible.map((record) => (
         <button key={record.id} type="button" className="list-link" onClick={() => setEditing({ record, fresh: false })}>
           <strong>{record.date}</strong>
           <span>{config.summary(record)}</span>
@@ -228,6 +261,24 @@ function LogBook({
         </button>
       ))}
     </div>
+  );
+}
+
+function LogRow({ config, record, onOpen }: { config: LogConfig; record: LogRecord; onOpen: () => void }) {
+  return (
+    <button type="button" className="list-link" onClick={onOpen}>
+      <strong>{formatLogDate(record.date)}</strong>
+      <span>{config.summary(record)}</span>
+      <span className="row">
+        <span className={(record.prestartPhotoIds?.length ?? 0) > 0 ? 'pill ok' : 'pill due'}>
+          {(record.prestartPhotoIds?.length ?? 0) > 0 ? '✓ Prestart' : 'Prestart missing'}
+        </span>
+        <span className={(record.costingPhotoIds?.length ?? 0) > 0 ? 'pill ok' : 'pill due'}>
+          {(record.costingPhotoIds?.length ?? 0) > 0 ? '✓ Costing' : 'Costing missing'}
+        </span>
+      </span>
+      {record.notes ? <span className="fine">{record.notes}</span> : null}
+    </button>
   );
 }
 
@@ -250,8 +301,10 @@ function Editor({
   onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
   onDelete: () => void;
 }) {
+  const { state, update } = useAppState();
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
+  const [hint, setHint] = useState('');
   const [photoNote, setPhotoNote] = useState('');
   const [busy, setBusy] = useState(false);
   const sessionAdded = useRef<string[]>([]);
@@ -260,17 +313,43 @@ function Editor({
     if (!list || list.length === 0) return;
     setBusy(true);
     setError('');
+    let asked = false;
+    let fix: ReturnType<typeof readDevicePosition> | null = null;
     try {
       const ids: string[] = [];
+      const saved: Record<string, PhotoMeta> = {};
+      const area = draft.fields.location || draft.fields.lot || draft.fields.pipeId || draft.fields.chainage || '';
       for (const file of list) {
-        const blob = await shrinkImage(file);
-        const id = crypto.randomUUID();
-        const note = await savePhoto(id, blob);
+        const shot = await captureSitePhoto(
+          file,
+          {
+            projectId: draft.projectId,
+            projectName: state.projects.find((item) => item.id === draft.projectId)?.name || projectName,
+            logId: config.id,
+            entryId: draft.id,
+            entryLabel: `${config.title} · ${config.summary(draft)}`,
+            kind: 'work',
+            area,
+          },
+          () => {
+            if (!asked) {
+              asked = true;
+              setHint('Field Helper can add this phone’s location to the stamp. You can say no.');
+            }
+            fix ??= readDevicePosition();
+            return fix;
+          },
+        );
+        const note = await savePhoto(shot.id, shot.original);
+        await savePhoto(shot.meta.stampedId, shot.stamped);
         if (note) setPhotoNote(note);
-        sessionAdded.current.push(id);
-        ids.push(id);
+        sessionAdded.current.push(shot.id);
+        ids.push(shot.id);
+        saved[shot.id] = shot.meta;
       }
+      update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, ...saved } }));
       setDraft((prev) => ({ ...prev, photoIds: [...prev.photoIds, ...ids] }));
+      if (asked) setHint('');
     } catch {
       setError('That photo could not be saved. Try a JPEG or PNG.');
     } finally {
@@ -291,9 +370,12 @@ function Editor({
           setError('A date is required.');
           return;
         }
+        const kept = new Set([...draft.photoIds, ...(draft.prestartPhotoIds ?? []), ...(draft.costingPhotoIds ?? [])]);
         const removed = [
-          ...initial.photoIds.filter((id) => !draft.photoIds.includes(id)),
-          ...sessionAdded.current.filter((id) => !draft.photoIds.includes(id)),
+          ...initial.photoIds.filter((id) => !kept.has(id)),
+          ...(initial.prestartPhotoIds ?? []).filter((id) => !kept.has(id)),
+          ...(initial.costingPhotoIds ?? []).filter((id) => !kept.has(id)),
+          ...sessionAdded.current.filter((id) => !kept.has(id)),
         ];
         onSave(draft, removed);
       }}
@@ -302,10 +384,15 @@ function Editor({
         type="button"
         className="back"
         onClick={() => {
-          const keep = new Set(initial.photoIds);
-          for (const id of sessionAdded.current) {
-            if (!keep.has(id)) void deletePhoto(id);
-          }
+          const keep = new Set([...initial.photoIds, ...(initial.prestartPhotoIds ?? []), ...(initial.costingPhotoIds ?? [])]);
+          const dropped = sessionAdded.current.filter((id) => !keep.has(id));
+          const blobs = storedIds(state.photoMeta, dropped);
+          update((prev) => {
+            const photoMeta = { ...prev.photoMeta };
+            for (const id of dropped) delete photoMeta[id];
+            return { ...prev, photoMeta };
+          });
+          for (const id of blobs) void deletePhoto(id);
           onCancel();
         }}
       >
@@ -370,6 +457,9 @@ function Editor({
       {config.id === 'diary' ? (
         <DiaryTools draft={draft} setDraft={setDraft} focus={focus} onTrack={(id) => sessionAdded.current.push(id)} />
       ) : null}
+      {config.id === 'diary' ? (
+        <DayGallery date={draft.date} logs={withDraft(state.logs, config.id, draft)} photoMeta={state.photoMeta} projectId={draft.projectId} />
+      ) : null}
       <details className="tuck" open={config.id !== 'diary'}>
         <summary>{config.id === 'diary' ? 'Notes and crew' : 'Notes'}</summary>
         <div className="field">
@@ -380,13 +470,16 @@ function Editor({
       {config.id === 'diary' ? null : (
         <>
           <div className="field">
-            <label htmlFor="entry-photos">Photos</label>
-            <input id="entry-photos" type="file" accept="image/*" multiple onChange={(event) => void addPhotos(event.target.files)} />
+            <span>Photos</span>
+            <label className="btn" htmlFor="entry-photos">
+              {busy ? 'Saving photo…' : 'Add photo'}
+            </label>
+            <input id="entry-photos" className="sr" type="file" accept="image/*" multiple onChange={(event) => void addPhotos(event.target.files)} />
           </div>
           <div className="thumbs">
             {draft.photoIds.map((id) => (
               <figure key={id}>
-                <PhotoView id={id} />
+                <PhotoView id={state.photoMeta[id]?.stampedId || id} />
                 <button type="button" className="btn small" onClick={() => removePhoto(id)}>
                   Remove
                 </button>
@@ -395,6 +488,7 @@ function Editor({
           </div>
         </>
       )}
+      {hint ? <p className="callout">{hint}</p> : null}
       {photoNote ? <p className="hint">{photoNote}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
       <button type="submit" className="btn primary block" disabled={busy}>
@@ -511,7 +605,18 @@ function PrintLog({ config }: { config: LogConfig }) {
         </p>
       </header>
       {records.length === 0 ? <p>No entries.</p> : null}
-      {records.map((record) => (
+      {config.id === 'diary'
+        ? [...new Set(records.map((record) => record.date))].map((date) => (
+            <section key={date} className="stack">
+              <DayGallery date={date} logs={state.logs} photoMeta={state.photoMeta} projectId={project.id} />
+              {records
+                .filter((record) => record.date === date)
+                .map((record) => (
+                  <PrintEntry key={record.id} config={config} record={record} />
+                ))}
+            </section>
+          ))
+        : records.map((record) => (
         <section className="card" key={record.id}>
           <h2>{record.date}</h2>
           {config.fields.map((field) => (
@@ -534,13 +639,52 @@ function PrintLog({ config }: { config: LogConfig }) {
           ) : null}
           <div className="thumbs">
             {record.photoIds.map((id) => (
-              <PhotoView key={id} id={id} />
+              <PhotoView key={id} id={state.photoMeta[id]?.stampedId || id} />
             ))}
           </div>
         </section>
       ))}
     </article>
   );
+}
+
+function PrintEntry({ config, record }: { config: LogConfig; record: LogRecord }) {
+  return (
+    <section className="card">
+      <h2>{formatLogDate(record.date)}</h2>
+      {config.fields.map((field) => (
+        <p key={field.key}>
+          <strong>{field.label}: </strong>
+          {labelFor(field, record.fields[field.key] ?? '') || '—'}
+          {field.unit ? ` ${field.unit}` : ''}
+        </p>
+      ))}
+      {config.ticks.map((tick) => (
+        <p key={tick.id}>
+          {record.ticks[tick.id] ? '☑' : '☐'} {tick.text}
+        </p>
+      ))}
+      {record.notes ? (
+        <p>
+          <strong>Notes: </strong>
+          {record.notes}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function withDraft(logs: Partial<Record<LogId, LogRecord[]>>, logId: LogId, draft: LogRecord): Partial<Record<LogId, LogRecord[]>> {
+  const list = logs[logId] ?? [];
+  const next = list.some((item) => item.id === draft.id) ? list.map((item) => (item.id === draft.id ? draft : item)) : [draft, ...list];
+  return { ...logs, [logId]: next };
+}
+
+function photosForLog(logId: LogId, records: LogRecord[], logs: Partial<Record<LogId, LogRecord[]>>, photoMeta: Record<string, PhotoMeta>, projectId: string) {
+  const all = collectGallery(logs, photoMeta, projectId);
+  if (logId !== 'diary') return all.filter((photo) => records.some((record) => record.id === photo.entryId));
+  const dates = new Set(records.map((record) => record.date));
+  return all.filter((photo) => dates.has(photo.date));
 }
 
 function labelFor(field: LogConfig['fields'][number], value: string): string {

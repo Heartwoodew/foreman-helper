@@ -7,8 +7,10 @@ export const OVERLAY_GROUPS = [
   { id: 'water', label: 'Water main' },
   { id: 'esc', label: 'ESC' },
   { id: 'catchments', label: 'Catchments' },
+  { id: 'earthworks', label: 'Earthworks' },
   { id: 'site', label: 'Site' },
   { id: 'diary', label: 'Diary' },
+  { id: 'photos', label: 'Photo locations' },
 ] as const;
 
 export const PLAN_SHEETS = [
@@ -19,6 +21,18 @@ export const PLAN_SHEETS = [
   { id: 'catchment-major', label: 'Catchment major', href: './plans/catchment-major.jpg' },
   { id: 'catchment-minor', label: 'Catchment minor', href: './plans/catchment-minor.jpg' },
   { id: 'flow-spreader', label: 'Flow spreader', href: './plans/flow-spreader.jpg' },
+  { id: 'earthworks-plan', label: 'Earthworks plan', href: './plans/earthworks-plan.jpg' },
+] as const;
+
+export const DRAWINGS = [
+  { id: 'earthworks-plan', number: 'OPW-C-201', title: 'Earthworks plan', revision: 'C1', updated: '8 Dec 2026' },
+  { id: 'stormwater-layout', number: '', title: 'Stormwater plan', revision: '', updated: '' },
+  { id: 'esc-plan', number: '', title: 'ESC plan', revision: '', updated: '' },
+  { id: 'sewer-plan', number: '', title: 'Sewer plan', revision: '', updated: '' },
+  { id: 'water-plan', number: '', title: 'Water main plan', revision: '', updated: '' },
+  { id: 'catchment-major', number: '', title: 'Catchment plan, major', revision: '', updated: '' },
+  { id: 'catchment-minor', number: '', title: 'Catchment plan, minor', revision: '', updated: '' },
+  { id: 'flow-spreader', number: '', title: 'Flow spreader', revision: '', updated: '' },
 ] as const;
 
 export type MapPrefs = {

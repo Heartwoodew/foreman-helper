@@ -15,7 +15,7 @@ import {
   type MailFile,
 } from './logmail.ts';
 import { DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID, seedProjects } from './projects.ts';
-import type { LogRecord } from './state.ts';
+import type { LogRecord, PhotoMeta } from './state.ts';
 
 const monday = '2026-12-07';
 
@@ -126,6 +126,36 @@ describe('daily log draft', () => {
     expect(draft.preview).not.toContain('$');
     expect(other.preview).not.toContain('99');
     expect(other.preview).not.toContain('Lime');
+  });
+
+  it('lists the day’s photos, with the stamp, in the summary and the export', () => {
+    const photo: PhotoMeta = {
+      takenAt: '2026-12-07T04:32:00.000Z',
+      timeSource: 'exif',
+      latitude: -27.73917,
+      longitude: 152.985,
+      geoSource: 'exif',
+      projectId: DEFAULT_PROJECT_ID,
+      projectName: 'Yatala',
+      logId: 'diary',
+      entryId: 'd1',
+      entryLabel: 'Daily diary',
+      kind: 'prestart',
+      area: 'Pad A',
+      stampedId: 'stamp-1',
+    };
+    const draft = composeDaily(
+      { diary: [entry('d1', monday, { weather: 'Fine' }, { prestartPhotoIds: ['shot'] })] },
+      project(),
+      monday,
+      { shot: photo },
+    );
+    expect(draft.preview).toContain('Photos');
+    expect(draft.preview).toContain('Prestart record');
+    expect(draft.preview).toContain('14:32 AEST');
+    expect(draft.preview).toContain('Pad A');
+    expect(draft.preview).toContain('stamped copy kept');
+    expect(draft.files.some((file) => file.name.startsWith('photos-') && file.text.includes('Pad A'))).toBe(true);
   });
 
   it('says when the day has no records and leaves a blank or invalid To address empty', () => {

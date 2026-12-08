@@ -156,7 +156,7 @@ function Shell() {
         {route.page === 'guide' ? <Guide topicId={route.topic} /> : null}
         {route.page === 'calcs' ? <Calcs calcId={route.calc} /> : null}
         {route.page === 'logs' ? <Logs logId={route.log} print={route.print} today={route.today} focus={route.focus} entry={route.entry} /> : null}
-        {route.page === 'project' ? <ProjectHome panel={route.panel} /> : null}
+        {route.page === 'project' ? <ProjectHome panel={route.panel} photoId={route.photoId} /> : null}
         {route.page === 'more' ? <MoreHome /> : null}
         {route.page === 'quiz' ? <Quiz /> : null}
         {route.page === 'first-week' ? <FirstWeek /> : null}
