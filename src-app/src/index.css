@@ -478,6 +478,49 @@ th { font-size: 0.85rem; }
 .map-ground { fill: var(--bg); }
 .map-road, .map-note, .pit text { fill: var(--ink); font-weight: 700; }
 .pipe { stroke: #1d4ed8; stroke-width: 1.4; }
+.pipe.dim { opacity: 0.22; }
+.north-arrow {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 500;
+  width: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  color: #1a1612;
+  font-weight: 800;
+  text-shadow: 0 0 4px #fff;
+}
+.north-arrow i {
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 18px solid #1a1612;
+}
+.line-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.line-table th, .line-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.line-table th { font-weight: 750; }
+.long-section { width: 100%; height: auto; background: var(--bg); }
+.profile-axis, .profile-pit { stroke: var(--line); stroke-width: 1; }
+.profile-surface { fill: none; stroke: #a16207; stroke-width: 2; }
+.profile-invert { fill: none; stroke: #1d4ed8; stroke-width: 2; }
+.profile-label { font-size: 11px; fill: var(--ink); }
+.ew-legend { background: var(--bg-elev); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.ew-legend summary { font-weight: 750; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.ew-key { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+.ew-col h3 { margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ew-row { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 22px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.ew-row i { width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 2px; }
+.ew-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.ew-table th, .ew-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.ew-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 720px) {
+  .ew-legend { max-height: 46vh; overflow: auto; }
+}
 .pipe.on { stroke: var(--accent); stroke-width: 2.4; }
 .pit circle, .pit rect, .pit polygon { fill: var(--bg-elev); stroke: var(--ink); stroke-width: 0.35; }
 .pit-bar { stroke: var(--ink); stroke-width: 0.18; }

@@ -7,9 +7,10 @@ describe('log routes', () => {
     expect(parseHash('#/logs/diary/print')).toEqual({ page: 'logs', log: 'diary', print: true, today: false, focus: null, entry: null });
     expect(parseHash('#/logs/diary/photo')).toEqual({ page: 'logs', log: 'diary', print: false, today: true, focus: 'photo', entry: null });
     expect(parseHash('#/logs')).toEqual({ page: 'logs', log: null, print: false, today: false, focus: null, entry: null });
-    expect(parseHash('#/project')).toEqual({ page: 'project', panel: 'map', photoId: null });
-    expect(parseHash('#/project/photos')).toEqual({ page: 'project', panel: 'photos', photoId: null });
-    expect(parseHash('#/project/photo/pit-1')).toEqual({ page: 'project', panel: 'map', photoId: 'pit-1' });
-    expect(parseHash('#/project/levels')).toEqual({ page: 'project', panel: 'levels', photoId: null });
+    expect(parseHash('#/project')).toEqual({ page: 'project', panel: 'map', photoId: null, lineId: null });
+    expect(parseHash('#/project/photos')).toEqual({ page: 'project', panel: 'photos', photoId: null, lineId: null });
+    expect(parseHash('#/project/photo/pit-1')).toEqual({ page: 'project', panel: 'map', photoId: 'pit-1', lineId: null });
+    expect(parseHash('#/project/levels')).toEqual({ page: 'project', panel: 'levels', photoId: null, lineId: null });
+    expect(parseHash('#/project/line/1A')).toEqual({ page: 'project', panel: 'line', photoId: null, lineId: '1A' });
   });
 });

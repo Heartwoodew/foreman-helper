@@ -3,7 +3,7 @@ export type Route =
   | { page: 'guide'; topic: string | null }
   | { page: 'calcs'; calc: string | null }
   | { page: 'logs'; log: string | null; print: boolean; today: boolean; focus: 'photo' | 'work' | null; entry: string | null }
-  | { page: 'project'; panel: 'map' | 'levels' | 'photos'; photoId: string | null }
+  | { page: 'project'; panel: 'map' | 'levels' | 'photos' | 'line'; photoId: string | null; lineId: string | null }
   | { page: 'more' }
   | { page: 'quiz' }
   | { page: 'first-week' }
@@ -33,10 +33,11 @@ export function parseHash(hash: string): Route {
     return { page: 'logs', log: second ?? null, print: third === 'print', today: third === 'today' || focus != null, focus, entry };
   }
   if (head === 'project') {
-    if (second === 'levels') return { page: 'project', panel: 'levels', photoId: null };
-    if (second === 'photos') return { page: 'project', panel: 'photos', photoId: null };
-    if (second === 'photo' && third) return { page: 'project', panel: 'map', photoId: third };
-    return { page: 'project', panel: 'map', photoId: null };
+    if (second === 'levels') return { page: 'project', panel: 'levels', photoId: null, lineId: null };
+    if (second === 'photos') return { page: 'project', panel: 'photos', photoId: null, lineId: null };
+    if (second === 'line' && third) return { page: 'project', panel: 'line', photoId: null, lineId: third };
+    if (second === 'photo' && third) return { page: 'project', panel: 'map', photoId: third, lineId: null };
+    return { page: 'project', panel: 'map', photoId: null, lineId: null };
   }
   if (head === 'crew') return { page: 'crew', id: second ?? null };
   if (head === 'projects') return { page: 'projects', id: second ?? null };
@@ -65,7 +66,7 @@ export function routeKey(route: Route): string {
   if (route.page === 'guide') return `guide:${route.topic ?? ''}`;
   if (route.page === 'calcs') return `calcs:${route.calc ?? ''}`;
   if (route.page === 'logs') return `logs:${route.log ?? ''}:${route.print ? 'print' : ''}:${route.today ? 'today' : ''}:${route.focus ?? ''}:${route.entry ?? ''}`;
-  if (route.page === 'project') return `project:${route.panel}:${route.photoId ?? ''}`;
+  if (route.page === 'project') return `project:${route.panel}:${route.photoId ?? ''}:${route.lineId ?? ''}`;
   if (route.page === 'contractors') return `contractors:${route.mode}:${route.id ?? ''}`;
   if (route.page === 'crew') return `crew:${route.id ?? ''}`;
   if (route.page === 'projects') return `projects:${route.id ?? ''}`;

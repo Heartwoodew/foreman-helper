@@ -1,5 +1,5 @@
-const CACHE = "field-helper-mxeh1rak";
-const FILES = ["./index.html","./assets/index-Cvp9YgJf.css","./assets/index-D-Uui9N2.js","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest","./plans/catchment-major.jpg","./plans/catchment-minor.jpg","./plans/earthworks-bands.png","./plans/earthworks-plan.jpg","./plans/esc-plan.jpg","./plans/flow-spreader.jpg","./plans/sewer-plan.jpg","./plans/stormwater-layout.jpg","./plans/water-plan.jpg"];
+const CACHE = "field-helper-mxehsnc1";
+const FILES = ["./index.html","./assets/index-C6u2PtzB.js","./assets/index-CgPQU_La.css","./favicon.svg","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./manifest.webmanifest","./plans/catchment-major.jpg","./plans/catchment-minor.jpg","./plans/earthworks-bands.png","./plans/earthworks-plan.jpg","./plans/esc-plan.jpg","./plans/flow-spreader.jpg","./plans/sewer-plan.jpg","./plans/stormwater-layout.jpg","./plans/water-plan.jpg"];
 function abs(file) { return new URL(file, self.location).href; }
 const ASSETS = FILES.map(abs);
 self.addEventListener('install', (event) => {

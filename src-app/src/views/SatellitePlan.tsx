@@ -25,6 +25,7 @@ export function SatellitePlan({
   opacity,
   alignment,
   aligning,
+  highlightLine = null,
   onStructure,
   onPipe,
   onPin,
@@ -43,6 +44,7 @@ export function SatellitePlan({
   opacity: number;
   alignment: Alignment;
   aligning: boolean;
+  highlightLine?: string | null;
   onStructure?: (id: string) => void;
   onPipe?: (id: string) => void;
   onPin?: (photoId: string) => void;
@@ -173,6 +175,10 @@ export function SatellitePlan({
     <div className="map-frame">
     <div className={`map-stage${aligning ? ' aligning' : ''}`}>
       <div ref={host} className="basemap" />
+      <div className="north-arrow" aria-label="True north">
+        <span>N</span>
+        <i />
+      </div>
       <svg className="plan-overlay" aria-label="Plan on the satellite image" onPointerDown={onPointerDown}>
         {frame >= 0 && map
           ? PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => (
@@ -208,7 +214,8 @@ export function SatellitePlan({
                 const a = project(from.e, from.n);
                 const b = project(to.e, to.n);
                 const hot = activeIds.includes(pipe.id);
-                return <line key={pipe.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={hot ? 'pipe on' : 'pipe'} strokeWidth={hot ? 5 : 3} />;
+                const dim = highlightLine != null && pipe.line !== highlightLine;
+                return <line key={pipe.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={dim ? 'pipe dim' : hot ? 'pipe on' : 'pipe'} strokeWidth={hot && !dim ? 5 : 3} />;
               })
           : null}
         {frame >= 0 && map

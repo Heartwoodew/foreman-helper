@@ -32,6 +32,7 @@ export function SiteMap({
   sheets,
   opacity,
   mode,
+  highlightLine = null,
   onStructure,
   onPipe,
   onArea,
@@ -49,6 +50,7 @@ export function SiteMap({
   sheets?: Record<string, boolean>;
   opacity?: number;
   mode: 'browse' | 'mark' | 'place';
+  highlightLine?: string | null;
   onStructure?: (id: string) => void;
   onPipe?: (id: string) => void;
   onArea?: (id: string) => void;
@@ -309,7 +311,7 @@ export function SiteMap({
               y1={-a.n}
               x2={b.e}
               y2={-b.n}
-              className={on ? 'pipe on' : 'pipe'}
+              className={highlightLine != null && pipe.line !== highlightLine ? 'pipe dim' : on ? 'pipe on' : 'pipe'}
             />
           );
         })}

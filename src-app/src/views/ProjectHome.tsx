@@ -26,15 +26,17 @@ import { ProjectGallery } from './Gallery.tsx';
 import { MergeProject } from './MergeProject.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
+import { LinePage } from './LinePage.tsx';
 import { IMAGERY_NAME, SatellitePlan } from './SatellitePlan.tsx';
 import { SiteView3D } from './SiteView3D.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
-export function ProjectHome({ panel, photoId }: { panel: 'map' | 'levels' | 'photos'; photoId: string | null }) {
+export function ProjectHome({ panel, photoId, lineId }: { panel: 'map' | 'levels' | 'photos' | 'line'; photoId: string | null; lineId: string | null }) {
   const { state } = useAppState();
   const { project, select } = useCurrentProject();
   if (panel === 'photos') return <ProjectGallery logs={state.logs} photoMeta={state.photoMeta} projectId={project.id} />;
   if (panel === 'levels') return <LevelsLink />;
+  if (panel === 'line' && lineId) return <LinePage lineId={lineId} />;
   return <Folder projectId={project.id} select={select} stateLogs={state.logs.diary} edits={state.surveyEdits} photoId={photoId} />;
 }
 
@@ -69,6 +71,7 @@ function Folder({
   const [prefs, setPrefs] = useState<MapPrefs>(() => loadPrefs());
   const [aligning, setAligning] = useState(false);
   const [pick, setPick] = useState<{ kind: 'pit' | 'pipe'; id: string } | null>(null);
+  const [selectedLine, setSelectedLine] = useState<string | null>(null);
   const [openPhoto, setOpenPhoto] = useState<string | null>(null);
   useEffect(() => {
     if (!photoId) return;
@@ -174,6 +177,8 @@ function Folder({
       <OverlayPanel
         prefs={prefs}
         stormLines={stormLines.map((line) => line.id)}
+        selectedLine={selectedLine}
+        onSelectLine={setSelectedLine}
         visible={visible}
         onChange={updatePrefs}
         aligning={aligning}
@@ -206,8 +211,17 @@ function Folder({
           opacity={prefs.opacity}
           alignment={alignment}
           aligning={aligning}
-          onStructure={(id) => setPick({ kind: 'pit', id })}
-          onPipe={(id) => setPick({ kind: 'pipe', id })}
+          highlightLine={selectedLine}
+          onStructure={(id) => {
+            const row = framed.find((item) => item.id === id);
+            if (row) setSelectedLine(row.line);
+            setPick({ kind: 'pit', id });
+          }}
+          onPipe={(id) => {
+            const pipe = survey.pipes.find((item) => item.id === id);
+            if (pipe) setSelectedLine(pipe.line);
+            setPick({ kind: 'pipe', id });
+          }}
           onPin={setOpenPhoto}
           onArea={(id) => {
             window.location.hash = `#/logs/diary/${id}`;
@@ -227,8 +241,17 @@ function Folder({
           sheets={prefs.sheets}
           opacity={prefs.opacity}
           mode="browse"
-          onStructure={(id) => setPick({ kind: 'pit', id })}
-          onPipe={(id) => setPick({ kind: 'pipe', id })}
+          highlightLine={selectedLine}
+          onStructure={(id) => {
+            const row = framed.find((item) => item.id === id);
+            if (row) setSelectedLine(row.line);
+            setPick({ kind: 'pit', id });
+          }}
+          onPipe={(id) => {
+            const pipe = survey.pipes.find((item) => item.id === id);
+            if (pipe) setSelectedLine(pipe.line);
+            setPick({ kind: 'pipe', id });
+          }}
           onArea={(id) => {
             window.location.hash = `#/logs/diary/${id}`;
           }}
@@ -246,7 +269,6 @@ function Folder({
           onPipe={(id) => setPick({ kind: 'pipe', id })}
         />
       ) : null}
-      {visible('earthworks') ? <EarthworksLegend /> : null}
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}
@@ -261,7 +283,7 @@ function Folder({
           {progressPercent(progress)}% of the stormwater lines. {survey.projectNumber}.
         </p>
         {progress.map((line) => (
-          <button key={line.id} type="button" className="list-link" onClick={() => setPick({ kind: 'pipe', id: survey.pipes.find((pipe) => pipe.line === line.id)?.id ?? line.id })}>
+          <a key={line.id} className="list-link" href={`#/project/line/${encodeURIComponent(line.id)}`}>
             <strong>
               {line.name}
               {!line.covered ? <span className="pill due"> No sheet</span> : null}
@@ -270,7 +292,7 @@ function Folder({
             <span className="fine">
               {line.structures} structures · {formatMetres(line.length || null)}
             </span>
-          </button>
+          </a>
         ))}
       </section>
       <section className="stack">
@@ -336,10 +358,13 @@ function StructureCard({ row, logs }: { row: StructureRow; logs: LogRecord[] }) 
         {row.verified ? '' : ' · check this figure'}
       </p>
       <p className="fine">
-        E {row.e ?? '—'} · N {row.n ?? '—'}
+        E {row.e ?? 'Unknown'} · N {row.n ?? 'Unknown'}
         <br />
-        Surface {row.surface ?? '—'} · Invert {row.invert ?? '—'}
+        Surface {row.surface ?? 'Unknown'} · Invert {row.invert ?? 'Unknown'}
       </p>
+      <a className="btn" href={`#/project/line/${encodeURIComponent(row.line)}`}>
+        Open line {row.line}
+      </a>
       {logs.map((record) => (
         <a key={record.id} href={`#/logs/diary/${record.id}`}>
           {record.date}
@@ -375,8 +400,11 @@ function PipeCard({
         {pipe.grade != null ? ` · ${pipe.grade}%` : ''} · {formatMetres(pipeLength(pipe, byId))}
       </p>
       <p className="fine">
-        Invert {from?.invert ?? '—'} to {to?.invert ?? '—'} · depth {from?.surface != null && from.invert != null ? (from.surface - from.invert).toFixed(2) : '—'} m
+        Invert {from?.invert ?? 'Unknown'} to {to?.invert ?? 'Unknown'} · depth {from?.surface != null && from.invert != null ? `${(from.surface - from.invert).toFixed(2)} m` : 'Unknown'}
       </p>
+      <a className="btn" href={`#/project/line/${encodeURIComponent(pipe.line)}`}>
+        Open line {pipe.line}
+      </a>
       {logs.map((record) => (
         <a key={record.id} href={`#/logs/diary/${record.id}`}>
           {record.date}
@@ -387,35 +415,63 @@ function PipeCard({
   );
 }
 
+function quantity(label: string): string {
+  return EARTHWORKS_QUANTITIES.find((row) => row.label === label)?.value ?? 'Unknown';
+}
+
 function EarthworksLegend() {
+  const cuts = EARTHWORKS_BANDS.filter((band) => band.kind === 'cut').slice().reverse();
+  const fills = EARTHWORKS_BANDS.filter((band) => band.kind === 'fill');
   return (
-    <section className="card stack" aria-label="Earthworks legend">
-      <h2>
-        {EARTHWORKS_SHEET.number} · rev {EARTHWORKS_SHEET.revision}
-      </h2>
-      <p className="fine">Updated {EARTHWORKS_SHEET.updated}. Depth bands follow the sheet. A blank figure was not read.</p>
-      <div className="legend">
-        {EARTHWORKS_BANDS.map((band) => (
-          <span key={band.id} className="legend-row">
-            <i style={{ background: band.color }} />
-            {band.label}
-          </span>
-        ))}
+    <details className="ew-legend">
+      <summary>
+        {EARTHWORKS_SHEET.number} earthworks key
+      </summary>
+      <div className="ew-key">
+        <BandColumn title="Cut" bands={cuts} />
+        <BandColumn title="Fill" bands={fills} />
       </div>
-      <div className="stack">
-        {EARTHWORKS_QUANTITIES.map((row) => (
-          <p key={row.label}>
-            <strong>{row.label}: </strong>
-            {row.value || '—'}
-          </p>
-        ))}
-      </div>
-      {EARTHWORKS_NOTES.map((note) => (
-        <p key={note} className="fine">
-          {note}
-        </p>
+      <table className="ew-table">
+        <caption className="sr">OPW-C-201 solid volumes</caption>
+        <tbody>
+          <tr>
+            <th scope="row">Topsoil</th>
+            <td>{quantity('Topsoil strip depth')} over {quantity('Topsoil strip area')}</td>
+            <td>{quantity('Topsoil strip volume')}</td>
+          </tr>
+          <tr>
+            <th scope="row">Cut</th>
+            <td>Solid volume</td>
+            <td>{quantity('Earthworks cut').replace(/^−/, '')}</td>
+          </tr>
+          <tr>
+            <th scope="row">Fill</th>
+            <td>Solid volume</td>
+            <td>{quantity('Earthworks fill')}</td>
+          </tr>
+          <tr>
+            <th scope="row">Balance, excl. topsoil</th>
+            <td>Fill minus cut</td>
+            <td>{quantity('Balance (excl. topsoil)')}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="fine">{EARTHWORKS_NOTES[0]} {EARTHWORKS_NOTES[1]}</p>
+    </details>
+  );
+}
+
+function BandColumn({ title, bands }: { title: string; bands: typeof EARTHWORKS_BANDS }) {
+  return (
+    <div className="ew-col">
+      <h3>{title}</h3>
+      {bands.map((band) => (
+        <span key={band.id} className="ew-row">
+          <i style={{ background: band.color }} />
+          <span>{band.label.replace(/^(Cut|Fill)\s+/, '').replace(' or greater', '').replace(/^(\d+\.\d+)\s*m$/, '≥ $1 m')}</span>
+        </span>
       ))}
-    </section>
+    </div>
   );
 }
 
@@ -480,6 +536,8 @@ function LevelsLink() {
 function OverlayPanel({
   prefs,
   stormLines,
+  selectedLine,
+  onSelectLine,
   visible,
   onChange,
   aligning,
@@ -491,6 +549,8 @@ function OverlayPanel({
 }: {
   prefs: MapPrefs;
   stormLines: string[];
+  selectedLine: string | null;
+  onSelectLine: (id: string | null) => void;
   visible: (id: string) => boolean;
   onChange: (next: MapPrefs) => void;
   aligning: boolean;
@@ -502,9 +562,6 @@ function OverlayPanel({
 }) {
   function toggleGroup(id: string) {
     onChange({ ...prefs, groups: { ...prefs.groups, [id]: !visible(id) } });
-  }
-  function toggleLine(id: string) {
-    onChange({ ...prefs, lines: { ...prefs.lines, [id]: visible(id) ? false : true } });
   }
   function toggleSheet(id: string) {
     onChange({ ...prefs, sheets: { ...prefs.sheets, [id]: !prefs.sheets[id] } });
@@ -538,16 +595,7 @@ function OverlayPanel({
           </button>
         ))}
       </div>
-      <details className="tuck" open>
-        <summary>Pipe lines</summary>
-        <div className="layer-bar">
-          {stormLines.map((id) => (
-            <button key={id} type="button" className={`btn small ${visible(id) ? 'primary' : ''}`} aria-pressed={visible(id)} onClick={() => toggleLine(id)}>
-              {id}
-            </button>
-          ))}
-        </div>
-      </details>
+      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} />
       <details className="tuck" open>
         <summary>Drawing sheets</summary>
         <div className="layer-bar">
@@ -591,6 +639,94 @@ function OverlayPanel({
           ) : null}
         </div>
       ) : null}
+      {visible('earthworks') ? <EarthworksLegend /> : null}
     </section>
+  );
+}
+
+function lineBuckets(ids: string[]): { title: string; ids: string[] }[] {
+  const buckets = new Map<string, string[]>();
+  for (const id of ids) {
+    const trunk = id.startsWith('TG') ? 'TG lines' : id.match(/^\d+/)?.[0];
+    const title = trunk && trunk !== 'TG lines' ? `Line ${trunk}` : trunk || 'Other';
+    const list = buckets.get(title) ?? [];
+    list.push(id);
+    buckets.set(title, list);
+  }
+  return [...buckets.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([title, list]) => ({ title, ids: list }));
+}
+
+function PipeSelector({
+  lines,
+  prefs,
+  selectedLine,
+  visible,
+  onChange,
+  onSelectLine,
+}: {
+  lines: string[];
+  prefs: MapPrefs;
+  selectedLine: string | null;
+  visible: (id: string) => boolean;
+  onChange: (next: MapPrefs) => void;
+  onSelectLine: (id: string | null) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const shown = lines.filter((id) => !needle || id.toLowerCase().includes(needle));
+  function setGroup(ids: string[], on: boolean) {
+    const next = { ...prefs.lines };
+    for (const id of ids) next[id] = on;
+    onChange({ ...prefs, lines: next });
+  }
+  return (
+    <details className="tuck" open>
+      <summary>Pipe lines</summary>
+      <div className="stack">
+        <input value={query} placeholder="Search lines" aria-label="Search pipe lines" onChange={(event) => setQuery(event.target.value)} />
+        {selectedLine ? (
+          <p className="fine">
+            {selectedLine} is selected. Other runs are dimmed.{' '}
+            <button type="button" className="btn small" onClick={() => onSelectLine(null)}>
+              Clear
+            </button>{' '}
+            <a href={`#/project/line/${encodeURIComponent(selectedLine)}`}>Open {selectedLine}</a>
+          </p>
+        ) : (
+          <p className="fine">Tap a line, or a pit or pipe on the map.</p>
+        )}
+        {lineBuckets(shown).map((group) => (
+          <div key={group.title} className="stack">
+            <div className="row">
+              <strong>{group.title}</strong>
+              <button type="button" className="btn small" onClick={() => setGroup(group.ids, true)}>
+                All
+              </button>
+              <button type="button" className="btn small" onClick={() => setGroup(group.ids, false)}>
+                None
+              </button>
+            </div>
+            <div className="layer-bar">
+              {group.ids.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`btn small ${selectedLine === id ? 'primary' : ''}`}
+                  aria-pressed={selectedLine === id}
+                  onClick={() => {
+                    onSelectLine(id);
+                    if (!visible(id)) onChange({ ...prefs, lines: { ...prefs.lines, [id]: true } });
+                  }}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }
