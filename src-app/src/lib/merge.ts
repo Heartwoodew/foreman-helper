@@ -183,9 +183,9 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
       theme:
         left.settings.theme === 'dark' || right.settings.theme === 'dark'
           ? 'dark'
-          : left.settings.theme === 'earth' || right.settings.theme === 'earth'
-            ? 'earth'
-            : 'site',
+          : left.settings.theme === 'site' || right.settings.theme === 'site'
+            ? 'site'
+            : 'earth',
       name: mergeName(left.settings.name, right.settings.name),
     },
     firstWeek: orTicks(left.firstWeek, right.firstWeek),

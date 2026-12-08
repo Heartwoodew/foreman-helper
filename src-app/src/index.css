@@ -1,4 +1,28 @@
 :root,
+[data-theme='earth'] {
+  color-scheme: light;
+  --bg: #f4f0e4;
+  --bg-elev: #fffdf8;
+  --ink: #1a1612;
+  --ink-soft: #3c342c;
+  --line: #1a1612;
+  --accent: #9a3412;
+  --accent-ink: #fffaf3;
+  --good: #14532d;
+  --good-bg: #dcfce7;
+  --bad: #9f1239;
+  --bad-bg: #ffe4e6;
+  --warn-bg: #fde68a;
+  --chip: #e7dfd0;
+  --shadow: none;
+  --radius: 14px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  background: var(--bg);
+  color: var(--ink);
+}
+
 [data-theme='site'] {
   color-scheme: light;
   --bg: #e7edf2;
@@ -14,13 +38,6 @@
   --bad-bg: #ffe4e6;
   --warn-bg: #fde68a;
   --chip: #d5e0ea;
-  --shadow: none;
-  --radius: 14px;
-  font-family: "Segoe UI", system-ui, sans-serif;
-  font-size: 17px;
-  line-height: 1.45;
-  background: var(--bg);
-  color: var(--ink);
 }
 
 [data-theme='dark'] {
@@ -38,23 +55,6 @@
   --bad-bg: #9f1239;
   --warn-bg: #78350f;
   --chip: #243044;
-}
-
-[data-theme='earth'] {
-  color-scheme: light;
-  --bg: #f4f0e4;
-  --bg-elev: #fffdf8;
-  --ink: #1a1612;
-  --ink-soft: #3c342c;
-  --line: #1a1612;
-  --accent: #9a3412;
-  --accent-ink: #fffaf3;
-  --good: #14532d;
-  --good-bg: #dcfce7;
-  --bad: #9f1239;
-  --bad-bg: #ffe4e6;
-  --warn-bg: #fde68a;
-  --chip: #e7dfd0;
 }
 
 * { box-sizing: border-box; }

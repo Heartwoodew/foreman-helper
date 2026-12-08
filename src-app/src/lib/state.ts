@@ -115,7 +115,7 @@ export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compa
 
 export function emptyState(): AppState {
   return {
-    settings: { theme: 'site', name: 'Alex Daly' },
+    settings: { theme: 'earth', name: 'Alex Daly' },
     firstWeek: {},
     holdToday: { date: '', ticks: {} },
     toolboxDate: '',
@@ -242,7 +242,7 @@ export function normaliseState(raw: unknown): AppState {
   const projects = listed.length > 0 ? listed : seeded;
   return {
     settings: {
-      theme: settings.theme === 'dark' || settings.theme === 'earth' || settings.theme === 'site' ? settings.theme : 'site',
+      theme: settings.theme === 'dark' || settings.theme === 'earth' || settings.theme === 'site' ? settings.theme : 'earth',
       name: typeof settings.name === 'string' && settings.name.trim() ? settings.name : base.settings.name,
     },
     firstWeek: asStringBoolMap(incoming.firstWeek),

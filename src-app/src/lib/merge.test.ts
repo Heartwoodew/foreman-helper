@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROJECT_ID } from './projects.ts';
-import { emptyState, type AppState, type LogRecord } from './state.ts';
+import { emptyState, normaliseState, type AppState, type LogRecord } from './state.ts';
 import {
   CLOUD_PHOTO_BYTES,
   googleSignInUsesRedirect,
@@ -96,6 +96,13 @@ describe('merge app state', () => {
     cloud.toolboxId = 'new';
     const merged = mergeAppState(local, cloud);
     expect(merged.settings.theme).toBe('dark');
+    expect(emptyState().settings.theme).toBe('earth');
+    expect(normaliseState({ settings: { theme: 'light' } }).settings.theme).toBe('earth');
+    expect(normaliseState({ settings: { theme: 'site' } }).settings.theme).toBe('site');
+    const savedSite = emptyState();
+    savedSite.settings.theme = 'site';
+    expect(mergeAppState(savedSite, emptyState()).settings.theme).toBe('site');
+    expect(mergeAppState(emptyState(), savedSite).settings.theme).toBe('site');
     expect(merged.settings.name).toBe('Samantha Daly');
     expect(mergeAppState(emptyState(), cloud).settings.name).toBe('Sam');
     expect(merged.holdToday).toEqual({ date: '2026-12-02', ticks: { lime: true } });

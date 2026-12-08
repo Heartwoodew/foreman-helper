@@ -55,7 +55,7 @@ const TABS: { id: TabId; href: string; label: string }[] = [
   { id: 'photos', href: '#/project/photos', label: 'Photos' },
 ];
 
-const THEME_ORDER = ['site', 'dark', 'earth'] as const;
+const THEME_ORDER = ['earth', 'site', 'dark'] as const;
 const THEME_LABEL = { site: 'Site', dark: 'Dark', earth: 'Earth' } as const;
 
 function ProjectSiteSync() {
@@ -181,7 +181,7 @@ function Shell() {
             onClick={() =>
               update((prev) => {
                 const index = THEME_ORDER.indexOf(prev.settings.theme);
-                const theme = THEME_ORDER[(index + 1) % THEME_ORDER.length] ?? 'site';
+                const theme = THEME_ORDER[(index + 1) % THEME_ORDER.length] ?? 'earth';
                 return { ...prev, settings: { ...prev.settings, theme } };
               })
             }
