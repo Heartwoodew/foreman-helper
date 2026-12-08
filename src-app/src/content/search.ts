@@ -60,6 +60,22 @@ function buildDocs(): Doc[] {
       haystack: `${title} ${extra} calculator`.toLowerCase(),
     });
   }
+  docs.push(
+    {
+      href: '#/contractors',
+      title: 'Contractors',
+      kind: 'Page',
+      snippet: 'Subbies, licences, insurance and jobs. Open from More.',
+      haystack: 'contractors subbies qbcc insurance jobs licences more',
+    },
+    {
+      href: '#/crew',
+      title: 'Crew',
+      kind: 'Page',
+      snippet: 'People, tickets, emergency contacts and hours. Open from More.',
+      haystack: 'crew people tickets emergency contacts hours roster machines more',
+    },
+  );
   for (const log of LOGS) {
     docs.push({
       href: `#/logs/${log.id}`,

@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { photoRollStartsOpen, readPhotoRollOpen, writePhotoRollOpen } from '../lib/photoroll.ts';
+import { PhotoView } from './PhotoView.tsx';
+
+export function PhotoRoll({
+  title,
+  ids,
+  busy,
+  storageKey,
+  onAdd,
+  onOpen,
+  onRemove,
+  displayId,
+  readOnly = false,
+}: {
+  title: string;
+  ids: string[];
+  busy?: boolean;
+  storageKey: string;
+  onAdd?: (list: FileList | null) => void;
+  onOpen?: (id: string) => void;
+  onRemove?: (id: string) => void;
+  displayId: (id: string) => string;
+  readOnly?: boolean;
+}) {
+  const [open, setOpen] = useState(() => photoRollStartsOpen(ids.length, readOnly ? true : readPhotoRollOpen(storageKey)));
+  const inputId = `photo-${storageKey}`;
+  function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (!readOnly) writePhotoRollOpen(storageKey, next);
+  }
+  return (
+    <section className="photo-roll card">
+      <div className="photo-roll-head">
+        <button type="button" className="photo-roll-toggle" aria-expanded={open} onClick={toggle}>
+          <span>{title}</span>
+          <span className={ids.length === 0 ? 'pill due' : 'pill ok'}>{ids.length === 0 ? '0' : ids.length}</span>
+        </button>
+        {readOnly || !onAdd ? null : (
+          <label className="btn small photo-add" htmlFor={inputId}>
+            {busy ? 'Saving…' : 'Add photo'}
+          </label>
+        )}
+      </div>
+      {readOnly || !onAdd ? null : <input id={inputId} className="sr" type="file" accept="image/*" multiple onChange={(event) => onAdd(event.target.files)} />}
+      {open ? (
+        ids.length === 0 ? (
+          <p className="fine">No photos yet.</p>
+        ) : (
+          <div className="photo-grid">
+            {ids.map((id) => (
+              <PhotoCell key={id} id={id} shown={displayId(id)} onOpen={onOpen} onRemove={readOnly ? undefined : onRemove} />
+            ))}
+          </div>
+        )
+      ) : null}
+    </section>
+  );
+}
+
+function PhotoCell({
+  id,
+  shown,
+  onOpen,
+  onRemove,
+}: {
+  id: string;
+  shown: string;
+  onOpen?: (id: string) => void;
+  onRemove?: (id: string) => void;
+}) {
+  const [refresh, setRefresh] = useState(0);
+  const [missing, setMissing] = useState(false);
+  return (
+    <figure className="photo-cell">
+      <button type="button" className="photo-open" aria-label={missing ? 'Photo not on this phone' : 'Open photo'} onClick={() => { if (!missing) onOpen?.(id); }}>
+        <PhotoView id={shown} fallbackId={shown === id ? undefined : id} refresh={refresh} onMissingChange={setMissing} />
+      </button>
+      {missing ? (
+        <button type="button" className="photo-retry" onClick={() => setRefresh((value) => value + 1)}>
+          Retry
+        </button>
+      ) : null}
+      {onRemove ? (
+        <button
+          type="button"
+          className="photo-x"
+          aria-label="Remove photo"
+          onClick={() => {
+            if (window.confirm('Remove this photo?')) onRemove(id);
+          }}
+        >
+          ×
+        </button>
+      ) : null}
+    </figure>
+  );
+}

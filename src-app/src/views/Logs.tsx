@@ -11,9 +11,12 @@ import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
 import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { hoursWithAttendance, needsCrewPrefill, previousDiary, suggestAttendance, withAttendanceFields } from '../lib/dayroll.ts';
+import { DayRoll } from './DayRoll.tsx';
 import { DiaryTools } from './DiaryTools.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
+import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { ProjectSwitch } from './Projects.tsx';
 
@@ -108,7 +111,8 @@ function LogBook({
       const next = list.some((item) => item.id === record.id) ? list.map((item) => (item.id === record.id ? record : item)) : [record, ...list];
       const photoMeta = { ...prev.photoMeta };
       for (const id of removedPhotoIds) delete photoMeta[id];
-      return { ...prev, logs: { ...prev.logs, [config.id]: next }, photoMeta };
+      const hours = config.id === 'diary' ? hoursWithAttendance(prev.hours, record) : prev.hours;
+      return { ...prev, logs: { ...prev.logs, [config.id]: next }, photoMeta, hours };
     });
     for (const id of blobs) void deletePhoto(id);
     setEditing(null);
@@ -306,6 +310,7 @@ function Editor({
   const [hint, setHint] = useState('');
   const [photoNote, setPhotoNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [photoId, setPhotoId] = useState<string | null>(null);
   const sessionAdded = useRef<string[]>([]);
 
   async function addPhotos(list: FileList | null) {
@@ -418,7 +423,7 @@ function Editor({
           ))}
         </fieldset>
       ) : null}
-      {config.fields.map((field) => (
+      {(config.id === 'diary' && draft.attendance ? config.fields.filter((field) => field.key !== 'crew' && field.key !== 'plant' && field.key !== 'deliveries') : config.fields).map((field) => (
         <div className="field" key={field.key}>
           <label htmlFor={field.key}>
             {field.label}
@@ -453,6 +458,9 @@ function Editor({
           )}
         </div>
       ))}
+      {config.id === 'diary' && draft.attendance ? (
+        <DayRoll draft={draft} setDraft={setDraft} projectId={draft.projectId} />
+      ) : null}
       {config.id === 'diary' ? (
         <DiaryTools draft={draft} setDraft={setDraft} focus={focus} onTrack={(id) => sessionAdded.current.push(id)} />
       ) : null}
@@ -468,23 +476,24 @@ function Editor({
       </details>
       {config.id === 'diary' ? null : (
         <>
-          <div className="field">
-            <span>Photos</span>
-            <label className="btn" htmlFor="entry-photos">
-              {busy ? 'Saving photo…' : 'Add photo'}
-            </label>
-            <input id="entry-photos" className="sr" type="file" accept="image/*" multiple onChange={(event) => void addPhotos(event.target.files)} />
-          </div>
-          <div className="thumbs">
-            {draft.photoIds.map((id) => (
-              <figure key={id}>
-                <PhotoView id={state.photoMeta[id]?.stampedId || id} />
-                <button type="button" className="btn small" onClick={() => removePhoto(id)}>
-                  Remove
-                </button>
-              </figure>
-            ))}
-          </div>
+          <PhotoRoll
+            title="Photos"
+            storageKey={`${config.id}-photos`}
+            ids={draft.photoIds}
+            busy={busy}
+            onAdd={(list) => void addPhotos(list)}
+            onOpen={setPhotoId}
+            onRemove={removePhoto}
+            displayId={(id) => state.photoMeta[id]?.stampedId || id}
+          />
+          {photoId ? (
+            <div className="lightbox" role="dialog" aria-label="Photo">
+              <button type="button" className="btn" onClick={() => setPhotoId(null)}>
+                Close
+              </button>
+              <PhotoView id={state.photoMeta[photoId]?.stampedId || photoId} fallbackId={photoId} large />
+            </div>
+          ) : null}
         </>
       )}
       {hint ? <p className="callout">{hint}</p> : null}
@@ -527,23 +536,32 @@ function TodayEntry({
   const { project } = useCurrentProject();
   const today = brisbaneIso();
   const existing = forProject(state.logs.diary, project.id).find((record) => record.date === today);
-  const [created] = useState<LogRecord | null>(() =>
-    existing
-      ? null
-      : {
-          id: `diary-${project.id}-${today}`,
-          date: today,
-          notes: '',
-          photoIds: [],
-          prestartPhotoIds: [],
-          costingPhotoIds: [],
-          pins: [],
-          work: { lineIds: [], structureIds: [], status: '', box: null },
-          ticks: {},
-          fields: {},
-          projectId: project.id,
-        },
-  );
+  const [created] = useState<LogRecord | null>(() => {
+    if (existing) return null;
+    const fresh: LogRecord = {
+      id: `diary-${project.id}-${today}`,
+      date: today,
+      notes: '',
+      photoIds: [],
+      prestartPhotoIds: [],
+      costingPhotoIds: [],
+      pins: [],
+      work: { lineIds: [], structureIds: [], status: '', box: null },
+      ticks: {},
+      fields: {},
+      projectId: project.id,
+      deliveryLines: [],
+    };
+    if (!needsCrewPrefill(fresh)) return fresh;
+    const earlier = previousDiary(forProject(state.logs.diary, project.id), project.id, today);
+    fresh.attendance = suggestAttendance({
+      crew: state.crew,
+      roster: project.roster ?? [],
+      excluded: project.rosterExcluded ?? [],
+      previous: earlier,
+    });
+    return withAttendanceFields(fresh);
+  });
   const record = existing ?? created;
 
   useEffect(() => {
@@ -636,11 +654,7 @@ function PrintLog({ config }: { config: LogConfig }) {
               {record.notes}
             </p>
           ) : null}
-          <div className="thumbs">
-            {record.photoIds.map((id) => (
-              <PhotoView key={id} id={state.photoMeta[id]?.stampedId || id} />
-            ))}
-          </div>
+          <PhotoRoll title="Photos" storageKey={`print-${record.id}`} ids={record.photoIds} displayId={(id) => state.photoMeta[id]?.stampedId || id} readOnly />
         </section>
       ))}
     </article>

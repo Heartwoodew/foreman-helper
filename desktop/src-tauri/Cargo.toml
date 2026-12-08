@@ -1,6 +1,6 @@
 [package]
 name = "field-helper"
-version = "0.1.2"
+version = "0.1.3"
 description = "Field Helper for Windows"
 authors = ["Heartwood Earthworx Pty Ltd"]
 edition = "2021"

@@ -17,6 +17,7 @@ import {
 import type { LogRecord, PhotoMeta } from '../lib/state.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 
@@ -215,9 +216,9 @@ export function DiaryTools({
         {placeId ? <p className="callout">Tap the map to put the new photo on a spot.</p> : null}
       </section>
       <section id="log-photos" className="stack">
-        <DocSlot title="Prestart record" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} viewId={shown} />
-        <DocSlot title="Daily costing diary" ids={draft.costingPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'costing')} onOpen={setPhotoId} onRemove={(id) => drop('costing', id)} viewId={shown} />
-        <DocSlot title="Site photos" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} viewId={shown} />
+        <PhotoRoll title="Prestart record" storageKey="diary-prestart" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} displayId={shown} />
+        <PhotoRoll title="Daily costing diary" storageKey="diary-costing" ids={draft.costingPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'costing')} onOpen={setPhotoId} onRemove={(id) => drop('costing', id)} displayId={shown} />
+        <PhotoRoll title="Site photos" storageKey="diary-site" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} displayId={shown} />
       </section>
       {hint ? <p className="callout">{hint}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
@@ -257,46 +258,3 @@ function nearestPit(rows: StructureRow[], point: { e: number; n: number }): Stru
   return best;
 }
 
-function DocSlot({
-  title,
-  ids,
-  busy,
-  onAdd,
-  onOpen,
-  onRemove,
-  viewId,
-}: {
-  title: string;
-  ids: string[];
-  busy: boolean;
-  onAdd: (list: FileList | null) => void;
-  onOpen: (id: string) => void;
-  onRemove: (id: string) => void;
-  viewId: (id: string) => string;
-}) {
-  const inputId = `photo-${title.replace(/\s+/g, '-').toLowerCase()}`;
-  return (
-    <div className="card stack">
-      <h2>
-        {title}
-        {ids.length === 0 ? <span className="pill due"> Missing</span> : <span className="pill ok"> ✓ {ids.length}</span>}
-      </h2>
-      <label className="btn" htmlFor={inputId}>
-        {busy ? 'Saving photo…' : 'Add photo'}
-      </label>
-      <input id={inputId} className="sr" type="file" accept="image/*" multiple onChange={(event) => onAdd(event.target.files)} />
-      <div className="thumbs">
-        {ids.map((id) => (
-          <figure key={id}>
-            <button type="button" className="thumb-btn" onClick={() => onOpen(id)}>
-              <PhotoView id={viewId(id)} />
-            </button>
-            <button type="button" className="btn small" onClick={() => onRemove(id)}>
-              Remove
-            </button>
-          </figure>
-        ))}
-      </div>
-    </div>
-  );
-}

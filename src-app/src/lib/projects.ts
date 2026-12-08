@@ -28,6 +28,16 @@ export type Project = {
   archived: boolean;
   latitude: number | null;
   longitude: number | null;
+  /** Names that pre-fill a new daily log. */
+  roster?: RosterName[];
+  /** Names removed from the roster so a previous day does not bring them back. */
+  rosterExcluded?: string[];
+};
+
+export type RosterName = {
+  id: string;
+  name: string;
+  kind: 'crew' | 'plant';
 };
 
 export const DEFAULT_PROJECT_ID = 'civcorp-yatala';
@@ -167,7 +177,33 @@ function asProject(value: unknown): Project | null {
     archived: row.archived === true,
     latitude: paired ? latitude : null,
     longitude: paired ? longitude : null,
+    ...rosterFields(asRoster(row.roster), asExcluded(row.rosterExcluded)),
   };
+}
+
+function rosterFields(roster: RosterName[], rosterExcluded: string[]): Pick<Project, 'roster' | 'rosterExcluded'> {
+  return {
+    ...(roster.length > 0 ? { roster } : {}),
+    ...(rosterExcluded.length > 0 ? { rosterExcluded } : {}),
+  };
+}
+
+function asRoster(value: unknown): RosterName[] {
+  if (!Array.isArray(value)) return [];
+  const rows: RosterName[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Partial<RosterName>;
+    if (typeof row.id !== 'string' || !row.id || typeof row.name !== 'string' || !row.name.trim()) continue;
+    if (row.kind !== 'crew' && row.kind !== 'plant') continue;
+    rows.push({ id: row.id, name: row.name.trim(), kind: row.kind });
+  }
+  return rows;
+}
+
+function asExcluded(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string' && item.includes(':'));
 }
 
 /** Missing list means a phone from before projects. An explicit list is kept. */
@@ -248,6 +284,13 @@ export function projectsAreWork(projects: Project[]): boolean {
   });
 }
 
+function mergeRoster(cloud: RosterName[], local: RosterName[]): RosterName[] {
+  const byId = new Map<string, RosterName>();
+  for (const row of cloud) byId.set(row.id, row);
+  for (const row of local) byId.set(row.id, row);
+  return [...byId.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+}
+
 function preferLine(local: string, cloud: string): string {
   const left = local.trim();
   return left || cloud.trim();
@@ -272,6 +315,10 @@ export function mergeProjectLists(local: Project[], cloud: Project[]): Project[]
       archived: project.archived || existing.archived,
       latitude: project.latitude ?? existing.latitude,
       longitude: project.longitude ?? existing.longitude,
+      ...rosterFields(
+        mergeRoster(existing.roster ?? [], project.roster ?? []),
+        [...new Set([...(existing.rosterExcluded ?? []), ...(project.rosterExcluded ?? [])])],
+      ),
     });
   }
   const merged = [...byId.values()];
