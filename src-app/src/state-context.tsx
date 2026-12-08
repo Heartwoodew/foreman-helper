@@ -78,6 +78,9 @@ function photoIds(state: AppState): string[] {
       for (const id of record.costingPhotoIds ?? []) ids.add(id);
     }
   }
+  for (const meta of Object.values(state.photoMeta)) {
+    if (meta.stampedId) ids.add(meta.stampedId);
+  }
   for (const id of directoryPhotoIds(state.contractors, state.jobs)) ids.add(id);
   for (const id of crewPhotoIds(state.crew)) ids.add(id);
   return [...ids];

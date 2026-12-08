@@ -1,6 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { shrinkImage } from '../lib/photos.ts';
-import { deletePhoto, savePhoto } from '../lib/storage.ts';
+import { captureSitePhoto, restamp } from '../lib/capture.ts';
+import { readDevicePosition } from '../lib/locate.ts';
+import { deletePhoto, getPhoto, savePhoto } from '../lib/storage.ts';
 import {
   applySurvey,
   boxAround,
@@ -9,11 +10,13 @@ import {
   WORK_STATUSES,
   type LogWork,
   type PhotoPin,
+  type StructureRow,
   type WorkBox,
   type WorkStatus,
 } from '../lib/survey.ts';
-import type { LogRecord } from '../lib/state.ts';
+import type { LogRecord, PhotoMeta } from '../lib/state.ts';
 import { useAppState } from '../state-context.tsx';
+import { useCurrentProject } from '../use-project.ts';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 
@@ -28,13 +31,15 @@ export function DiaryTools({
   focus: 'photo' | 'work' | null;
   onTrack: (id: string) => void;
 }) {
-  const { state } = useAppState();
+  const { state, update } = useAppState();
+  const { project } = useCurrentProject();
   const survey = applySurvey(state.surveyEdits);
   const work = draft.work ?? emptyWork();
   const [photoId, setPhotoId] = useState<string | null>(null);
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [hint, setHint] = useState('');
 
   useEffect(() => {
     const id = focus === 'work' ? 'work-map' : focus === 'photo' ? 'log-photos' : '';
@@ -79,28 +84,53 @@ export function DiaryTools({
     if (!list || list.length === 0) return;
     setBusy(true);
     setError('');
+    const kind = slot === 'prestart' ? 'prestart' : slot === 'costing' ? 'costing' : 'work';
+    let asked = false;
+    let fix: ReturnType<typeof readDevicePosition> | null = null;
     try {
       const ids: string[] = [];
       const pins: PhotoPin[] = [];
+      const saved: Record<string, PhotoMeta> = {};
       for (const file of list) {
-        const blob = await shrinkImage(file);
-        const id = crypto.randomUUID();
-        await savePhoto(id, blob);
-        onTrack(id);
-        ids.push(id);
+        const shot = await captureSitePhoto(
+          file,
+          {
+            projectId: project.id,
+            projectName: project.name,
+            logId: 'diary',
+            entryId: draft.id,
+            entryLabel: 'Daily diary',
+            kind,
+            area: areaLabel(work),
+          },
+          () => {
+            if (!asked) {
+              asked = true;
+              setHint('Field Helper can add this phone’s location to the stamp. You can say no.');
+            }
+            fix ??= readDevicePosition();
+            return fix;
+          },
+        );
+        const note = await savePhoto(shot.id, shot.original);
+        await savePhoto(shot.meta.stampedId, shot.stamped);
+        if (note) setError(note);
+        onTrack(shot.id);
+        ids.push(shot.id);
+        saved[shot.id] = shot.meta;
         if (slot === 'site') {
-          const spot = work.box
-            ? { e: work.box.e + work.box.w / 2, n: work.box.n + work.box.h / 2 }
-            : undefined;
-          if (spot) pins.push({ photoId: id, e: spot.e, n: spot.n, lineId: work.lineIds[0] });
-          else setPlaceId(id);
+          const spot = work.box ? { e: work.box.e + work.box.w / 2, n: work.box.n + work.box.h / 2 } : undefined;
+          if (spot) pins.push({ photoId: shot.id, e: spot.e, n: spot.n, lineId: work.lineIds[0], structureId: work.structureIds[0] });
+          else setPlaceId(shot.id);
         }
       }
+      update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, ...saved } }));
       setDraft((prev) => {
         if (slot === 'prestart') return { ...prev, prestartPhotoIds: [...(prev.prestartPhotoIds ?? []), ...ids] };
         if (slot === 'costing') return { ...prev, costingPhotoIds: [...(prev.costingPhotoIds ?? []), ...ids] };
         return { ...prev, photoIds: [...prev.photoIds, ...ids], pins: [...(prev.pins ?? []), ...pins] };
       });
+      if (asked) setHint('');
     } catch {
       setError('That photo could not be saved. Try a JPEG or PNG.');
     } finally {
@@ -109,6 +139,7 @@ export function DiaryTools({
   }
 
   function drop(slot: 'site' | 'prestart' | 'costing', id: string) {
+    const stampedId = state.photoMeta[id]?.stampedId;
     setDraft((prev) => {
       if (slot === 'prestart') return { ...prev, prestartPhotoIds: (prev.prestartPhotoIds ?? []).filter((item) => item !== id) };
       if (slot === 'costing') return { ...prev, costingPhotoIds: (prev.costingPhotoIds ?? []).filter((item) => item !== id) };
@@ -118,7 +149,34 @@ export function DiaryTools({
         pins: (prev.pins ?? []).filter((pin) => pin.photoId !== id),
       };
     });
+    update((prev) => {
+      const photoMeta = { ...prev.photoMeta };
+      delete photoMeta[id];
+      return { ...prev, photoMeta };
+    });
     void deletePhoto(id);
+    if (stampedId) void deletePhoto(stampedId);
+  }
+
+  async function placePhoto(point: { e: number; n: number }) {
+    if (!placeId) return;
+    const nearest = nearestPit(survey.structures, point);
+    const area = nearest?.id || work.lineIds[0] || areaLabel(work);
+    setDraft((prev) => ({
+      ...prev,
+      pins: [...(prev.pins ?? []).filter((pin) => pin.photoId !== placeId), { photoId: placeId, e: point.e, n: point.n, lineId: nearest?.line || work.lineIds[0], structureId: nearest?.id }],
+    }));
+    const photoId = placeId;
+    const current = state.photoMeta[photoId];
+    setPlaceId(null);
+    if (!current) return;
+    const next = { ...current, area };
+    const original = await getPhoto(photoId);
+    if (original) {
+      const stamped = await restamp(original, next);
+      await savePhoto(next.stampedId, stamped);
+    }
+    update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, [photoId]: next } }));
   }
 
   return (
@@ -140,14 +198,7 @@ export function DiaryTools({
           onStructure={toggleStructure}
           onPipe={togglePipe}
           onBox={applyBox}
-          onPoint={(point) => {
-            if (!placeId) return;
-            setDraft((prev) => ({
-              ...prev,
-              pins: [...(prev.pins ?? []).filter((pin) => pin.photoId !== placeId), { photoId: placeId, e: point.e, n: point.n, lineId: work.lineIds[0] }],
-            }));
-            setPlaceId(null);
-          }}
+          onPoint={(point) => void placePhoto(point)}
         />
         <div className="row">
           {WORK_STATUSES.map((item) => (
@@ -164,21 +215,46 @@ export function DiaryTools({
         {placeId ? <p className="callout">Tap the map to put the new photo on a spot.</p> : null}
       </section>
       <section id="log-photos" className="stack">
-        <DocSlot title="Prestart record" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} />
-        <DocSlot title="Daily costing diary" ids={draft.costingPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'costing')} onOpen={setPhotoId} onRemove={(id) => drop('costing', id)} />
-        <DocSlot title="Site photos" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} />
+        <DocSlot title="Prestart record" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} viewId={shown} />
+        <DocSlot title="Daily costing diary" ids={draft.costingPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'costing')} onOpen={setPhotoId} onRemove={(id) => drop('costing', id)} viewId={shown} />
+        <DocSlot title="Site photos" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} viewId={shown} />
       </section>
+      {hint ? <p className="callout">{hint}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
       {photoId ? (
         <div className="lightbox" role="dialog" aria-label="Photo">
           <button type="button" className="btn" onClick={() => setPhotoId(null)}>
             Close
           </button>
-          <PhotoView id={photoId} large />
+          <PhotoView id={state.photoMeta[photoId]?.stampedId || photoId} large />
         </div>
       ) : null}
     </div>
   );
+
+  function shown(id: string) {
+    return state.photoMeta[id]?.stampedId || id;
+  }
+}
+
+function areaLabel(work: LogWork): string {
+  if (work.structureIds.length > 0) return work.structureIds.join(', ');
+  if (work.lineIds.length > 0) return work.lineIds.join(', ');
+  return '';
+}
+
+function nearestPit(rows: StructureRow[], point: { e: number; n: number }): StructureRow | undefined {
+  let best: StructureRow | undefined;
+  let distance = 8;
+  for (const row of rows) {
+    if (row.e == null || row.n == null) continue;
+    const gap = Math.hypot(row.e - point.e, row.n - point.n);
+    if (gap <= distance) {
+      best = row;
+      distance = gap;
+    }
+  }
+  return best;
 }
 
 function DocSlot({
@@ -188,6 +264,7 @@ function DocSlot({
   onAdd,
   onOpen,
   onRemove,
+  viewId,
 }: {
   title: string;
   ids: string[];
@@ -195,6 +272,7 @@ function DocSlot({
   onAdd: (list: FileList | null) => void;
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
+  viewId: (id: string) => string;
 }) {
   const inputId = `photo-${title.replace(/\s+/g, '-').toLowerCase()}`;
   return (
@@ -211,7 +289,7 @@ function DocSlot({
         {ids.map((id) => (
           <figure key={id}>
             <button type="button" className="thumb-btn" onClick={() => onOpen(id)}>
-              <PhotoView id={id} />
+              <PhotoView id={viewId(id)} />
             </button>
             <button type="button" className="btn small" onClick={() => onRemove(id)}>
               Remove

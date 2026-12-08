@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import {
   pitKind,
@@ -252,7 +253,7 @@ export function SiteMap({
         onPointerCancel={onPointerUp}
       >
         <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
-        <SheetUnderlay structures={structures} sheets={sheets} opacity={opacity ?? 0.45} />
+        <SheetUnderlay structures={structures} sheets={sheets} opacity={opacity ?? 0.45} bands={visible('earthworks')} />
         {visible('site') ? <SiteFrame structures={structures} /> : null}
         {visible('site') ? (
           <g className="map-site">
@@ -378,18 +379,20 @@ function SheetUnderlay({
   structures,
   sheets,
   opacity,
+  bands,
 }: {
   structures: StructureRow[];
   sheets?: Record<string, boolean>;
   opacity: number;
+  bands?: boolean;
 }) {
   const tight = tightBounds(structures);
-  if (!tight || !sheets) return null;
+  if (!tight) return null;
   const width = tight.maxE - tight.minE;
   const height = tight.maxN - tight.minN;
   return (
     <g>
-      {PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => (
+      {PLAN_SHEETS.filter((sheet) => sheets?.[sheet.id]).map((sheet) => (
         <image
           key={sheet.id}
           href={sheet.href}
@@ -401,6 +404,17 @@ function SheetUnderlay({
           preserveAspectRatio="none"
         />
       ))}
+      {bands ? (
+        <image
+          href={EARTHWORKS_SHEET.bandsHref}
+          x={tight.minE}
+          y={-tight.maxN}
+          width={width}
+          height={height}
+          opacity={0.82}
+          preserveAspectRatio="none"
+        />
+      ) : null}
     </g>
   );
 }

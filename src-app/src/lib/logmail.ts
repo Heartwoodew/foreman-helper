@@ -1,8 +1,9 @@
 import { logById, type LogConfig } from '../content/logs.ts';
 import { toCsv } from './csv.ts';
 import { addDaysIso, formatLogDate, weekEndIso, weekStartIso } from './dates.ts';
+import { collectGallery, photoSummaryLine, photosToCsv } from './gallery.ts';
 import { projectFileSlug, projectLabel, type Project } from './projects.ts';
-import { LOG_IDS, type LogId, type LogRecord } from './state.ts';
+import { LOG_IDS, type LogId, type LogRecord, type PhotoMeta } from './state.ts';
 
 /**
  * Builds a plain-text draft for the phone's mail app.
@@ -37,6 +38,7 @@ type Section = { title: string; lines: string[] };
 
 const SECTION_TITLES = [
   'Diary notes',
+  'Photos',
   'Weather',
   'People and plant',
   'Levels',
@@ -88,8 +90,8 @@ export function recordsToCsv(config: LogConfig, records: LogRecord[]): string {
   return toCsv(headers, rows);
 }
 
-export function composeDaily(logs: LogsBag, project: Project, date: string): ComposedMail {
-  const sections = buildDay(logs, project.id, date);
+export function composeDaily(logs: LogsBag, project: Project, date: string, photoMeta: Record<string, PhotoMeta> = {}): ComposedMail {
+  const sections = buildDay(logs, project.id, date, photoMeta);
   const when = formatLogDate(date);
   const label = projectLabel(project);
   const preview = formatEmail(headerBlock(project, when), summariseDay(label, when, sections), sectionsText(sections));
@@ -97,18 +99,18 @@ export function composeDaily(logs: LogsBag, project: Project, date: string): Com
     to: emailOrBlank(project.reportTo),
     subject: `Daily log – ${label} – ${when}`,
     preview,
-    files: csvFiles(logs, project, date, date),
+    files: mailFiles(logs, project, date, date, photoMeta),
     attachCsv: false,
     textName: fileName('daily-log', label, date, date, 'txt'),
   };
 }
 
-export function composeWeekly(logs: LogsBag, project: Project, anyDayInWeek: string): ComposedMail {
+export function composeWeekly(logs: LogsBag, project: Project, anyDayInWeek: string, photoMeta: Record<string, PhotoMeta> = {}): ComposedMail {
   const start = weekStartIso(anyDayInWeek);
   const end = weekEndIso(anyDayInWeek);
   const label = projectLabel(project);
   const range = `${formatLogDate(start)} to ${formatLogDate(end)}`;
-  const days = eachDate(start, end).map((date) => ({ date, sections: buildDay(logs, project.id, date) }));
+  const days = eachDate(start, end).map((date) => ({ date, sections: buildDay(logs, project.id, date, photoMeta) }));
   const filled = days.filter((day) => day.sections.length > 0);
   const body = filled
     .map((day) => `${formatLogDate(day.date)}\n${sectionsText(day.sections)}`)
@@ -118,14 +120,14 @@ export function composeWeekly(logs: LogsBag, project: Project, anyDayInWeek: str
     to: emailOrBlank(project.reportTo),
     subject: `Weekly log – ${label} – ${range}`,
     preview,
-    files: csvFiles(logs, project, start, end),
+    files: mailFiles(logs, project, start, end, photoMeta),
     attachCsv: false,
     textName: fileName('weekly-log', label, start, end, 'txt'),
   };
 }
 
 /** Every log on the project, from the first dated entry through today. The body stays short. */
-export function composeComplete(logs: LogsBag, project: Project, today: string): ComposedMail {
+export function composeComplete(logs: LogsBag, project: Project, today: string, photoMeta: Record<string, PhotoMeta> = {}): ComposedMail {
   const label = projectLabel(project);
   const span = logSpan(logs, project.id, today);
   const range = `${formatLogDate(span.from)} to ${formatLogDate(span.to)}`;
@@ -147,7 +149,7 @@ export function composeComplete(logs: LogsBag, project: Project, today: string):
     to: emailOrBlank(project.reportTo),
     subject: `Complete job log – ${label} – ${range}`,
     preview,
-    files: csvFiles(logs, project, span.from, span.to),
+    files: mailFiles(logs, project, span.from, span.to, photoMeta),
     attachCsv: total > 0,
     textName: fileName('complete-job-log', label, span.from, span.to, 'txt'),
   };
@@ -226,6 +228,8 @@ function sectionPhrase(section: Section): string {
   switch (section.title) {
     case 'Diary notes':
       return 'diary notes';
+    case 'Photos':
+      return count === 1 ? '1 photo' : `${count} photos`;
     case 'Weather':
       return 'weather';
     case 'People and plant':
@@ -264,7 +268,7 @@ function mergeSections(sections: Section[]): Section[] {
   return SECTION_TITLES.filter((title) => buckets.has(title)).map((title) => ({ title, lines: buckets.get(title) ?? [] }));
 }
 
-function buildDay(logs: LogsBag, projectId: string, date: string): Section[] {
+function buildDay(logs: LogsBag, projectId: string, date: string, photoMeta: Record<string, PhotoMeta> = {}): Section[] {
   const onDay = (id: LogId) =>
     rows(logs, id)
       .filter((record) => record.projectId === projectId && record.date === date)
@@ -285,6 +289,9 @@ function buildDay(logs: LogsBag, projectId: string, date: string): Section[] {
   for (const record of onDay('pipe')) addPipe(add, record);
   for (const record of onDay('compaction')) addCompaction(add, record);
   for (const record of onDay('traffic')) addTraffic(add, record);
+  for (const photo of collectGallery(logs, photoMeta, projectId).filter((item) => item.date === date)) {
+    add('Photos', photoSummaryLine(photo));
+  }
 
   return SECTION_TITLES.filter((title) => buckets.has(title)).map((title) => ({ title, lines: buckets.get(title) ?? [] }));
 }
@@ -514,6 +521,18 @@ function logSpan(logs: LogsBag, projectId: string, today: string): { from: strin
   const last = dates[dates.length - 1] ?? today;
   const end = today > last ? today : last;
   return { from: first, to: isIsoDate(end) ? end : today };
+}
+
+function mailFiles(logs: LogsBag, project: Project, from: string, to: string, photoMeta: Record<string, PhotoMeta>): MailFile[] {
+  const files = csvFiles(logs, project, from, to);
+  const photos = collectGallery(logs, photoMeta, project.id).filter((photo) => inRange(photo.date, from, to));
+  if (photos.length === 0) return files;
+  files.push({
+    name: fileName('photos', projectLabel(project), from, to, 'csv'),
+    text: photosToCsv(photos),
+    type: 'text/csv;charset=utf-8',
+  });
+  return files;
 }
 
 function csvFiles(logs: LogsBag, project: Project, from: string, to: string): MailFile[] {

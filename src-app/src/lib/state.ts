@@ -32,6 +32,24 @@ export type LogRecord = {
   projectId: string;
 };
 
+export type PhotoKind = 'prestart' | 'costing' | 'work';
+
+export type PhotoMeta = {
+  takenAt: string;
+  timeSource: 'exif' | 'added';
+  latitude?: number;
+  longitude?: number;
+  geoSource: 'exif' | 'device' | 'none';
+  projectId: string;
+  projectName: string;
+  logId: LogId;
+  entryId: string;
+  entryLabel: string;
+  kind: PhotoKind;
+  area: string;
+  stampedId: string;
+};
+
 export type SurveyEdits = {
   structures: Record<string, Record<string, string>>;
   pipes: Record<string, Record<string, string>>;
@@ -70,6 +88,7 @@ export type AppState = {
   projects: Project[];
   currentProjectId: string;
   surveyEdits: SurveyEdits;
+  photoMeta: Record<string, PhotoMeta>;
 };
 
 export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compaction', 'traffic', 'diary'];
@@ -98,6 +117,7 @@ export function emptyState(): AppState {
     projects: seedProjects(),
     currentProjectId: GREENBANK_PROJECT_ID,
     surveyEdits: { structures: {}, pipes: {} },
+    photoMeta: {},
   };
 }
 
@@ -189,7 +209,45 @@ export function normaliseState(raw: unknown): AppState {
     projects,
     currentProjectId: currentProjectId(incoming.currentProjectId, projects),
     surveyEdits: asEdits(incoming.surveyEdits),
+    photoMeta: asPhotoMeta(incoming.photoMeta),
   };
+}
+
+function asPhotoMeta(value: unknown): Record<string, PhotoMeta> {
+  const out: Record<string, PhotoMeta> = {};
+  for (const [id, row] of Object.entries(asRecord(value))) {
+    if (!id) continue;
+    const item = asRecord(row);
+    const kind = item.kind;
+    const geo = item.geoSource;
+    const timeSource = item.timeSource;
+    if (typeof item.takenAt !== 'string' || !item.takenAt) continue;
+    if (kind !== 'prestart' && kind !== 'costing' && kind !== 'work') continue;
+    if (typeof item.stampedId !== 'string' || !item.stampedId) continue;
+    if (geo !== 'exif' && geo !== 'device' && geo !== 'none') continue;
+    const latitude = typeof item.latitude === 'number' && Number.isFinite(item.latitude) ? item.latitude : undefined;
+    const longitude = typeof item.longitude === 'number' && Number.isFinite(item.longitude) ? item.longitude : undefined;
+    out[id] = {
+      takenAt: item.takenAt,
+      timeSource: timeSource === 'exif' ? 'exif' : 'added',
+      latitude: latitude != null && longitude != null ? latitude : undefined,
+      longitude: latitude != null && longitude != null ? longitude : undefined,
+      geoSource: geo,
+      projectId: typeof item.projectId === 'string' ? item.projectId : '',
+      projectName: typeof item.projectName === 'string' ? item.projectName : '',
+      logId: isLogId(item.logId) ? item.logId : 'diary',
+      entryId: typeof item.entryId === 'string' ? item.entryId : '',
+      entryLabel: typeof item.entryLabel === 'string' ? item.entryLabel : '',
+      kind,
+      area: typeof item.area === 'string' ? item.area : '',
+      stampedId: item.stampedId,
+    };
+  }
+  return out;
+}
+
+function isLogId(value: unknown): value is LogId {
+  return typeof value === 'string' && LOG_IDS.includes(value as LogId);
 }
 
 function asIds(value: unknown): string[] {

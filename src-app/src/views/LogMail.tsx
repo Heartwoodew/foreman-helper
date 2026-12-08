@@ -50,7 +50,7 @@ export function LogEmailPanel() {
         <p className="fine">Opens a draft for you to check and send yourself.</p>
         {to ? <p className="fine">To: {to}</p> : <p className="fine">To is left blank. Add one on the project, or type it in the mail app.</p>}
       </div>
-      <button type="button" className="btn primary" disabled={busy} onClick={() => void send(composeDaily(state.logs, project, today))}>
+      <button type="button" className="btn primary" disabled={busy} onClick={() => void send(composeDaily(state.logs, project, today, state.photoMeta))}>
         Send log email
       </button>
       <div className="field">
@@ -91,7 +91,7 @@ export function LogEmailPanel() {
         type="button"
         className="btn"
         disabled={busy}
-        onClick={() => void send(complete ? composeComplete(state.logs, project, today) : composeWeekly(state.logs, project, weekStart))}
+        onClick={() => void send(complete ? composeComplete(state.logs, project, today, state.photoMeta) : composeWeekly(state.logs, project, weekStart, state.photoMeta))}
       >
         {complete ? 'Email complete job log' : 'Weekly email'}
       </button>
