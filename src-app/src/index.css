@@ -537,6 +537,15 @@ th { font-size: 0.85rem; }
 .map-ground { fill: var(--bg); }
 .map-road, .map-note, .pit text { fill: var(--ink); font-weight: 700; }
 .pipe { stroke: #1d4ed8; stroke-width: 1.4; }
+.pipe.progress { stroke: #9a3412; stroke-width: 3.5; animation: work-pulse 1.1s ease-in-out infinite; }
+.pipe.done { stroke: #15803d; stroke-width: 3.2; }
+.pipe.dim { opacity: 0.28; }
+.pit.progress { stroke: #9a3412; stroke-width: 0.7; }
+.pit.done circle, .pit.done rect, .pit.done polygon { fill: #15803d; stroke: #14532d; }
+.work-pick { font-weight: 800; margin: 0; }
+.work-open { border-color: #9a3412; }
+@keyframes work-pulse { 50% { stroke-opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pipe.progress { animation: none; } }
 .pipe.dim { opacity: 0.22; }
 .north-arrow {
   position: absolute;

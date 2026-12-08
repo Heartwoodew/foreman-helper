@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
+import { hitMetres, nearestWorkTarget } from '../lib/workpick.ts';
 import {
   pitKind,
   placedStructures,
@@ -33,6 +34,8 @@ export function SiteMap({
   opacity,
   mode,
   highlightLine = null,
+  progressIds = [],
+  finishedIds = [],
   onStructure,
   onPipe,
   onArea,
@@ -51,6 +54,8 @@ export function SiteMap({
   opacity?: number;
   mode: 'browse' | 'mark' | 'place';
   highlightLine?: string | null;
+  progressIds?: string[];
+  finishedIds?: string[];
   onStructure?: (id: string) => void;
   onPipe?: (id: string) => void;
   onArea?: (id: string) => void;
@@ -60,7 +65,7 @@ export function SiteMap({
 }) {
   const bounds = surveyBounds(structures);
   const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
-  const [tool, setTool] = useState<'move' | 'box'>(mode === 'mark' ? 'box' : 'move');
+  const [tool, setTool] = useState<'move' | 'box'>('move');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -123,29 +128,29 @@ export function SiteMap({
       }
     }
     if (pin) return { kind: 'pin' as const, pin };
-    let pit: StructureRow | null = null;
-    let pitDist = slop;
-    for (const row of pits) {
-      const dist = Math.hypot((row.e as number) - point.e, (row.n as number) - point.n);
-      if (dist < pitDist) {
-        pit = row;
-        pitDist = dist;
-      }
+    const width = svgRef.current?.getBoundingClientRect().width || 360;
+    const metresPerPx = current.w / Math.max(width, 1);
+    const fat = mode === 'mark';
+    const picked = nearestWorkTarget(
+      point,
+      pits.map((row) => ({ id: row.id, e: row.e as number, n: row.n as number })),
+      shownPipes.flatMap((pipe) => {
+        const a = byId.get(pipe.from);
+        const b = byId.get(pipe.to);
+        if (a?.e == null || a.n == null || b?.e == null || b.n == null) return [];
+        return [{ id: pipe.id, from: pipe.from, to: pipe.to, a: { e: a.e, n: a.n }, b: { e: b.e, n: b.n } }];
+      }),
+      hitMetres(fat ? 44 : 28, metresPerPx),
+      hitMetres(fat ? 56 : 16, metresPerPx),
+    );
+    if (picked?.kind === 'pit') {
+      const pit = pits.find((row) => row.id === picked.id);
+      if (pit) return { kind: 'pit' as const, pit };
     }
-    if (pit) return { kind: 'pit' as const, pit };
-    let found: PipeRow | null = null;
-    let best = slop * 0.7;
-    for (const pipe of shownPipes) {
-      const a = byId.get(pipe.from);
-      const b = byId.get(pipe.to);
-      if (a?.e == null || a.n == null || b?.e == null || b.n == null) continue;
-      const dist = segmentDistance(point, { e: a.e, n: a.n }, { e: b.e, n: b.n });
-      if (dist < best) {
-        found = pipe;
-        best = dist;
-      }
+    if (picked?.kind === 'pipe') {
+      const pipe = shownPipes.find((row) => row.id === picked.id);
+      if (pipe) return { kind: 'pipe' as const, pipe };
     }
-    if (found) return { kind: 'pipe' as const, pipe: found };
     const area = [...areas].reverse().find((item) => inside(point, item.box));
     if (area) return { kind: 'area' as const, area };
     return null;
@@ -244,7 +249,7 @@ export function SiteMap({
   const metresPerPx = view.w / Math.max(px, 1);
   const sizePx = pitScreenSize(metresPerPx);
   const pitSize = sizePx * metresPerPx;
-  const showLabels = labelsAtThisZoom(metresPerPx);
+  const showLabels = mode === 'mark' ? metresPerPx < 0.85 : labelsAtThisZoom(metresPerPx);
   const labelPlaces = showLabels
     ? layoutLabels(
         pits.map((pit) => ({ id: pit.id, x: (pit.e as number) / metresPerPx, y: -(pit.n as number) / metresPerPx, r: sizePx })),
@@ -304,6 +309,11 @@ export function SiteMap({
           const b = byId.get(pipe.to);
           if (a?.e == null || a.n == null || b?.e == null || b.n == null) return null;
           const on = activeIds.includes(pipe.id) || activeIds.includes(pipe.line);
+          const done = finishedIds.includes(pipe.id);
+          const progress = progressIds.includes(pipe.id);
+          const marked = on || done || progress;
+          const dim = (highlightLine != null && pipe.line !== highlightLine && !marked) || (mode === 'mark' && (progressIds.length > 0 || activeIds.length > 0) && !marked);
+          const pipeClass = done ? 'pipe done' : progress || on ? 'pipe progress' : dim ? 'pipe dim' : 'pipe';
           return (
             <line
               key={pipe.id}
@@ -311,12 +321,15 @@ export function SiteMap({
               y1={-a.n}
               x2={b.e}
               y2={-b.n}
-              className={highlightLine != null && pipe.line !== highlightLine ? 'pipe dim' : on ? 'pipe on' : 'pipe'}
+              className={pipeClass}
+              vectorEffect={mode === 'mark' ? 'non-scaling-stroke' : undefined}
             />
           );
         })}
         {pits.map((row) => {
           const on = activeIds.includes(row.id) || activeIds.includes(row.line);
+          const done = finishedIds.includes(row.id);
+          const progress = progressIds.includes(row.id);
           const place = labelPlaces.find((item) => item.id === row.id);
           return (
             <PitGlyph
@@ -326,9 +339,10 @@ export function SiteMap({
               kind={pitKind(row)}
               size={pitSize}
               label={row.id}
-              labelSize={11 * metresPerPx}
+              labelSize={Math.max(11, 13) * metresPerPx}
               on={on}
-              showLabel={Boolean(place?.shown)}
+              mark={done ? 'done' : progress || on ? 'progress' : ''}
+              showLabel={Boolean(place?.shown) || on}
               labelDx={(place?.dx ?? sizePx) * metresPerPx}
               labelDy={(place?.dy ?? -sizePx * 0.3) * metresPerPx}
               leader={Boolean(place?.leader)}
@@ -443,6 +457,7 @@ export function PitGlyph({
   label,
   labelSize,
   on,
+  mark = '',
   showLabel = true,
   labelDx,
   labelDy = 0,
@@ -455,6 +470,7 @@ export function PitGlyph({
   label: string;
   labelSize: number;
   on: boolean;
+  mark?: '' | 'progress' | 'done';
   showLabel?: boolean;
   labelDx?: number;
   labelDy?: number;
@@ -464,7 +480,7 @@ export function PitGlyph({
   const textDy = labelDy ?? -size * 0.35;
   const s = size;
   return (
-    <g className={`pit pit-${kind}${on ? ' on' : ''}`} transform={`translate(${x} ${y})`}>
+    <g className={`pit pit-${kind}${on ? ' on' : ''}${mark ? ` ${mark}` : ''}`} transform={`translate(${x} ${y})`}>
       {kind === 'manhole' ? (
         <>
           <circle r={s * 0.55} />
@@ -517,11 +533,3 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-function segmentDistance(point: { e: number; n: number }, a: { e: number; n: number }, b: { e: number; n: number }) {
-  const dx = b.e - a.e;
-  const dy = b.n - a.n;
-  const len = dx * dx + dy * dy;
-  if (len === 0) return Math.hypot(point.e - a.e, point.n - a.n);
-  const t = Math.min(1, Math.max(0, ((point.e - a.e) * dx + (point.n - a.n) * dy) / len));
-  return Math.hypot(point.e - (a.e + t * dx), point.n - (a.n + t * dy));
-}

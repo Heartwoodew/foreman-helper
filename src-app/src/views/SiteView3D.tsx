@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { planToScene } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
 /** Pipes with a read invert sit at that level. Others are drawn 1 m under the ground so the run is visible. */
@@ -75,11 +76,8 @@ export function SiteView3D({
     const meshes: THREE.Object3D[] = [];
     const pipeIds: string[] = [];
 
-    function X(e: number) {
-      return e - centreE;
-    }
-    function Z(n: number) {
-      return n - centreN;
+    function place(e: number, n: number) {
+      return planToScene(e, n, centreE, centreN);
     }
 
     for (const pipe of pipes) {
@@ -87,8 +85,10 @@ export function SiteView3D({
       const a = byId.get(pipe.from);
       const b = byId.get(pipe.to);
       if (a?.e == null || a.n == null || b?.e == null || b.n == null) continue;
-      const start = new THREE.Vector3(X(a.e), height(a.invert, -1), Z(a.n));
-      const end = new THREE.Vector3(X(b.e), height(b.invert, -1), Z(b.n));
+      const startPoint = place(a.e, a.n);
+      const endPoint = place(b.e, b.n);
+      const start = new THREE.Vector3(startPoint.x, height(a.invert, -1), startPoint.z);
+      const end = new THREE.Vector3(endPoint.x, height(b.invert, -1), endPoint.z);
       const length = start.distanceTo(end);
       if (length < 0.05) continue;
       const radius = Math.max(0.55, (pipe.diameter ?? 300) / 2000);
@@ -110,7 +110,8 @@ export function SiteView3D({
       const kind = pitKind(row);
       const onRun = !focusLine || row.line === focusLine;
       const mesh = chamberMesh(kind, depth, onRun ? pitMat : dimMat, onRun ? headMat : dimMat);
-      mesh.position.set(X(row.e as number), bottom + depth / 2, Z(row.n as number));
+      const spot = place(row.e as number, row.n as number);
+      mesh.position.set(spot.x, bottom + depth / 2, spot.z);
       const capWidth = kind === 'double' ? 6.4 : kind === 'grate' ? 5.2 : kind === 'headwall' ? 6.2 : kind === 'manhole' ? 4.6 : 3.8;
       const capDepth = kind === 'grate' ? 1.8 : kind === 'double' ? 3.4 : kind === 'manhole' ? 4.6 : 3.8;
       const cap = new THREE.Mesh(new THREE.BoxGeometry(capWidth, 0.18, capDepth), grateMat);
@@ -119,7 +120,7 @@ export function SiteView3D({
       scene.add(mesh);
       meshes.push(mesh);
       const label = labelSprite(row.id);
-      label.position.set(X(row.e as number), top + 1.4, Z(row.n as number));
+      label.position.set(spot.x, top + 1.4, spot.z);
       scene.add(label);
       meshes.push(label);
     }
@@ -131,8 +132,9 @@ export function SiteView3D({
     let minZ = Infinity;
     let maxZ = -Infinity;
     for (const row of frameRows) {
-      const x = X(row.e as number);
-      const z = Z(row.n as number);
+      const spot = place(row.e as number, row.n as number);
+      const x = spot.x;
+      const z = spot.z;
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
       minZ = Math.min(minZ, z);
@@ -140,6 +142,7 @@ export function SiteView3D({
     }
     const mid = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     const span = Math.max(16, maxX - minX, maxZ - minZ);
+    // Camera sits on the south side (+z) and looks north, so east stays on the right.
     camera.position.set(mid.x + span * 0.15, span * 0.75, mid.z + span * 0.95);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(mid);
