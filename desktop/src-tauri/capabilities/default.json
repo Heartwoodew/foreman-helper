@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The Field Helper window. The bundled app is not given filesystem or shell commands.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

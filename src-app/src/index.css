@@ -524,6 +524,69 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
 .legend-row i { width: 28px; height: 18px; border: 2px solid var(--line); border-radius: 4px; flex: 0 0 auto; }
 [data-theme='dark'] .pipe { stroke: #7dd3fc; }
 
+.desktop-nav { display: none; }
+.project-stage, .log-entries { display: contents; }
+
+@media (min-width: 1100px) {
+  .app {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    column-gap: 28px;
+    padding: 20px 28px 28px;
+    align-items: start;
+  }
+  .desktop-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: sticky;
+    top: 16px;
+    grid-column: 1;
+    grid-row: 1 / span 8;
+  }
+  .desktop-nav .brand { margin: 0 0 8px; }
+  .desktop-nav a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    color: inherit;
+    text-decoration: none;
+    font-weight: 750;
+  }
+  .desktop-nav a[aria-current='page'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--line);
+  }
+  .topbar, .offline, main, .callout { grid-column: 2; }
+  .tabbar { display: none; }
+  .project-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+    align-items: start;
+  }
+  .project-stage .map-frame { grid-column: 1; grid-row: 1; }
+  .project-stage > section { grid-column: 2; grid-row: 1; max-height: calc(100vh - 140px); overflow: auto; }
+  .project-stage .layer-bar { flex-wrap: wrap; overflow: visible; }
+  .site-map, .site-3d, .map-stage { height: calc(100vh - 220px); min-height: 520px; }
+  .log-entries {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .btn:hover, .list-link:hover, .desktop-nav a:hover, .tabbar a:hover {
+    filter: brightness(1.06);
+  }
+  .list-link:hover { background: var(--chip); }
+}
+
 @media print {
   .no-print, .tabbar, .topbar { display: none !important; }
   .app { max-width: none; padding: 0; }
