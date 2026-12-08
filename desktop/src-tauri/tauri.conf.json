@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Field Helper",
+  "version": "0.1.0",
+  "identifier": "com.heartwood.fieldhelper",
+  "build": {
+    "frontendDist": "../frontend",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeDevCommand": "npm run dev --prefix ../src-app",
+    "beforeBuildCommand": "node scripts/bundle-app.mjs"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "createUpdaterArtifacts": false,
+    "publisher": "Heartwood Earthworx Pty Ltd",
+    "copyright": "Copyright Heartwood Earthworx Pty Ltd",
+    "category": "Business",
+    "shortDescription": "Field Helper for Windows",
+    "longDescription": "Field Helper for Windows opens the bundled offline field app.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "perMachine",
+        "displayLanguageSelector": false,
+        "installerHooks": "./windows/hooks.nsh"
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM5NUJEMDBCREQzMTVFQjEKUldTeFhqSGRDOUJieVJXV2RRYlIxUUNWUHNWTWpQVkZCVU9sQm5wb0VRNkVBSS9ZdXJQYWFCQXcK",
+      "endpoints": [
+        "https://github.com/Heartwoodew/foreman-helper/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

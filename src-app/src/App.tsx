@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { desktopCommand } from './lib/desktop.ts';
 import { Icon } from './components/ui.tsx';
 import { geocodeSite, pinProjectWeather, projectLabel, projectSite } from './lib/projects.ts';
 import { parseHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
@@ -95,6 +96,42 @@ function ProjectSiteSync() {
   return null;
 }
 
+const DESK_LINKS = [
+  { href: '#/', label: 'Home', page: 'home' },
+  { href: '#/logs/diary/today', label: 'Today’s log', page: 'logs' },
+  { href: '#/project', label: 'Project', page: 'project' },
+  { href: '#/project/photos', label: 'Photo gallery', page: 'project-photos' },
+  { href: '#/logs', label: 'Logs', page: 'logs' },
+  { href: '#/guide', label: 'Guide', page: 'guide' },
+  { href: '#/calcs', label: 'Calcs', page: 'calcs' },
+  { href: '#/more', label: 'More', page: 'more' },
+] as const;
+
+function deskCurrent(route: Route, href: string): boolean {
+  if (href === '#/') return route.page === 'home';
+  if (href === '#/logs/diary/today') return route.page === 'logs' && route.today;
+  if (href === '#/project/photos') return route.page === 'project' && route.panel === 'photos';
+  if (href === '#/project') return route.page === 'project' && route.panel !== 'photos';
+  if (href === '#/logs') return route.page === 'logs' && !route.today && route.log == null;
+  if (href === '#/guide') return route.page === 'guide';
+  if (href === '#/calcs') return route.page === 'calcs';
+  if (href === '#/more') return route.page === 'more';
+  return false;
+}
+
+function DesktopNav({ route }: { route: Route }) {
+  return (
+    <nav className="desktop-nav no-print" aria-label="Desktop">
+      <p className="brand">Field Helper</p>
+      {DESK_LINKS.map((item) => (
+        <a key={item.href} href={item.href} aria-current={deskCurrent(route, item.href) ? 'page' : undefined}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 function Shell() {
   const route = useRoute();
   const { state, update, storageNote, user, authReady, uploadOffer, accountNote, acceptUpload, declineUpload } = useAppState();
@@ -103,11 +140,22 @@ function Shell() {
   const tab = tabFor(route);
   const printing = route.page === 'logs' && route.print;
 
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (desktopCommand(event) !== 'new-entry') return;
+      event.preventDefault();
+      window.location.hash = '#/logs/diary/today';
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <div className="app">
       <a className="skip no-print" href="#content">
         Skip to content
       </a>
+      {printing ? null : <DesktopNav route={route} />}
       <header className="topbar no-print">
         <div className="topbar-title">
           <a className="kicker kicker-link" href="#/project">

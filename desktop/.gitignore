@@ -1,0 +1,8 @@
+node_modules
+frontend/assets
+frontend/plans
+frontend/icons
+frontend/sw.js
+frontend/manifest.webmanifest
+frontend/favicon.svg
+src-tauri/target

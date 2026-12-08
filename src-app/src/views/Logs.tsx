@@ -229,6 +229,7 @@ function LogBook({
             : `Nothing on ${projectLabel(project)} yet. Add the first entry before you leave the work front, or switch project.`}
         </p>
       ) : null}
+      <div className="log-entries">
       {config.id === 'diary'
         ? [...new Set(visible.map((record) => record.date))].map((date) => (
             <section key={date} className="stack">
@@ -240,9 +241,6 @@ function LogBook({
                 ))}
             </section>
           ))
-        : null}
-      {config.id === 'diary'
-        ? null
         : visible.map((record) => (
         <button key={record.id} type="button" className="list-link" onClick={() => setEditing({ record, fresh: false })}>
           <strong>{record.date}</strong>
@@ -260,6 +258,7 @@ function LogBook({
           {record.notes ? <span className="fine">{record.notes}</span> : null}
         </button>
       ))}
+      </div>
     </div>
   );
 }

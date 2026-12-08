@@ -158,6 +158,7 @@ function Folder({
           3D
         </button>
       </div>
+      <div className="project-stage">
       <OverlayPanel
         prefs={prefs}
         stormLines={stormLines.map((line) => line.id)}
@@ -222,6 +223,7 @@ function Folder({
           onPin={setOpenPhoto}
         />
       ) : null}
+      </div>
       {mode === '3d' ? (
         <SiteView3D
           structures={survey.structures}
