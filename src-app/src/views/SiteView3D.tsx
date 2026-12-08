@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { pipeRadiusMetres, planToScene } from '../lib/scene.ts';
+import { groundYawRadians, pipeModelScale, pipeRadiusMetres, planToScene, SHEET_ORIGIN_E, SHEET_ORIGIN_N } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
 /**
  * Optional Blender models. Drop a file in public/models and the next load uses it.
  * A missing file keeps the procedural pit or pipe.
  * Expected names: pit-manhole.glb, pit-inlet.glb, pit-grate.glb, pit-headwall.glb, pipe-pp.glb, pipe-rcp.glb.
- * A pipe model should be a 1 m long, 1 m radius tube along +Y so it can be scaled to the sheet diameter.
+ * A pipe model is 1 m long along +Y and about 1 m across. Scale X/Z by the diameter in metres.
+ * site-ground.glb is the roads, kerbs and ground, in true north about the sheet origin.
  */
 const MODEL_NAMES = {
   manhole: 'pit-manhole.glb',
@@ -17,7 +18,21 @@ const MODEL_NAMES = {
   headwall: 'pit-headwall.glb',
   pp: 'pipe-pp.glb',
   rcp: 'pipe-rcp.glb',
+  ground: 'site-ground.glb',
 } as const;
+
+type SceneQuality = 'high' | 'phone';
+const QUALITY_KEY = 'ffh-scene-quality';
+
+function readQuality(): SceneQuality {
+  try {
+    const saved = localStorage.getItem(QUALITY_KEY);
+    if (saved === 'high' || saved === 'phone') return saved;
+  } catch {
+    /* Private mode keeps the default for this visit. */
+  }
+  return window.matchMedia('(max-width: 800px)').matches ? 'phone' : 'high';
+}
 
 type ModelSet = Partial<Record<keyof typeof MODEL_NAMES, THREE.Group>>;
 
@@ -46,8 +61,7 @@ export function SiteView3D({
   const activeKey = activeIds.join(',');
   const drapeMat = useRef<THREE.MeshStandardMaterial | null>(null);
   const kick = useRef<(() => void) | null>(null);
-  const [planOpacity, setPlanOpacity] = useState(0.55);
-  const opacityNow = useRef(0.55);
+  const [quality, setQuality] = useState<SceneQuality>(readQuality);
 
   useEffect(() => {
     const parent = host.current;
@@ -59,6 +73,7 @@ export function SiteView3D({
 
     void (async () => {
       const models = await loadModels();
+      const RoomEnvironment = quality === 'high' ? (await import('three/addons/environments/RoomEnvironment.js')).RoomEnvironment : null;
       if (cancelled || !host.current) return;
       cleanup = mountScene(parent, {
         structures,
@@ -68,7 +83,9 @@ export function SiteView3D({
         models,
         activeKey,
         focusLine,
-        planOpacity: opacityNow.current,
+        planOpacity: 0.55,
+        quality,
+        RoomEnvironment,
         drapeMat,
         kick,
         pick,
@@ -81,29 +98,34 @@ export function SiteView3D({
     };
     // planOpacity is applied live through drapeMat, so the scene is not rebuilt for the slider.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [structures, pipes, layerKey, activeKey, focusLine]);
+  }, [structures, pipes, layerKey, activeKey, focusLine, quality]);
 
   return (
     <div className="map-frame">
       <div ref={host} className="site-3d" />
-      <label className="field">
-        <span>Plan on the ground {Math.round(planOpacity * 100)}%</span>
-        <input
-          className="opacity"
-          type="range"
-          min={0}
-          max={100}
-          value={Math.round(planOpacity * 100)}
-          onChange={(event) => {
-            const next = Number(event.target.value) / 100;
-            opacityNow.current = next;
-            setPlanOpacity(next);
-            if (drapeMat.current) drapeMat.current.opacity = next;
-            kick.current?.();
+      <div className="seg" role="group" aria-label="3D quality">
+        <button
+          type="button"
+          aria-checked={quality === 'high'}
+          onClick={() => {
+            setQuality('high');
+            try { localStorage.setItem(QUALITY_KEY, 'high'); } catch { /* ignore */ }
           }}
-        />
-      </label>
-      <p className="fine">Drag to orbit. Pinch to zoom. A pipe without an invert is drawn 1 m under the ground. Diameters follow the sheet.</p>
+        >
+          High
+        </button>
+        <button
+          type="button"
+          aria-checked={quality === 'phone'}
+          onClick={() => {
+            setQuality('phone');
+            try { localStorage.setItem(QUALITY_KEY, 'phone'); } catch { /* ignore */ }
+          }}
+        >
+          Phone
+        </button>
+      </div>
+      <p className="fine">Drag to orbit. Pinch to zoom. High adds sky light and soft shadows. Phone keeps the baked look.</p>
     </div>
   );
 }
@@ -119,12 +141,14 @@ function mountScene(
     activeKey: string;
     focusLine?: string;
     planOpacity: number;
+    quality: SceneQuality;
+    RoomEnvironment: (new () => THREE.Scene) | null;
     drapeMat: { current: THREE.MeshStandardMaterial | null };
     kick: { current: (() => void) | null };
     pick: { current: ((id: string) => void) | undefined };
   },
 ) {
-  const { structures, pipes, visible, placed, models, activeKey, focusLine } = input;
+  const { structures, pipes, visible, placed, models, activeKey, focusLine, quality } = input;
   const byId = new Map(structures.map((row) => [row.id, row]));
   let sumE = 0;
   let sumN = 0;
@@ -143,14 +167,17 @@ function mountScene(
   scene.background = new THREE.Color(bg);
   const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 4000);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-  renderer.shadowMap.enabled = true;
+  const high = quality === 'high';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1.25));
+  renderer.shadowMap.enabled = high;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = high ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.05;
   parent.append(renderer.domElement);
 
   const sun = new THREE.DirectionalLight(0xfff4e5, 1.35);
   sun.position.set(60, 90, 40);
-  sun.castShadow = true;
+  sun.castShadow = high;
   sun.shadow.mapSize.set(512, 512);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 280;
@@ -159,7 +186,14 @@ function mountScene(
   sun.shadow.camera.top = 120;
   sun.shadow.camera.bottom = -120;
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0xdbe7f5, 0x6b5a45, 0.55));
+  scene.add(new THREE.HemisphereLight(0xdbe7f5, 0x6b5a45, high ? 0.35 : 0.85));
+  let environment: THREE.Texture | null = null;
+  let pmrem: THREE.PMREMGenerator | null = null;
+  if (high && input.RoomEnvironment) {
+    pmrem = new THREE.PMREMGenerator(renderer);
+    environment = pmrem.fromScene(new input.RoomEnvironment(), 0.04).texture;
+    scene.environment = environment;
+  }
 
   const unitPipe = new THREE.CylinderGeometry(1, 1, 1, 12);
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
@@ -187,26 +221,45 @@ function mountScene(
     maxZ = Math.max(maxZ, spot.z);
   }
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(80, maxX - minX + 40), Math.max(80, maxZ - minZ + 40)), new THREE.MeshStandardMaterial({ color: 0x8d9a78, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set((minX + maxX) / 2, -0.25, (minZ + maxZ) / 2);
-  ground.receiveShadow = true;
-  scene.add(ground);
-
+  let texture: THREE.Texture | null = null;
   const drapeMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: input.planOpacity, roughness: 1, depthWrite: false });
-  input.drapeMat.current = drapeMaterial;
-  const drape = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(40, maxX - minX + 16), Math.max(40, maxZ - minZ + 16)), drapeMaterial);
-  drape.rotation.x = -Math.PI / 2;
-  drape.position.set((minX + maxX) / 2, -0.06, (minZ + maxZ) / 2);
-  drape.receiveShadow = true;
-  scene.add(drape);
-  const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}plans/earthworks-bands.png`, (loaded) => {
-    loaded.colorSpace = THREE.SRGBColorSpace;
-    drapeMaterial.map = loaded;
-    drapeMaterial.needsUpdate = true;
-    kickFrame();
-  });
-  texture.colorSpace = THREE.SRGBColorSpace;
+  if (models.ground) {
+    const site = models.ground.clone(true);
+    keepBake(site);
+    site.rotation.y = groundYawRadians();
+    const origin = planToScene(SHEET_ORIGIN_E, SHEET_ORIGIN_N, centreE, centreN);
+    site.position.set(origin.x, 0, origin.z);
+    scene.add(site);
+    if (high) {
+      const catcher = new THREE.Mesh(
+        new THREE.PlaneGeometry(640, 520),
+        new THREE.ShadowMaterial({ opacity: 0.28 }),
+      );
+      catcher.rotation.x = -Math.PI / 2;
+      catcher.position.set(origin.x, 0.03, origin.z);
+      catcher.receiveShadow = true;
+      scene.add(catcher);
+    }
+  } else {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(80, maxX - minX + 40), Math.max(80, maxZ - minZ + 40)), new THREE.MeshStandardMaterial({ color: 0x8d9a78, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set((minX + maxX) / 2, -0.25, (minZ + maxZ) / 2);
+    ground.receiveShadow = true;
+    scene.add(ground);
+    input.drapeMat.current = drapeMaterial;
+    const drape = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(40, maxX - minX + 16), Math.max(40, maxZ - minZ + 16)), drapeMaterial);
+    drape.rotation.x = -Math.PI / 2;
+    drape.position.set((minX + maxX) / 2, -0.06, (minZ + maxZ) / 2);
+    drape.receiveShadow = true;
+    scene.add(drape);
+    texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}plans/earthworks-bands.png`, (loaded) => {
+      loaded.colorSpace = THREE.SRGBColorSpace;
+      drapeMaterial.map = loaded;
+      drapeMaterial.needsUpdate = true;
+      kickFrame();
+    });
+    texture.colorSpace = THREE.SRGBColorSpace;
+  }
 
   for (const pipe of pipes) {
     if (!visible(pipe.line)) continue;
@@ -222,18 +275,23 @@ function mountScene(
     const radius = pipeRadiusMetres(pipe.diameter);
     const onRun = !focusLine || pipe.line === focusLine;
     const pp = isPp(pipe.material);
-    const model = pp ? models.pp : isRcp(pipe.material) ? models.rcp : undefined;
+    const model = pp ? models.pp : isRcp(pipe.material) ? models.rcp : models.pp;
     const material = !onRun ? dimMat : activeKey.split(',').includes(pipe.id) ? hotMat : pp ? pipeMat : isRcp(pipe.material) ? rcpMat : pipeMat;
-    const mesh = model ? scaledModel(model, radius, length) : new THREE.Mesh(unitPipe, material);
-    if (!model) mesh.scale.set(radius, length, radius);
-    mesh.position.copy(start).lerp(end, 0.5);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+    const direction = end.clone().sub(start).normalize();
+    const mesh = model ? bakedPipe(model, pipeModelScale(pipe.diameter, length), !onRun) : new THREE.Mesh(unitPipe, material);
+    if (model) {
+      mesh.position.copy(start);
+    } else {
+      mesh.scale.set(radius, length, radius);
+      mesh.position.copy(start).lerp(end, 0.5);
+    }
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
     mesh.userData.pipeId = pipe.id;
-    mesh.castShadow = onRun;
+    mesh.castShadow = high && onRun;
     scene.add(mesh);
     meshes.push(mesh);
 
-    if (focusLine && pipe.line === focusLine) {
+    if (!model && focusLine && pipe.line === focusLine) {
       const flat = end.clone().sub(start);
       flat.y = 0;
       if (flat.length() > 0.2) {
@@ -257,9 +315,9 @@ function mountScene(
     const onRun = !focusLine || row.line === focusLine;
     const spot = place(row.e as number, row.n as number);
     const model = models[kind === 'manhole' ? 'manhole' : kind === 'grate' ? 'grate' : kind === 'headwall' ? 'headwall' : 'inlet'];
-    const mesh = model ? scaledPit(model, depth) : chamberGroup(kind, depth, !onRun);
-    mesh.position.set(spot.x, bottom + depth / 2, spot.z);
-    mesh.castShadow = true;
+    const mesh = model ? bakedPit(model, !onRun) : chamberGroup(kind, depth, !onRun);
+    mesh.position.set(spot.x, model ? top : bottom + depth / 2, spot.z);
+    mesh.castShadow = high;
     scene.add(mesh);
     meshes.push(mesh);
     const label = labelSprite(row.id);
@@ -355,7 +413,9 @@ function mountScene(
     controls.dispose();
     renderer.dispose();
     ribs.dispose();
-    texture.dispose();
+    texture?.dispose();
+    environment?.dispose();
+    pmrem?.dispose();
     scene.traverse((object) => {
       if (object instanceof THREE.Sprite) {
         object.material.map?.dispose();
@@ -384,16 +444,23 @@ function mountScene(
 
 async function loadModels(): Promise<ModelSet> {
   const out: ModelSet = {};
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js');
+  const draco = new DRACOLoader();
+  draco.setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader(draco);
   await Promise.all(
     (Object.keys(MODEL_NAMES) as (keyof typeof MODEL_NAMES)[]).map(async (key) => {
-      const group = await tryGlb(`${import.meta.env.BASE_URL}models/${MODEL_NAMES[key]}`);
+      const group = await tryGlb(loader, `${import.meta.env.BASE_URL}models/${MODEL_NAMES[key]}`);
       if (group) out[key] = group;
     }),
   );
+  draco.dispose();
   return out;
 }
 
-async function tryGlb(url: string): Promise<THREE.Group | null> {
+async function tryGlb(loader: { parse: (data: ArrayBuffer, path: string, onLoad: (gltf: { scene: THREE.Group }) => void, onError: () => void) => void }, url: string): Promise<THREE.Group | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
@@ -401,13 +468,46 @@ async function tryGlb(url: string): Promise<THREE.Group | null> {
     if (type.includes('text/html')) return null;
     const buf = await res.arrayBuffer();
     if (buf.byteLength < 12) return null;
-    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     return await new Promise((resolve) => {
-      new GLTFLoader().parse(buf, '', (gltf) => resolve(gltf.scene), () => resolve(null));
+      loader.parse(buf, '', (gltf) => resolve(gltf.scene), () => resolve(null));
     });
   } catch {
     return null;
   }
+}
+
+function bakedPipe(source: THREE.Group, scale: { x: number; y: number; z: number }, dim: boolean) {
+  const clone = source.clone(true);
+  keepBake(clone);
+  clone.scale.set(scale.x, scale.y, scale.z);
+  if (dim) fadeClone(clone);
+  return clone;
+}
+
+function bakedPit(source: THREE.Group, dim: boolean) {
+  const clone = source.clone(true);
+  keepBake(clone);
+  if (dim) fadeClone(clone);
+  return clone;
+}
+
+function keepBake(root: THREE.Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const list = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of list) material.toneMapped = false;
+  });
+}
+
+function fadeClone(root: THREE.Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const source = object.material;
+    const material = (Array.isArray(source) ? source[0] : source).clone();
+    material.transparent = true;
+    material.opacity = 0.28;
+    object.material = material;
+  });
 }
 
 function pipeIdOf(object: THREE.Object3D): string | undefined {
@@ -417,18 +517,6 @@ function pipeIdOf(object: THREE.Object3D): string | undefined {
     current = current.parent;
   }
   return undefined;
-}
-
-function scaledModel(source: THREE.Group, radius: number, length: number) {
-  const clone = source.clone(true);
-  clone.scale.set(radius, length, radius);
-  return clone;
-}
-
-function scaledPit(source: THREE.Group, depth: number) {
-  const clone = source.clone(true);
-  clone.scale.set(1, depth, 1);
-  return clone;
 }
 
 function isPp(material: string) {

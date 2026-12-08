@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EmptyArt } from '../components/ui.tsx';
 import { photoRollStartsOpen, readPhotoRollOpen, writePhotoRollOpen } from '../lib/photoroll.ts';
 import { PhotoView } from './PhotoView.tsx';
 
@@ -46,7 +47,7 @@ export function PhotoRoll({
       {readOnly || !onAdd ? null : <input id={inputId} className="sr" type="file" accept="image/*" multiple onChange={(event) => onAdd(event.target.files)} />}
       {open ? (
         ids.length === 0 ? (
-          <p className="fine">No photos yet.</p>
+          <EmptyArt kind="photos" caption="No photos yet." />
         ) : (
           <div className="photo-grid">
             {ids.map((id) => (

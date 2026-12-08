@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pipeRadiusMetres, planToScene } from './scene.ts';
+import { groundVertexToScene, pipeModelScale, pipeRadiusMetres, planToScene } from './scene.ts';
 import { surveyBook } from './survey.ts';
 
 describe('plan and 3D orientation', () => {
@@ -36,5 +36,17 @@ describe('plan and 3D orientation', () => {
   it('uses the sheet diameter, so a 375 mm pipe is 187.5 mm in radius', () => {
     expect(pipeRadiusMetres(375)).toBeCloseTo(0.1875);
     expect(pipeRadiusMetres(null)).toBeCloseTo(0.15);
+  });
+
+  it('scales a Blender pipe by diameter along X and Z and by length along Y', () => {
+    expect(pipeModelScale(375, 12)).toEqual({ x: 0.375, y: 12, z: 0.375 });
+  });
+
+  it('yaws the true-north ground so north stays up in the sheet frame', () => {
+    const north = groundVertexToScene(0, -10);
+    expect(north.z).toBeLessThan(-9.9);
+    expect(Math.abs(north.x)).toBeLessThan(0.5);
+    const east = groundVertexToScene(10, 0);
+    expect(east.x).toBeGreaterThan(9.9);
   });
 });

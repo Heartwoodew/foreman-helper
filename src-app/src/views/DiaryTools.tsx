@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { EmptyArt } from '../components/ui.tsx';
 import { captureSitePhoto, restamp } from '../lib/capture.ts';
 import { pipeWorkLabel, pitWorkLabel } from '../lib/workpick.ts';
 import { cancelWork, finishWork, loadWorkProgress, openWork, saveWorkProgress, setWorkStatus, type WorkPin, type WorkProgress } from '../lib/workprogress.ts';
@@ -260,6 +261,7 @@ export function DiaryTools({
             </div>
           </article>
         ))}
+        {openItems.length === 0 ? <EmptyArt kind="work" caption="Nothing marked in progress." /> : null}
         <p className="fine">Tap a pit or pipe. It stays in progress until you mark it finished.</p>
         <label className="field">
           <span>Find a pit or pipe</span>

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 
 export function TextField({
   label,
@@ -135,18 +135,25 @@ export function Results({
   );
 }
 
+const base = import.meta.env.BASE_URL;
+
 export function Icon({ name }: { name: 'home' | 'diary' | 'map' | 'work' | 'photos' | 'more' }) {
-  const paths: Record<typeof name, ReactNode> = {
-    home: <path fill="currentColor" d="M12 3.2 3 11h2v9h5v-6h4v6h5v-9h2L12 3.2z" />,
-    diary: <path fill="currentColor" d="M6 2h9l5 5v15H6V2zm2 2v16h10V9h-4V4H8zm1 6h8v2H9v-2zm0 4h8v2H9v-2z" />,
-    map: <path fill="currentColor" d="M4 6.5 9 4l6 2.5L20 4v13.5L15 20l-6-2.5L4 20V6.5zm5-.2v11.2l6 2.5V8.8L9 6.3z" />,
-    work: <path fill="currentColor" d="M4 8h16v12H4V8zm2 2v8h12v-8H6zm3-5h6v3H9V5z" />,
-    photos: <path fill="currentColor" d="M4 6h4l2-2h4l2 2h4v14H4V6zm8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />,
-    more: <path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z" />,
-  };
+  if (name !== 'more') {
+    return <img className="nav-icon" src={`${base}ui/icons/${name}-96.png`} alt="" width={28} height={28} />;
+  }
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      {paths[name]}
+      <path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z" />
     </svg>
+  );
+}
+
+export function EmptyArt({ kind, caption }: { kind: 'photos' | 'work' | 'deliveries'; caption: string }) {
+  const file = kind === 'photos' ? 'no-photos' : kind === 'work' ? 'no-work-marked' : 'no-deliveries';
+  return (
+    <figure className="empty-art">
+      <img src={`${base}ui/empty/${file}.png`} alt="" />
+      <figcaption className="fine">{caption}</figcaption>
+    </figure>
   );
 }

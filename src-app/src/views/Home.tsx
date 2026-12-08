@@ -18,8 +18,10 @@ export function Home() {
   const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
   const firstName = state.settings.name.split(' ')[0] || state.settings.name;
 
+  const art = import.meta.env.BASE_URL;
   return (
     <div className="stack">
+      <img className="home-hero" src={`${art}ui/home-header-1600x500.webp`} alt="" />
       <div className="field">
         <label htmlFor="global-search">Search</label>
         <input
@@ -53,13 +55,16 @@ export function Home() {
       </div>
 
       <a className="btn primary block" href="#/logs/diary/today">
+        <img className="action-icon" src={`${art}ui/icons/todays-log-192.png`} alt="" width={40} height={40} />
         Today’s log
       </a>
       <div className="grid-2">
         <a className="btn block" href="#/logs/diary/photo">
+          <img className="action-icon" src={`${art}ui/icons/add-photo-192.png`} alt="" width={40} height={40} />
           Add photo
         </a>
         <a className="btn block" href="#/logs/diary/work">
+          <img className="action-icon" src={`${art}ui/icons/mark-work-192.png`} alt="" width={40} height={40} />
           Mark work
         </a>
       </div>

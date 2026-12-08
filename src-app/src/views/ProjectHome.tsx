@@ -240,6 +240,8 @@ function Folder({
           activeBox={null}
           sheets={prefs.sheets}
           opacity={prefs.opacity}
+          renderBase={prefs.renderBase}
+          showPlan={prefs.showPlan}
           mode="browse"
           highlightLine={selectedLine}
           onStructure={(id) => {
@@ -583,6 +585,12 @@ function OverlayPanel({
         </button>
         <button type="button" className="btn small" onClick={() => all(false)}>
           All off
+        </button>
+        <button type="button" className={`btn small ${prefs.renderBase ? 'primary' : ''}`} aria-pressed={prefs.renderBase} onClick={() => onChange({ ...prefs, renderBase: !prefs.renderBase, satellite: prefs.renderBase ? prefs.satellite : false })}>
+          Render
+        </button>
+        <button type="button" className={`btn small ${prefs.showPlan ? 'primary' : ''}`} aria-pressed={prefs.showPlan} onClick={() => onChange({ ...prefs, showPlan: !prefs.showPlan, satellite: false })}>
+          Plan
         </button>
         <button type="button" className={`btn small ${prefs.satellite ? 'primary' : ''}`} aria-pressed={prefs.satellite} onClick={() => onChange({ ...prefs, satellite: !prefs.satellite })}>
           Satellite

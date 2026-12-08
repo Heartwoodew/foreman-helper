@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
+import { RENDER_BASE, renderBaseSvg } from '../lib/renderbase.ts';
 import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import { hitMetres, nearestWorkTarget } from '../lib/workpick.ts';
@@ -32,6 +33,8 @@ export function SiteMap({
   activeBox,
   sheets,
   opacity,
+  renderBase = true,
+  showPlan = false,
   mode,
   highlightLine = null,
   progressIds = [],
@@ -52,6 +55,8 @@ export function SiteMap({
   activeBox: WorkBox | null;
   sheets?: Record<string, boolean>;
   opacity?: number;
+  renderBase?: boolean;
+  showPlan?: boolean;
   mode: 'browse' | 'mark' | 'place';
   highlightLine?: string | null;
   progressIds?: string[];
@@ -271,7 +276,8 @@ export function SiteMap({
         onPointerCancel={onPointerUp}
       >
         <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
-        <SheetUnderlay sheets={sheets} opacity={opacity ?? 0.45} bands={visible('earthworks')} />
+        {renderBase ? <RenderBase /> : null}
+        {showPlan || visible('earthworks') ? <SheetUnderlay sheets={showPlan ? sheets : {}} opacity={opacity ?? 0.45} bands={visible('earthworks')} /> : null}
         {visible('site') ? <SiteFrame /> : null}
         {visible('site') ? (
           <g className="map-site">
@@ -402,6 +408,22 @@ export function LayerBar({
         </button>
       ))}
     </div>
+  );
+}
+
+function RenderBase() {
+  const placed = renderBaseSvg();
+  return (
+    <image
+      href={RENDER_BASE.href}
+      x={placed.x}
+      y={placed.y}
+      width={placed.width}
+      height={placed.height}
+      preserveAspectRatio="none"
+      transform={`rotate(${placed.angle} ${placed.x} ${placed.y})`}
+      pointerEvents="none"
+    />
   );
 }
 

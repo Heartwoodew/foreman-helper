@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { EmptyArt } from '../components/ui.tsx';
 import { initialDeliveries, rosterKey, withAttendanceFields } from '../lib/dayroll.ts';
 import type { DayAttendance, DeliveryLine, LogRecord } from '../lib/state.ts';
 import { useAppState } from '../state-context.tsx';
@@ -103,7 +104,7 @@ export function DayRoll({
       </div>
       <div className="card stack">
         <h2>Deliveries</h2>
-        {deliveries.length === 0 ? <p className="fine">Nothing listed.</p> : null}
+        {deliveries.length === 0 ? <EmptyArt kind="deliveries" caption="No deliveries on this log." /> : null}
         {deliveries.map((line) => (
           <div key={line.id} className="row">
             <input
