@@ -14,20 +14,35 @@ export type Alignment = {
 const METRES_PER_DEGREE = 111_320;
 
 /**
- * Approximate fit. The long sections are a local grid, not MGA.
- * The south-west of the works is placed just inside the Teviot Road / Anderson Drive corner at Greenbank.
+ * The south-west corner of the site boundary, where Teviot Road meets Anderson Drive.
+ * Read from Alex's Google Maps mark (8 Dec 2026): the vacant block east of Teviot Road,
+ * north of Leanne Court and the start of Anderson Drive, west of Ginger Park.
+ * Map centre was -27.7351183, 152.9818444 at zoom 16.75. The red box, scaled with the
+ * 100 m bar on that screenshot, has its south-west corner here.
+ * Local +N is turned 3.4° west of true north so the plan's west boundary follows Teviot Road
+ * (about 2.6° east of north) and the south boundary stays near Anderson Drive.
  */
-export function defaultAlignment(bounds: Bounds): Alignment {
-  const cornerLat = -27.73941;
-  const cornerLng = 152.98461;
-  const north = 58 / METRES_PER_DEGREE;
-  const east = 55 / (METRES_PER_DEGREE * Math.cos((cornerLat * Math.PI) / 180));
+export const TEVIOT_CORNER = {
+  e: 8545.396,
+  n: 32262.349,
+  latitude: -27.734169,
+  longitude: 152.985668,
+  rotation: -3.43,
+};
+
+/** Centre of the site ring, for the project pin. */
+export const TEVIOT_SITE = {
+  latitude: -27.733431,
+  longitude: 152.98645,
+};
+
+export function defaultAlignment(_bounds: Bounds): Alignment {
   return {
-    anchorE: bounds.minE,
-    anchorN: bounds.minN,
-    latitude: cornerLat + north,
-    longitude: cornerLng + east,
-    rotation: 0,
+    anchorE: TEVIOT_CORNER.e,
+    anchorN: TEVIOT_CORNER.n,
+    latitude: TEVIOT_CORNER.latitude,
+    longitude: TEVIOT_CORNER.longitude,
+    rotation: TEVIOT_CORNER.rotation,
     metresPerUnit: 1,
   };
 }

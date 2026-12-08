@@ -44,7 +44,7 @@ export type MapPrefs = {
   alignment: Alignment | null;
 };
 
-const KEY = 'ffh-map-overlays';
+const KEY = 'ffh-map-overlays-2';
 
 export function defaultPrefs(): MapPrefs {
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultAlignment, latLngToLocal, localToLatLng, shiftAlignment } from './align.ts';
+import { defaultAlignment, latLngToLocal, localToLatLng, shiftAlignment, TEVIOT_CORNER, TEVIOT_SITE } from './align.ts';
 import { pitKind } from './survey.ts';
 
 describe('plan alignment', () => {
@@ -15,6 +15,20 @@ describe('plan alignment', () => {
     expect(north.latitude).toBeGreaterThan(align.latitude);
     const east = localToLatLng(align.anchorE + 100, align.anchorN, align);
     expect(east.longitude).toBeGreaterThan(align.longitude);
+  });
+
+  it('puts the Teviot Road corner on the marked block and turns north toward the road', () => {
+    const align = defaultAlignment(bounds);
+    expect(align.latitude).toBeCloseTo(TEVIOT_CORNER.latitude, 5);
+    expect(align.longitude).toBeCloseTo(TEVIOT_CORNER.longitude, 5);
+    const north = localToLatLng(align.anchorE, align.anchorN + 100, align);
+    const eastMetres = (north.longitude - align.longitude) * 111_320 * Math.cos((align.latitude * Math.PI) / 180);
+    const northMetres = (north.latitude - align.latitude) * 111_320;
+    const bearing = (Math.atan2(eastMetres, northMetres) * 180) / Math.PI;
+    expect(bearing).toBeCloseTo(TEVIOT_CORNER.rotation, 1);
+    expect(TEVIOT_SITE.latitude).toBeGreaterThan(align.latitude);
+    expect(TEVIOT_SITE.latitude).toBeGreaterThan(-27.7342);
+    expect(TEVIOT_SITE.latitude).toBeLessThan(-27.732);
   });
 
   it('nudges the drawing east on the imagery', () => {
