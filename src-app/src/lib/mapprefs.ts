@@ -44,7 +44,8 @@ export type MapPrefs = {
   alignment: Alignment | null;
 };
 
-const KEY = 'ffh-map-overlays';
+/** Bumped so a saved corner nudge is left behind and the cadastral similarity is used. */
+const KEY = 'ffh-map-overlays-4';
 
 export function defaultPrefs(): MapPrefs {
   return {
