@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
+import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import {
   pitKind,
   placedStructures,
   surveyBounds,
-  tightBounds,
   type Bounds,
   type PitKind,
   type PipeRow,
@@ -238,6 +238,17 @@ export function SiteMap({
 
   const draft = drag.current?.box && drag.current.box.w > 1 ? normalBox(drag.current.box) : null;
   const label = view.w / 42;
+  const px = svgRef.current?.clientWidth || 360;
+  const metresPerPx = view.w / Math.max(px, 1);
+  const sizePx = pitScreenSize(metresPerPx);
+  const pitSize = sizePx * metresPerPx;
+  const showLabels = labelsAtThisZoom(metresPerPx);
+  const labelPlaces = showLabels
+    ? layoutLabels(
+        pits.map((pit) => ({ id: pit.id, x: (pit.e as number) / metresPerPx, y: -(pit.n as number) / metresPerPx, r: sizePx })),
+        11,
+      )
+    : [];
 
   return (
     <div className="map-frame">
@@ -253,8 +264,8 @@ export function SiteMap({
         onPointerCancel={onPointerUp}
       >
         <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
-        <SheetUnderlay structures={structures} sheets={sheets} opacity={opacity ?? 0.45} bands={visible('earthworks')} />
-        {visible('site') ? <SiteFrame structures={structures} /> : null}
+        <SheetUnderlay sheets={sheets} opacity={opacity ?? 0.45} bands={visible('earthworks')} />
+        {visible('site') ? <SiteFrame /> : null}
         {visible('site') ? (
           <g className="map-site">
             <text x={view.minE + 4} y={-(view.minN + view.h / 2)} fontSize={label * 1.3} className="map-road">
@@ -304,18 +315,21 @@ export function SiteMap({
         })}
         {pits.map((row) => {
           const on = activeIds.includes(row.id) || activeIds.includes(row.line);
-          const px = svgRef.current?.clientWidth || 360;
-          const size = Math.max(2.6, (18 * view.w) / px);
+          const place = labelPlaces.find((item) => item.id === row.id);
           return (
             <PitGlyph
               key={row.id}
               x={row.e as number}
               y={-(row.n as number)}
               kind={pitKind(row)}
-              size={size}
+              size={pitSize}
               label={row.id}
-              labelSize={Math.max(size * 0.42, (11 * view.w) / px)}
+              labelSize={11 * metresPerPx}
               on={on}
+              showLabel={Boolean(place?.shown)}
+              labelDx={(place?.dx ?? sizePx) * metresPerPx}
+              labelDy={(place?.dy ?? -sizePx * 0.3) * metresPerPx}
+              leader={Boolean(place?.leader)}
             />
           );
         })}
@@ -376,62 +390,47 @@ export function LayerBar({
 }
 
 function SheetUnderlay({
-  structures,
   sheets,
   opacity,
   bands,
 }: {
-  structures: StructureRow[];
   sheets?: Record<string, boolean>;
   opacity: number;
   bands?: boolean;
 }) {
-  const tight = tightBounds(structures);
-  if (!tight) return null;
-  const width = tight.maxE - tight.minE;
-  const height = tight.maxN - tight.minN;
+  const toOverlay = (e: number, n: number) => ({ x: e, y: -n });
   return (
     <g>
       {PLAN_SHEETS.filter((sheet) => sheets?.[sheet.id]).map((sheet) => (
         <image
           key={sheet.id}
           href={sheet.href}
-          x={tight.minE}
-          y={-tight.maxN}
-          width={width}
-          height={height}
+          width={PLAN_IMAGE.width}
+          height={PLAN_IMAGE.height}
           opacity={opacity}
           preserveAspectRatio="none"
+          transform={sheetSvgMatrix(sheet.id, toOverlay)}
         />
       ))}
       {bands ? (
         <image
           href={EARTHWORKS_SHEET.bandsHref}
-          x={tight.minE}
-          y={-tight.maxN}
-          width={width}
-          height={height}
+          width={PLAN_IMAGE.width}
+          height={PLAN_IMAGE.height}
           opacity={0.82}
           preserveAspectRatio="none"
+          transform={sheetSvgMatrix('earthworks-bands', toOverlay)}
         />
       ) : null}
     </g>
   );
 }
 
-function SiteFrame({ structures }: { structures: StructureRow[] }) {
-  const tight = tightBounds(structures);
-  if (!tight) return null;
-  const pad = 8;
-  return (
-    <rect
-      x={tight.minE - pad}
-      y={-(tight.maxN + pad)}
-      width={tight.maxE - tight.minE + pad * 2}
-      height={tight.maxN - tight.minN + pad * 2}
-      className="site-boundary"
-    />
-  );
+function SiteFrame() {
+  const ring = siteRing();
+  if (ring.length < 3) return null;
+  const points = ring.map((point) => `${point.e},${-point.n}`).join(' ');
+  return <polygon className="site-boundary" points={points} />;
 }
 
 export function PitGlyph({
@@ -442,6 +441,10 @@ export function PitGlyph({
   label,
   labelSize,
   on,
+  showLabel = true,
+  labelDx,
+  labelDy = 0,
+  leader = false,
 }: {
   x: number;
   y: number;
@@ -450,7 +453,13 @@ export function PitGlyph({
   label: string;
   labelSize: number;
   on: boolean;
+  showLabel?: boolean;
+  labelDx?: number;
+  labelDy?: number;
+  leader?: boolean;
 }) {
+  const textDx = labelDx ?? size * 0.7;
+  const textDy = labelDy ?? -size * 0.35;
   const s = size;
   return (
     <g className={`pit pit-${kind}${on ? ' on' : ''}`} transform={`translate(${x} ${y})`}>
@@ -482,9 +491,14 @@ export function PitGlyph({
         </>
       ) : null}
       {kind === 'headwall' ? <polygon points={`${-s * 0.3},${s * 0.45} ${-s},${-s * 0.15} ${s},${-s * 0.15} ${s * 0.3},${s * 0.45}`} /> : null}
-      <text x={s * 0.7} y={-s * 0.35} fontSize={labelSize}>
-        {label}
-      </text>
+      {showLabel ? (
+        <>
+          {leader ? <line x1={0} y1={0} x2={textDx} y2={textDy} className="pit-leader" vectorEffect="non-scaling-stroke" /> : null}
+          <text x={textDx} y={textDy} fontSize={labelSize}>
+            {label}
+          </text>
+        </>
+      ) : null}
     </g>
   );
 }

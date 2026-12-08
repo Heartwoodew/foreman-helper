@@ -481,6 +481,7 @@ th { font-size: 0.85rem; }
 .pipe.on { stroke: var(--accent); stroke-width: 2.4; }
 .pit circle, .pit rect, .pit polygon { fill: var(--bg-elev); stroke: var(--ink); stroke-width: 0.35; }
 .pit-bar { stroke: var(--ink); stroke-width: 0.18; }
+.pit-leader { stroke: var(--ink); stroke-width: 1; fill: none; }
 .pit-inner { fill: none; }
 .pit.on circle, .pit.on rect, .pit.on polygon { stroke: var(--accent); stroke-width: 0.7; }
 .site-boundary { fill: none; stroke: var(--ink); stroke-width: 0.7; stroke-dasharray: 2 1.2; }

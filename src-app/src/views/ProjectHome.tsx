@@ -16,6 +16,7 @@ import { shiftAlignment } from '../lib/align.ts';
 import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, resolvedAlignment, savePrefs, type MapPrefs } from '../lib/mapprefs.ts';
 import { collectGallery } from '../lib/gallery.ts';
+import { pitsOutOfPlan, withPlanPositions } from '../lib/planframe.ts';
 import { projectLabel } from '../lib/projects.ts';
 import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
@@ -52,6 +53,8 @@ function Folder({
   const { state } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
   const survey = useMemo(() => applySurvey(edits), [edits]);
+  const framed = useMemo(() => withPlanPositions(survey.structures, edits.structures), [survey.structures, edits.structures]);
+  const outside = useMemo(() => pitsOutOfPlan(framed), [framed]);
   const logs = useMemo(
     () =>
       stateLogs
@@ -70,7 +73,7 @@ function Folder({
     if (!photoId) return;
     document.querySelector('.map-stage, .site-map')?.scrollIntoView({ block: 'center' });
   }, [photoId]);
-  const bounds = surveyBounds(survey.structures);
+  const bounds = surveyBounds(framed);
   const alignment = bounds ? resolvedAlignment(prefs, bounds) : null;
   function updatePrefs(next: MapPrefs) {
     setPrefs(next);
@@ -135,6 +138,11 @@ function Folder({
             .filter(Boolean)
             .join(' · ')}
         </p>
+        <p className={outside.length > 0 ? 'callout warn' : 'fine'}>
+          {outside.length > 0
+            ? `Plan check: ${outside.map((flag) => `${flag.id} is ${flag.metres.toFixed(1)} m off the stormwater sheet`).join('. ')}.`
+            : 'Plan check: every pit read on the stormwater layout is within 1 m of that sheet.'}
+        </p>
       </header>
       <div className="row">
         <label className="field grow">
@@ -184,7 +192,7 @@ function Folder({
       />
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
-          structures={survey.structures}
+          structures={framed}
           pipes={survey.pipes}
           visible={visible}
           areas={areas}
@@ -207,7 +215,7 @@ function Folder({
       ) : null}
       {mode === '2d' && !showSatellite ? (
         <SiteMap
-          structures={survey.structures}
+          structures={framed}
           pipes={survey.pipes}
           visible={visible}
           areas={areas}
@@ -228,7 +236,7 @@ function Folder({
       </div>
       {mode === '3d' ? (
         <SiteView3D
-          structures={survey.structures}
+          structures={framed}
           pipes={survey.pipes}
           visible={visible}
           layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}`}

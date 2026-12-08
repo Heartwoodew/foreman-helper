@@ -20,8 +20,8 @@ const METRES_PER_DEGREE = 111_320;
 export function defaultAlignment(bounds: Bounds): Alignment {
   const cornerLat = -27.73941;
   const cornerLng = 152.98461;
-  const north = 45 / METRES_PER_DEGREE;
-  const east = 40 / (METRES_PER_DEGREE * Math.cos((cornerLat * Math.PI) / 180));
+  const north = 58 / METRES_PER_DEGREE;
+  const east = 55 / (METRES_PER_DEGREE * Math.cos((cornerLat * Math.PI) / 180));
   return {
     anchorE: bounds.minE,
     anchorN: bounds.minN,
