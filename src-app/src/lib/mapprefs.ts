@@ -41,19 +41,24 @@ export type MapPrefs = {
   sheets: Record<string, boolean>;
   opacity: number;
   satellite: boolean;
+  /** North-up render under the pipes. The plan drawings are a separate toggle. */
+  renderBase: boolean;
+  showPlan: boolean;
   alignment: Alignment | null;
 };
 
 /** Bumped so a saved corner nudge is left behind and the cadastral similarity is used. */
-const KEY = 'ffh-map-overlays-4';
+const KEY = 'ffh-map-overlays-5';
 
 export function defaultPrefs(): MapPrefs {
   return {
-    groups: Object.fromEntries(OVERLAY_GROUPS.map((item) => [item.id, true])),
+    groups: Object.fromEntries(OVERLAY_GROUPS.map((item) => [item.id, item.id !== 'earthworks'])),
     lines: {},
     sheets: {},
     opacity: 0.45,
-    satellite: true,
+    satellite: false,
+    renderBase: true,
+    showPlan: false,
     alignment: null,
   };
 }
@@ -69,7 +74,9 @@ export function loadPrefs(): MapPrefs {
       lines: { ...base.lines, ...(parsed.lines ?? {}) },
       sheets: { ...base.sheets, ...(parsed.sheets ?? {}) },
       opacity: typeof parsed.opacity === 'number' ? Math.min(1, Math.max(0, parsed.opacity)) : base.opacity,
-      satellite: parsed.satellite !== false,
+      satellite: parsed.satellite === true,
+      renderBase: parsed.renderBase !== false,
+      showPlan: parsed.showPlan === true,
       alignment: parsed.alignment && typeof parsed.alignment.latitude === 'number' ? parsed.alignment : null,
     };
   } catch {

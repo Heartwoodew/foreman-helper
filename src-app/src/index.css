@@ -14,8 +14,8 @@
   --bad-bg: #ffe4e6;
   --warn-bg: #fde68a;
   --chip: #e7dfd0;
-  --shadow: none;
-  --radius: 14px;
+  --shadow: 0 10px 28px rgba(48, 32, 16, 0.1);
+  --radius: 16px;
   font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.45;
@@ -142,8 +142,27 @@ p { margin: 0 0 10px; }
   background: var(--bg-elev);
   border: 2px solid var(--line);
   border-radius: var(--radius);
-  padding: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow);
 }
+[data-theme='site'] .card,
+[data-theme='site'] .results,
+[data-theme='dark'] .card,
+[data-theme='dark'] .results {
+  box-shadow: none;
+  border-width: 2px;
+}
+.home-hero {
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+}
+.action-icon, .nav-icon { display: block; object-fit: contain; }
+.nav-icon { width: 28px; height: 28px; }
+.empty-art { margin: 8px 0; text-align: center; }
+.empty-art img { width: min(100%, 280px); height: auto; border-radius: 12px; }
 .callout { background: var(--chip); }
 .callout.warn { background: var(--warn-bg); }
 .callout strong { display: block; margin-bottom: 4px; }
