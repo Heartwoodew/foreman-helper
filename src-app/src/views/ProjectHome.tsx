@@ -595,28 +595,7 @@ function OverlayPanel({
           </button>
         ))}
       </div>
-      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} />
-      <details className="tuck" open>
-        <summary>Drawing sheets</summary>
-        <div className="layer-bar">
-          {PLAN_SHEETS.map((sheet) => (
-            <button key={sheet.id} type="button" className={`btn small ${prefs.sheets[sheet.id] ? 'primary' : ''}`} aria-pressed={Boolean(prefs.sheets[sheet.id])} onClick={() => toggleSheet(sheet.id)}>
-              {sheet.label}
-            </button>
-          ))}
-        </div>
-        <label className="field">
-          <span>Sheet opacity {Math.round(prefs.opacity * 100)}%</span>
-          <input
-            className="opacity"
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(prefs.opacity * 100)}
-            onChange={(event) => onChange({ ...prefs, opacity: Number(event.target.value) / 100 })}
-          />
-        </label>
-      </details>
+      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} onToggleSheet={toggleSheet} />
       {prefs.satellite ? (
         <div className="stack">
           <button type="button" className={`btn ${aligning ? 'primary' : ''}`} onClick={onAlign}>
@@ -665,6 +644,7 @@ function PipeSelector({
   visible,
   onChange,
   onSelectLine,
+  onToggleSheet,
 }: {
   lines: string[];
   prefs: MapPrefs;
@@ -672,35 +652,43 @@ function PipeSelector({
   visible: (id: string) => boolean;
   onChange: (next: MapPrefs) => void;
   onSelectLine: (id: string | null) => void;
+  onToggleSheet: (id: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const shown = lines.filter((id) => !needle || id.toLowerCase().includes(needle));
+  const sheets = PLAN_SHEETS.filter((sheet) => !needle || sheet.label.toLowerCase().includes(needle) || sheet.id.toLowerCase().includes(needle));
+  const lineCount = shown.length;
   function setGroup(ids: string[], on: boolean) {
     const next = { ...prefs.lines };
     for (const id of ids) next[id] = on;
     onChange({ ...prefs, lines: next });
   }
   return (
-    <details className="tuck" open>
-      <summary>Pipe lines</summary>
-      <div className="stack">
-        <input value={query} placeholder="Search lines" aria-label="Search pipe lines" onChange={(event) => setQuery(event.target.value)} />
-        {selectedLine ? (
-          <p className="fine">
-            {selectedLine} is selected. Other runs are dimmed.{' '}
-            <button type="button" className="btn small" onClick={() => onSelectLine(null)}>
-              Clear
-            </button>{' '}
-            <a href={`#/project/line/${encodeURIComponent(selectedLine)}`}>Open {selectedLine}</a>
-          </p>
-        ) : (
-          <p className="fine">Tap a line, or a pit or pipe on the map.</p>
-        )}
-        {lineBuckets(shown).map((group) => (
-          <div key={group.title} className="stack">
+    <details className="tuck">
+      <summary>
+        Site key
+        <span className="fine">{lineCount + sheets.length}</span>
+      </summary>
+      <input value={query} placeholder="Search lines and sheets" aria-label="Search pipe lines and drawing sheets" onChange={(event) => setQuery(event.target.value)} />
+      {selectedLine ? (
+        <p className="fine">
+          {selectedLine} is selected. Other runs are dimmed.{' '}
+          <button type="button" className="btn small" onClick={() => onSelectLine(null)}>
+            Clear
+          </button>{' '}
+          <a href={`#/project/line/${encodeURIComponent(selectedLine)}`}>Open {selectedLine}</a>
+        </p>
+      ) : null}
+      {lineBuckets(shown).map((group) => {
+        const onCount = group.ids.filter((id) => visible(id)).length;
+        return (
+          <details key={group.title} className="key-group">
+            <summary>
+              {group.title}
+              <span className="fine">{onCount}/{group.ids.length}</span>
+            </summary>
             <div className="row">
-              <strong>{group.title}</strong>
               <button type="button" className="btn small" onClick={() => setGroup(group.ids, true)}>
                 All
               </button>
@@ -708,25 +696,47 @@ function PipeSelector({
                 None
               </button>
             </div>
-            <div className="layer-bar">
-              {group.ids.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`btn small ${selectedLine === id ? 'primary' : ''}`}
-                  aria-pressed={selectedLine === id}
-                  onClick={() => {
-                    onSelectLine(id);
-                    if (!visible(id)) onChange({ ...prefs, lines: { ...prefs.lines, [id]: true } });
-                  }}
-                >
-                  {id}
-                </button>
-              ))}
-            </div>
-          </div>
+            {group.ids.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`key-line ${selectedLine === id ? 'on' : ''}`}
+                aria-pressed={selectedLine === id}
+                onClick={() => {
+                  onSelectLine(id);
+                  if (!visible(id)) onChange({ ...prefs, lines: { ...prefs.lines, [id]: true } });
+                }}
+              >
+                <span>{id}</span>
+                <span>{visible(id) ? 'On' : 'Off'}</span>
+              </button>
+            ))}
+          </details>
+        );
+      })}
+      <details className="key-group">
+        <summary>
+          Drawing sheets
+          <span className="fine">{sheets.length}</span>
+        </summary>
+        {sheets.map((sheet) => (
+          <button key={sheet.id} type="button" className={`key-line ${prefs.sheets[sheet.id] ? 'on' : ''}`} aria-pressed={Boolean(prefs.sheets[sheet.id])} onClick={() => onToggleSheet(sheet.id)}>
+            <span>{sheet.label}</span>
+            <span>{prefs.sheets[sheet.id] ? 'On' : 'Off'}</span>
+          </button>
         ))}
-      </div>
+        <label className="field">
+          <span>Sheet opacity {Math.round(prefs.opacity * 100)}%</span>
+          <input
+            className="opacity"
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(prefs.opacity * 100)}
+            onChange={(event) => onChange({ ...prefs, opacity: Number(event.target.value) / 100 })}
+          />
+        </label>
+      </details>
     </details>
   );
 }

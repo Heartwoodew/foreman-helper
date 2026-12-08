@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planToScene } from './scene.ts';
+import { pipeRadiusMetres, planToScene } from './scene.ts';
 import { surveyBook } from './survey.ts';
 
 describe('plan and 3D orientation', () => {
@@ -31,5 +31,10 @@ describe('plan and 3D orientation', () => {
     const westScene = planToScene(west.e as number, west.n as number, originE, originN);
     const eastScene = planToScene(east.e as number, east.n as number, originE, originN);
     expect(westScene.x).toBeLessThan(eastScene.x);
+  });
+
+  it('uses the sheet diameter, so a 375 mm pipe is 187.5 mm in radius', () => {
+    expect(pipeRadiusMetres(375)).toBeCloseTo(0.1875);
+    expect(pipeRadiusMetres(null)).toBeCloseTo(0.15);
   });
 });
