@@ -11,6 +11,7 @@ function blankProject(): Project {
     client: 'Civcorp',
     place: '',
     number: '',
+    reportTo: '',
     archived: false,
     latitude: null,
     longitude: null,
@@ -172,6 +173,7 @@ function ProjectEditor({
       client,
       place,
       number: draft.number.trim(),
+      reportTo: draft.reportTo.trim().slice(0, 120),
       latitude: place ? draft.latitude : null,
       longitude: place ? draft.longitude : null,
     };
@@ -298,6 +300,19 @@ function ProjectEditor({
           placeholder="Optional"
           onChange={(event) => setDraft({ ...draft, number: event.target.value })}
         />
+      </div>
+      <div className="field">
+        <label htmlFor="project-email">Log email</label>
+        <input
+          id="project-email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={draft.reportTo}
+          placeholder="Optional"
+          onChange={(event) => setDraft({ ...draft, reportTo: event.target.value })}
+        />
+        <p className="hint">Optional. Daily and weekly drafts are addressed here. Leave it blank and the mail app asks for the address. The draft waits for you to send it.</p>
       </div>
       {error ? <p className="callout warn">{error}</p> : null}
       <button type="submit" className="btn primary block">

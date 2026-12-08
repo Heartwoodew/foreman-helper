@@ -35,6 +35,10 @@ export function Home() {
         </p>
       </div>
 
+      <a className="btn primary block" href="#/logs/diary/today">
+        Today’s log
+      </a>
+
       <WeatherCard site={projectSite(project)} />
       <RadarMap />
 

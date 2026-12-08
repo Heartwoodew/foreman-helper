@@ -52,7 +52,7 @@ Open the installed icon once after an update, while you have signal, so the new 
 
 - Quick-reference cards for the five topics, a glossary, and search.
 - Calculators: pipe grade and inverts, trench and backfill, cut and fill, ASS lime dosing, an indicative dewatering estimate, compaction and moisture, truck cycles, and concrete for pits and headwalls. Each one shows the formula and the units.
-- Logs you can tick, date, note and photograph: prestart, dewatering and water quality, ASS treatment, pipe lots, compaction tests, traffic inspection, and a daily diary. Each log exports to CSV and to a print view. Use the phone’s print dialog and choose Save as PDF.
+- Logs you can tick, date, note and photograph: prestart, dewatering and water quality, ASS treatment, pipe lots, compaction tests, traffic inspection, and a daily diary. Each log exports to CSV and to a print view. Use the phone’s print dialog and choose Save as PDF. Home opens today’s diary for the current project. From Logs, a daily or weekly draft can be opened in the mail app, including a complete job log with a CSV when the phone can share files. The app does not send the email.
 - A full backup and restore as one JSON file.
 - Quiz flashcards and multiple choice, with a score and weak topics.
 - First-week checklist, hold-point reminders, a toolbox-talk picker, a units converter, and a plant and crew hours tally.

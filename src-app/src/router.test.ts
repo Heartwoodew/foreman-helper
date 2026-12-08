@@ -1,0 +1,10 @@
+import { describe, expect, it } from 'vitest';
+import { parseHash } from './router.ts';
+
+describe('log routes', () => {
+  it('opens today’s diary without treating it as the print view', () => {
+    expect(parseHash('#/logs/diary/today')).toEqual({ page: 'logs', log: 'diary', print: false, today: true });
+    expect(parseHash('#/logs/diary/print')).toEqual({ page: 'logs', log: 'diary', print: true, today: false });
+    expect(parseHash('#/logs')).toEqual({ page: 'logs', log: null, print: false, today: false });
+  });
+});

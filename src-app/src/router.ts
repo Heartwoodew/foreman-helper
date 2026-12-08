@@ -2,7 +2,7 @@ export type Route =
   | { page: 'home' }
   | { page: 'guide'; topic: string | null }
   | { page: 'calcs'; calc: string | null }
-  | { page: 'logs'; log: string | null; print: boolean }
+  | { page: 'logs'; log: string | null; print: boolean; today: boolean }
   | { page: 'more' }
   | { page: 'quiz' }
   | { page: 'first-week' }
@@ -26,7 +26,7 @@ export function parseHash(hash: string): Route {
   if (!head) return { page: 'home' };
   if (head === 'guide') return { page: 'guide', topic: second ?? null };
   if (head === 'calcs') return { page: 'calcs', calc: second ?? null };
-  if (head === 'logs') return { page: 'logs', log: second ?? null, print: third === 'print' };
+  if (head === 'logs') return { page: 'logs', log: second ?? null, print: third === 'print', today: third === 'today' };
   if (head === 'crew') return { page: 'crew', id: second ?? null };
   if (head === 'projects') return { page: 'projects', id: second ?? null };
   if (head === 'contractors') {
@@ -53,7 +53,7 @@ export function tabFor(route: Route): TabId {
 export function routeKey(route: Route): string {
   if (route.page === 'guide') return `guide:${route.topic ?? ''}`;
   if (route.page === 'calcs') return `calcs:${route.calc ?? ''}`;
-  if (route.page === 'logs') return `logs:${route.log ?? ''}:${route.print ? 'print' : ''}`;
+  if (route.page === 'logs') return `logs:${route.log ?? ''}:${route.print ? 'print' : ''}:${route.today ? 'today' : ''}`;
   if (route.page === 'contractors') return `contractors:${route.mode}:${route.id ?? ''}`;
   if (route.page === 'crew') return `crew:${route.id ?? ''}`;
   if (route.page === 'projects') return `projects:${route.id ?? ''}`;
