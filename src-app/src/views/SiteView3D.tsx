@@ -1,8 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { planToScene } from '../lib/scene.ts';
+import { pipeRadiusMetres, planToScene } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
+
+/**
+ * Optional Blender models. Drop a file in public/models and the next load uses it.
+ * A missing file keeps the procedural pit or pipe.
+ * Expected names: pit-manhole.glb, pit-inlet.glb, pit-grate.glb, pit-headwall.glb, pipe-pp.glb, pipe-rcp.glb.
+ * A pipe model should be a 1 m long, 1 m radius tube along +Y so it can be scaled to the sheet diameter.
+ */
+const MODEL_NAMES = {
+  manhole: 'pit-manhole.glb',
+  inlet: 'pit-inlet.glb',
+  grate: 'pit-grate.glb',
+  headwall: 'pit-headwall.glb',
+  pp: 'pipe-pp.glb',
+  rcp: 'pipe-rcp.glb',
+} as const;
+
+type ModelSet = Partial<Record<keyof typeof MODEL_NAMES, THREE.Group>>;
 
 /** Pipes with a read invert sit at that level. Others are drawn 1 m under the ground so the run is visible. */
 export function SiteView3D({
@@ -27,185 +44,462 @@ export function SiteView3D({
   const pick = useRef(onPipe);
   pick.current = onPipe;
   const activeKey = activeIds.join(',');
+  const drapeMat = useRef<THREE.MeshStandardMaterial | null>(null);
+  const kick = useRef<(() => void) | null>(null);
+  const [planOpacity, setPlanOpacity] = useState(0.55);
+  const opacityNow = useRef(0.55);
 
   useEffect(() => {
     const parent = host.current;
     if (!parent) return;
     const placed = placedStructures(structures);
     if (placed.length === 0) return;
-    const byId = new Map(structures.map((row) => [row.id, row]));
-    let sumE = 0;
-    let sumN = 0;
-    for (const row of placed) {
-      sumE += row.e as number;
-      sumN += row.n as number;
-    }
-    const centreE = sumE / placed.length;
-    const centreN = sumN / placed.length;
-    const levels = structures.flatMap((row) => [row.surface, row.invert].filter((value): value is number => value != null));
-    const datum = levels.length ? levels.reduce((sum, value) => sum + value, 0) / levels.length : 0;
-    const height = (value: number | null, fallback: number) => (value == null ? fallback : value - datum);
+    let cancelled = false;
+    let cleanup = () => {};
 
-    const scene = new THREE.Scene();
-    const bg = getComputedStyle(parent).getPropertyValue('--bg').trim() || '#f4f0e4';
-    scene.background = new THREE.Color(bg);
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    parent.append(renderer.domElement);
-
-    const light = new THREE.DirectionalLight(0xffffff, 1.1);
-    light.position.set(40, 80, 30);
-    scene.add(light);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(500, 500),
-      new THREE.MeshLambertMaterial({ color: 0xc8bfae }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -4;
-    scene.add(ground);
-
-    const pipeMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
-    const hotMat = new THREE.MeshLambertMaterial({ color: 0x9a3412 });
-    const dimMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.18 });
-    const pitMat = new THREE.MeshLambertMaterial({ color: 0xf4f1ea });
-    const grateMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-    const headMat = new THREE.MeshLambertMaterial({ color: 0x78716c });
-    const meshes: THREE.Object3D[] = [];
-    const pipeIds: string[] = [];
-
-    function place(e: number, n: number) {
-      return planToScene(e, n, centreE, centreN);
-    }
-
-    for (const pipe of pipes) {
-      if (!visible(pipe.line)) continue;
-      const a = byId.get(pipe.from);
-      const b = byId.get(pipe.to);
-      if (a?.e == null || a.n == null || b?.e == null || b.n == null) continue;
-      const startPoint = place(a.e, a.n);
-      const endPoint = place(b.e, b.n);
-      const start = new THREE.Vector3(startPoint.x, height(a.invert, -1), startPoint.z);
-      const end = new THREE.Vector3(endPoint.x, height(b.invert, -1), endPoint.z);
-      const length = start.distanceTo(end);
-      if (length < 0.05) continue;
-      const radius = Math.max(0.55, (pipe.diameter ?? 300) / 2000);
-      const onRun = !focusLine || pipe.line === focusLine;
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 8), !onRun ? dimMat : activeKey.split(',').includes(pipe.id) ? hotMat : pipeMat);
-      mesh.position.copy(start).lerp(end, 0.5);
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
-      mesh.userData.pipeId = pipe.id;
-      scene.add(mesh);
-      meshes.push(mesh);
-      pipeIds.push(pipe.id);
-    }
-
-    for (const row of placed) {
-      if (!visible(row.line)) continue;
-      const top = height(row.surface, 0);
-      const bottom = height(row.invert, -1.2);
-      const depth = Math.max(0.4, top - bottom);
-      const kind = pitKind(row);
-      const onRun = !focusLine || row.line === focusLine;
-      const mesh = chamberMesh(kind, depth, onRun ? pitMat : dimMat, onRun ? headMat : dimMat);
-      const spot = place(row.e as number, row.n as number);
-      mesh.position.set(spot.x, bottom + depth / 2, spot.z);
-      const capWidth = kind === 'double' ? 6.4 : kind === 'grate' ? 5.2 : kind === 'headwall' ? 6.2 : kind === 'manhole' ? 4.6 : 3.8;
-      const capDepth = kind === 'grate' ? 1.8 : kind === 'double' ? 3.4 : kind === 'manhole' ? 4.6 : 3.8;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(capWidth, 0.18, capDepth), grateMat);
-      cap.position.y = depth / 2 + 0.05;
-      mesh.add(cap);
-      scene.add(mesh);
-      meshes.push(mesh);
-      const label = labelSprite(row.id);
-      label.position.set(spot.x, top + 1.4, spot.z);
-      scene.add(label);
-      meshes.push(label);
-    }
-
-    const framed = focusLine ? placed.filter((row) => row.line === focusLine) : placed;
-    const frameRows = framed.length ? framed : placed;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-    for (const row of frameRows) {
-      const spot = place(row.e as number, row.n as number);
-      const x = spot.x;
-      const z = spot.z;
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minZ = Math.min(minZ, z);
-      maxZ = Math.max(maxZ, z);
-    }
-    const mid = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
-    const span = Math.max(16, maxX - minX, maxZ - minZ);
-    // Camera sits on the south side (+z) and looks north, so east stays on the right.
-    camera.position.set(mid.x + span * 0.15, span * 0.75, mid.z + span * 0.95);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(mid);
-    controls.enableDamping = false;
-    controls.maxPolarAngle = Math.PI / 2.05;
-    controls.update();
-
-    const ray = new THREE.Raycaster();
-    function tap(event: PointerEvent) {
-      const rect = renderer.domElement.getBoundingClientRect();
-      const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-      ray.setFromCamera(new THREE.Vector2(x, y), camera);
-      const hit = ray.intersectObjects(meshes, false).find((item) => item.object.userData.pipeId);
-      if (hit) pick.current?.(String(hit.object.userData.pipeId));
-    }
-    renderer.domElement.addEventListener('pointerup', tap);
-
-    let frame = 0;
-    const draw = () => {
-      frame = requestAnimationFrame(draw);
-      const width = parent.clientWidth || 320;
-      const heightPx = parent.clientHeight || 420;
-      if (renderer.domElement.width !== Math.floor(width * renderer.getPixelRatio())) {
-        renderer.setSize(width, heightPx, false);
-        camera.aspect = width / heightPx;
-        camera.updateProjectionMatrix();
-      }
-      renderer.render(scene, camera);
-    };
-    draw();
+    void (async () => {
+      const models = await loadModels();
+      if (cancelled || !host.current) return;
+      cleanup = mountScene(parent, {
+        structures,
+        pipes,
+        visible,
+        placed,
+        models,
+        activeKey,
+        focusLine,
+        planOpacity: opacityNow.current,
+        drapeMat,
+        kick,
+        pick,
+      });
+    })();
 
     return () => {
-      cancelAnimationFrame(frame);
-      renderer.domElement.removeEventListener('pointerup', tap);
-      controls.dispose();
-      renderer.dispose();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-        }
-      });
-      renderer.domElement.remove();
-      void pipeIds;
+      cancelled = true;
+      cleanup();
     };
-    // `visible` is read from the render that changed layerKey.
+    // planOpacity is applied live through drapeMat, so the scene is not rebuilt for the slider.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structures, pipes, layerKey, activeKey, focusLine]);
 
   return (
     <div className="map-frame">
       <div ref={host} className="site-3d" />
-      <p className="fine">Drag to orbit. Pinch to zoom. A pipe without an invert is drawn 1 m under the ground.</p>
+      <label className="field">
+        <span>Plan on the ground {Math.round(planOpacity * 100)}%</span>
+        <input
+          className="opacity"
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(planOpacity * 100)}
+          onChange={(event) => {
+            const next = Number(event.target.value) / 100;
+            opacityNow.current = next;
+            setPlanOpacity(next);
+            if (drapeMat.current) drapeMat.current.opacity = next;
+            kick.current?.();
+          }}
+        />
+      </label>
+      <p className="fine">Drag to orbit. Pinch to zoom. A pipe without an invert is drawn 1 m under the ground. Diameters follow the sheet.</p>
     </div>
   );
 }
 
-function chamberMesh(kind: ReturnType<typeof pitKind>, depth: number, pitMat: THREE.Material, headMat: THREE.Material) {
-  if (kind === 'manhole') return new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, depth, 20), pitMat);
-  if (kind === 'headwall') return new THREE.Mesh(new THREE.BoxGeometry(6, depth * 0.7, 2.4), headMat);
-  if (kind === 'grate') return new THREE.Mesh(new THREE.BoxGeometry(5, depth, 1.6), pitMat);
-  if (kind === 'double') return new THREE.Mesh(new THREE.BoxGeometry(6.2, depth, 3.2), pitMat);
-  return new THREE.Mesh(new THREE.BoxGeometry(3.6, depth, 3.6), pitMat);
+function mountScene(
+  parent: HTMLDivElement,
+  input: {
+    structures: StructureRow[];
+    pipes: PipeRow[];
+    visible: (lineId: string) => boolean;
+    placed: StructureRow[];
+    models: ModelSet;
+    activeKey: string;
+    focusLine?: string;
+    planOpacity: number;
+    drapeMat: { current: THREE.MeshStandardMaterial | null };
+    kick: { current: (() => void) | null };
+    pick: { current: ((id: string) => void) | undefined };
+  },
+) {
+  const { structures, pipes, visible, placed, models, activeKey, focusLine } = input;
+  const byId = new Map(structures.map((row) => [row.id, row]));
+  let sumE = 0;
+  let sumN = 0;
+  for (const row of placed) {
+    sumE += row.e as number;
+    sumN += row.n as number;
+  }
+  const centreE = sumE / placed.length;
+  const centreN = sumN / placed.length;
+  const levels = structures.flatMap((row) => [row.surface, row.invert].filter((value): value is number => value != null));
+  const datum = levels.length ? levels.reduce((sum, value) => sum + value, 0) / levels.length : 0;
+  const height = (value: number | null, fallback: number) => (value == null ? fallback : value - datum);
+
+  const scene = new THREE.Scene();
+  const bg = getComputedStyle(parent).getPropertyValue('--bg').trim() || '#e7edf2';
+  scene.background = new THREE.Color(bg);
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 4000);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  parent.append(renderer.domElement);
+
+  const sun = new THREE.DirectionalLight(0xfff4e5, 1.35);
+  sun.position.set(60, 90, 40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(512, 512);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 280;
+  sun.shadow.camera.left = -120;
+  sun.shadow.camera.right = 120;
+  sun.shadow.camera.top = 120;
+  sun.shadow.camera.bottom = -120;
+  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xdbe7f5, 0x6b5a45, 0.55));
+
+  const unitPipe = new THREE.CylinderGeometry(1, 1, 1, 12);
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const ribs = ribTexture();
+  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.42, metalness: 0.04, bumpMap: ribs, bumpScale: 0.08 });
+  const rcpMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9, metalness: 0 });
+  const hotMat = new THREE.MeshStandardMaterial({ color: 0xe4572e, roughness: 0.4 });
+  const dimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.22, roughness: 0.8 });
+  const trenchMat = new THREE.MeshStandardMaterial({ color: 0x6b5344, roughness: 1 });
+  const meshes: THREE.Object3D[] = [];
+
+  function place(e: number, n: number) {
+    return planToScene(e, n, centreE, centreN);
+  }
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const row of placed) {
+    const spot = place(row.e as number, row.n as number);
+    minX = Math.min(minX, spot.x);
+    maxX = Math.max(maxX, spot.x);
+    minZ = Math.min(minZ, spot.z);
+    maxZ = Math.max(maxZ, spot.z);
+  }
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(80, maxX - minX + 40), Math.max(80, maxZ - minZ + 40)), new THREE.MeshStandardMaterial({ color: 0x8d9a78, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set((minX + maxX) / 2, -0.25, (minZ + maxZ) / 2);
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const drapeMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: input.planOpacity, roughness: 1, depthWrite: false });
+  input.drapeMat.current = drapeMaterial;
+  const drape = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(40, maxX - minX + 16), Math.max(40, maxZ - minZ + 16)), drapeMaterial);
+  drape.rotation.x = -Math.PI / 2;
+  drape.position.set((minX + maxX) / 2, -0.06, (minZ + maxZ) / 2);
+  drape.receiveShadow = true;
+  scene.add(drape);
+  const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}plans/earthworks-bands.png`, (loaded) => {
+    loaded.colorSpace = THREE.SRGBColorSpace;
+    drapeMaterial.map = loaded;
+    drapeMaterial.needsUpdate = true;
+    kickFrame();
+  });
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  for (const pipe of pipes) {
+    if (!visible(pipe.line)) continue;
+    const a = byId.get(pipe.from);
+    const b = byId.get(pipe.to);
+    if (a?.e == null || a.n == null || b?.e == null || b.n == null) continue;
+    const startPoint = place(a.e, a.n);
+    const endPoint = place(b.e, b.n);
+    const start = new THREE.Vector3(startPoint.x, height(a.invert, -1), startPoint.z);
+    const end = new THREE.Vector3(endPoint.x, height(b.invert, -1), endPoint.z);
+    const length = start.distanceTo(end);
+    if (length < 0.05) continue;
+    const radius = pipeRadiusMetres(pipe.diameter);
+    const onRun = !focusLine || pipe.line === focusLine;
+    const pp = isPp(pipe.material);
+    const model = pp ? models.pp : isRcp(pipe.material) ? models.rcp : undefined;
+    const material = !onRun ? dimMat : activeKey.split(',').includes(pipe.id) ? hotMat : pp ? pipeMat : isRcp(pipe.material) ? rcpMat : pipeMat;
+    const mesh = model ? scaledModel(model, radius, length) : new THREE.Mesh(unitPipe, material);
+    if (!model) mesh.scale.set(radius, length, radius);
+    mesh.position.copy(start).lerp(end, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+    mesh.userData.pipeId = pipe.id;
+    mesh.castShadow = onRun;
+    scene.add(mesh);
+    meshes.push(mesh);
+
+    if (focusLine && pipe.line === focusLine) {
+      const flat = end.clone().sub(start);
+      flat.y = 0;
+      if (flat.length() > 0.2) {
+        const trench = new THREE.Mesh(unitBox, trenchMat);
+        trench.scale.set(0.62, 0.18, Math.max(0.4, flat.length() - 1.4));
+        trench.position.copy(start).lerp(end, 0.5);
+        trench.position.y = -0.08;
+        trench.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), flat.normalize());
+        trench.receiveShadow = true;
+        scene.add(trench);
+      }
+    }
+  }
+
+  for (const row of placed) {
+    if (!visible(row.line)) continue;
+    const top = height(row.surface, 0);
+    const bottom = height(row.invert, -1.2);
+    const depth = Math.max(0.6, top - bottom);
+    const kind = pitKind(row);
+    const onRun = !focusLine || row.line === focusLine;
+    const spot = place(row.e as number, row.n as number);
+    const model = models[kind === 'manhole' ? 'manhole' : kind === 'grate' ? 'grate' : kind === 'headwall' ? 'headwall' : 'inlet'];
+    const mesh = model ? scaledPit(model, depth) : chamberGroup(kind, depth, !onRun);
+    mesh.position.set(spot.x, bottom + depth / 2, spot.z);
+    mesh.castShadow = true;
+    scene.add(mesh);
+    meshes.push(mesh);
+    const label = labelSprite(row.id);
+    label.position.set(spot.x, top + 1.6, spot.z);
+    scene.add(label);
+  }
+
+  const framed = focusLine ? placed.filter((row) => row.line === focusLine) : placed;
+  const frameRows = framed.length ? framed : placed;
+  let fMinX = Infinity;
+  let fMaxX = -Infinity;
+  let fMinZ = Infinity;
+  let fMaxZ = -Infinity;
+  for (const row of frameRows) {
+    const spot = place(row.e as number, row.n as number);
+    fMinX = Math.min(fMinX, spot.x);
+    fMaxX = Math.max(fMaxX, spot.x);
+    fMinZ = Math.min(fMinZ, spot.z);
+    fMaxZ = Math.max(fMaxZ, spot.z);
+  }
+  const siteMid = new THREE.Vector3((fMinX + fMaxX) / 2, 0, (fMinZ + fMaxZ) / 2);
+  const aimRow = frameRows[Math.floor(frameRows.length / 2)] ?? frameRows[0];
+  const aimSpot = aimRow ? place(aimRow.e as number, aimRow.n as number) : { x: siteMid.x, z: siteMid.z };
+  const mid = focusLine ? new THREE.Vector3(aimSpot.x, 0.4, aimSpot.z) : siteMid;
+  const span = Math.max(16, fMaxX - fMinX, fMaxZ - fMinZ);
+  const wide = new THREE.Vector3(siteMid.x + span * 0.15, span * 0.72, siteMid.z + span * 0.95);
+  const goal = focusLine ? new THREE.Vector3(mid.x + 5, 6.2, mid.z + 8) : wide;
+  const startPos = focusLine ? wide : new THREE.Vector3(siteMid.x, span * 1.35, siteMid.z + span * 1.55);
+  camera.position.copy(startPos);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.copy(mid);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.12;
+  controls.rotateSpeed = 0.65;
+  controls.zoomSpeed = 0.7;
+  controls.panSpeed = 0.8;
+  controls.touches.ONE = THREE.TOUCH.ROTATE;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  controls.maxPolarAngle = Math.PI / 2.05;
+  controls.minDistance = 1.2;
+  controls.maxDistance = span * 4;
+
+  const started = performance.now();
+  let intro = true;
+  controls.addEventListener('start', () => {
+    intro = false;
+  });
+
+  const ray = new THREE.Raycaster();
+  function tap(event: PointerEvent) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(new THREE.Vector2(x, y), camera);
+    const hit = ray.intersectObjects(meshes, true)[0];
+    const id = hit ? pipeIdOf(hit.object) : undefined;
+    if (id) input.pick.current?.(id);
+  }
+  renderer.domElement.addEventListener('pointerup', tap);
+
+  let raf = 0;
+  function kickFrame() {
+    if (!raf) raf = requestAnimationFrame(pump);
+  }
+  function pump() {
+    raf = 0;
+    if (intro) {
+      const t = Math.min(1, (performance.now() - started) / 520);
+      const eased = t * t * (3 - 2 * t);
+      camera.position.lerpVectors(startPos, goal, eased);
+      if (t >= 1) intro = false;
+    }
+    const width = parent.clientWidth || 320;
+    const heightPx = parent.clientHeight || 420;
+    const ratio = renderer.getPixelRatio();
+    if (renderer.domElement.width !== Math.floor(width * ratio)) {
+      renderer.setSize(width, heightPx, false);
+      camera.aspect = width / Math.max(1, heightPx);
+      camera.updateProjectionMatrix();
+    }
+    const moving = controls.update();
+    renderer.render(scene, camera);
+    if (intro || moving) kickFrame();
+  }
+  input.kick.current = kickFrame;
+  kickFrame();
+
+  return () => {
+    input.kick.current = null;
+    input.drapeMat.current = null;
+    cancelAnimationFrame(raf);
+    renderer.domElement.removeEventListener('pointerup', tap);
+    controls.dispose();
+    renderer.dispose();
+    ribs.dispose();
+    texture.dispose();
+    scene.traverse((object) => {
+      if (object instanceof THREE.Sprite) {
+        object.material.map?.dispose();
+        object.material.dispose();
+      }
+      if (object instanceof THREE.Mesh) {
+        if (object.geometry !== unitPipe && object.geometry !== unitBox) object.geometry.dispose();
+        const material = object.material;
+        const list = Array.isArray(material) ? material : [material];
+        for (const item of list) {
+          if (item !== pipeMat && item !== rcpMat && item !== hotMat && item !== dimMat && item !== trenchMat && item !== drapeMaterial) item.dispose();
+        }
+      }
+    });
+    unitPipe.dispose();
+    unitBox.dispose();
+    pipeMat.dispose();
+    rcpMat.dispose();
+    hotMat.dispose();
+    dimMat.dispose();
+    trenchMat.dispose();
+    drapeMaterial.dispose();
+    renderer.domElement.remove();
+  };
+}
+
+async function loadModels(): Promise<ModelSet> {
+  const out: ModelSet = {};
+  await Promise.all(
+    (Object.keys(MODEL_NAMES) as (keyof typeof MODEL_NAMES)[]).map(async (key) => {
+      const group = await tryGlb(`${import.meta.env.BASE_URL}models/${MODEL_NAMES[key]}`);
+      if (group) out[key] = group;
+    }),
+  );
+  return out;
+}
+
+async function tryGlb(url: string): Promise<THREE.Group | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const type = res.headers.get('content-type') ?? '';
+    if (type.includes('text/html')) return null;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength < 12) return null;
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    return await new Promise((resolve) => {
+      new GLTFLoader().parse(buf, '', (gltf) => resolve(gltf.scene), () => resolve(null));
+    });
+  } catch {
+    return null;
+  }
+}
+
+function pipeIdOf(object: THREE.Object3D): string | undefined {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    if (current.userData.pipeId) return String(current.userData.pipeId);
+    current = current.parent;
+  }
+  return undefined;
+}
+
+function scaledModel(source: THREE.Group, radius: number, length: number) {
+  const clone = source.clone(true);
+  clone.scale.set(radius, length, radius);
+  return clone;
+}
+
+function scaledPit(source: THREE.Group, depth: number) {
+  const clone = source.clone(true);
+  clone.scale.set(1, depth, 1);
+  return clone;
+}
+
+function isPp(material: string) {
+  return /pp|sn\s*8|pvc|poly/i.test(material);
+}
+
+function isRcp(material: string) {
+  return /rcp|concrete|\brc\b/i.test(material);
+}
+
+function ribTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = '#6b7280';
+    context.fillRect(0, 0, 16, 64);
+    context.fillStyle = '#e5e7eb';
+    for (let y = 0; y < 64; y += 8) context.fillRect(0, y, 16, 3);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 6);
+  return texture;
+}
+
+function chamberGroup(kind: ReturnType<typeof pitKind>, depth: number, dim: boolean) {
+  const group = new THREE.Group();
+  const concrete = new THREE.MeshStandardMaterial({
+    color: dim ? 0x94a3b8 : 0xc4beb4,
+    roughness: 0.92,
+    transparent: dim,
+    opacity: dim ? 0.28 : 1,
+  });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.45, metalness: 0.35, transparent: dim, opacity: dim ? 0.28 : 1 });
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 1, transparent: dim, opacity: dim ? 0.28 : 1 });
+  const wall = 0.12;
+  if (kind === 'manhole') {
+    const outer = 0.525;
+    group.add(new THREE.Mesh(new THREE.CylinderGeometry(outer, outer, depth, 16, 1, true), concrete));
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(outer * 0.9, outer * 0.9, 0.05, 16), iron);
+    lid.position.y = depth / 2;
+    group.add(lid);
+    const bench = new THREE.Mesh(new THREE.CylinderGeometry(outer - wall, (outer - wall) * 0.35, 0.2, 12), benchMat);
+    bench.position.y = -depth / 2 + 0.12;
+    group.add(bench);
+    return group;
+  }
+  const width = kind === 'double' ? 1.8 : kind === 'headwall' ? 1.5 : 0.9;
+  const length = kind === 'grate' ? 0.45 : kind === 'headwall' ? 0.4 : kind === 'double' ? 0.9 : 0.6;
+  const body = kind === 'headwall' ? Math.min(depth, 0.9) : depth;
+  const sides: [number, number, number, number, number, number][] = [
+    [width, body, wall, 0, 0, length / 2],
+    [width, body, wall, 0, 0, -length / 2],
+    [wall, body, length, width / 2, 0, 0],
+    [wall, body, length, -width / 2, 0, 0],
+  ];
+  for (const [w, h, d, x, y, z] of sides) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concrete);
+    panel.position.set(x, y, z);
+    group.add(panel);
+  }
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, 0.04, length * 0.72), iron);
+  lid.position.y = body / 2;
+  group.add(lid);
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.2, width - wall * 2), 0.16, Math.max(0.12, (length - wall * 2) * 0.5)), benchMat);
+  bench.position.set(0, -body / 2 + 0.1, (length - wall * 2) * 0.12);
+  group.add(bench);
+  return group;
 }
 
 function labelSprite(text: string) {
@@ -214,7 +508,7 @@ function labelSprite(text: string) {
   canvas.height = 64;
   const context = canvas.getContext('2d');
   if (context) {
-    context.fillStyle = '#1a1612';
+    context.fillStyle = '#0f2744';
     context.font = 'bold 36px sans-serif';
     context.textAlign = 'center';
     context.fillText(text, 128, 44);
@@ -222,6 +516,6 @@ function labelSprite(text: string) {
   const texture = new THREE.CanvasTexture(canvas);
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(8, 2, 1);
+  sprite.scale.set(2.2, 0.55, 1);
   return sprite;
 }

@@ -51,14 +51,14 @@ export function parseHash(hash: string): Route {
   return { page: 'home' };
 }
 
-export type TabId = 'home' | 'guide' | 'calcs' | 'logs' | 'more';
+export type TabId = 'home' | 'diary' | 'map' | 'work' | 'photos' | 'more';
 
 export function tabFor(route: Route): TabId {
   if (route.page === 'home') return 'home';
-  if (route.page === 'guide') return 'guide';
-  if (route.page === 'calcs') return 'calcs';
-  if (route.page === 'logs') return 'logs';
-  if (route.page === 'projects' || route.page === 'project') return 'home';
+  if (route.page === 'logs' && route.focus === 'work') return 'work';
+  if (route.page === 'logs' && (route.today || route.log === 'diary')) return 'diary';
+  if (route.page === 'project' && route.panel === 'photos') return 'photos';
+  if (route.page === 'project' || route.page === 'projects') return 'map';
   return 'more';
 }
 

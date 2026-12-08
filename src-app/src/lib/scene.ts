@@ -6,3 +6,9 @@
 export function planToScene(e: number, n: number, originE: number, originN: number): { x: number; z: number } {
   return { x: e - originE, z: -(n - originN) };
 }
+
+/** Nominal diameter in millimetres to a radius in metres. Blank sheets use 300 mm. */
+export function pipeRadiusMetres(diameterMm: number | null): number {
+  const mm = diameterMm != null && diameterMm > 0 ? diameterMm : 300;
+  return mm / 2000;
+}

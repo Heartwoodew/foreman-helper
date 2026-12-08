@@ -180,7 +180,12 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
   const toolbox = mergeToolbox(left, right);
   return normaliseState({
     settings: {
-      theme: left.settings.theme === 'dark' || right.settings.theme === 'dark' ? 'dark' : 'light',
+      theme:
+        left.settings.theme === 'dark' || right.settings.theme === 'dark'
+          ? 'dark'
+          : left.settings.theme === 'site' || right.settings.theme === 'site'
+            ? 'site'
+            : 'earth',
       name: mergeName(left.settings.name, right.settings.name),
     },
     firstWeek: orTicks(left.firstWeek, right.firstWeek),

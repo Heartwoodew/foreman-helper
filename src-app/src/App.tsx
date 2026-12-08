@@ -49,11 +49,14 @@ function OnlineFlag() {
 
 const TABS: { id: TabId; href: string; label: string }[] = [
   { id: 'home', href: '#/', label: 'Home' },
-  { id: 'guide', href: '#/guide', label: 'Guide' },
-  { id: 'calcs', href: '#/calcs', label: 'Calcs' },
-  { id: 'logs', href: '#/logs', label: 'Logs' },
-  { id: 'more', href: '#/more', label: 'More' },
+  { id: 'diary', href: '#/logs/diary/today', label: 'Diary' },
+  { id: 'map', href: '#/project', label: 'Map' },
+  { id: 'work', href: '#/logs/diary/work', label: 'Work' },
+  { id: 'photos', href: '#/project/photos', label: 'Photos' },
 ];
+
+const THEME_ORDER = ['earth', 'site', 'dark'] as const;
+const THEME_LABEL = { site: 'Site', dark: 'Dark', earth: 'Earth' } as const;
 
 function ProjectSiteSync() {
   const { update } = useAppState();
@@ -97,19 +100,21 @@ function ProjectSiteSync() {
 }
 
 const DESK_LINKS = [
-  { href: '#/', label: 'Home', page: 'home' },
-  { href: '#/logs/diary/today', label: 'Today’s log', page: 'logs' },
-  { href: '#/project', label: 'Project', page: 'project' },
-  { href: '#/project/photos', label: 'Photo gallery', page: 'project-photos' },
-  { href: '#/logs', label: 'Logs', page: 'logs' },
-  { href: '#/guide', label: 'Guide', page: 'guide' },
-  { href: '#/calcs', label: 'Calcs', page: 'calcs' },
-  { href: '#/more', label: 'More', page: 'more' },
+  { href: '#/', label: 'Home' },
+  { href: '#/logs/diary/today', label: 'Diary' },
+  { href: '#/project', label: 'Map' },
+  { href: '#/logs/diary/work', label: 'Mark work' },
+  { href: '#/project/photos', label: 'Photos' },
+  { href: '#/logs', label: 'Logs' },
+  { href: '#/guide', label: 'Guide' },
+  { href: '#/calcs', label: 'Calcs' },
+  { href: '#/more', label: 'More' },
 ] as const;
 
 function deskCurrent(route: Route, href: string): boolean {
   if (href === '#/') return route.page === 'home';
-  if (href === '#/logs/diary/today') return route.page === 'logs' && route.today;
+  if (href === '#/logs/diary/work') return route.page === 'logs' && route.focus === 'work';
+  if (href === '#/logs/diary/today') return route.page === 'logs' && route.today && route.focus !== 'work';
   if (href === '#/project/photos') return route.page === 'project' && route.panel === 'photos';
   if (href === '#/project') return route.page === 'project' && route.panel !== 'photos';
   if (href === '#/logs') return route.page === 'logs' && !route.today && route.log == null;
@@ -161,9 +166,12 @@ function Shell() {
           <a className="kicker kicker-link" href="#/project">
             {projectLabel(project)}
           </a>
-          <p className="brand">Field Helper</p>
+          <a className="brand" href="#/">Field Helper</a>
         </div>
         <div className="row">
+          <a className="btn small" href="#/more">
+            More
+          </a>
           <a className="account-chip" href="#/account">
             {accountLabel}
           </a>
@@ -171,13 +179,14 @@ function Shell() {
             type="button"
             className="btn small"
             onClick={() =>
-              update((prev) => ({
-                ...prev,
-                settings: { ...prev.settings, theme: prev.settings.theme === 'dark' ? 'light' : 'dark' },
-              }))
+              update((prev) => {
+                const index = THEME_ORDER.indexOf(prev.settings.theme);
+                const theme = THEME_ORDER[(index + 1) % THEME_ORDER.length] ?? 'earth';
+                return { ...prev, settings: { ...prev.settings, theme } };
+              })
             }
           >
-            {state.settings.theme === 'dark' ? 'Light' : 'Dark'}
+            {THEME_LABEL[state.settings.theme]}
           </button>
         </div>
       </header>
