@@ -1,5 +1,7 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { captureSitePhoto, restamp } from '../lib/capture.ts';
+import { pipeWorkLabel, pitWorkLabel } from '../lib/workpick.ts';
+import { cancelWork, finishWork, loadWorkProgress, openWork, saveWorkProgress, setWorkStatus, type WorkPin, type WorkProgress } from '../lib/workprogress.ts';
 import { readDevicePosition } from '../lib/locate.ts';
 import { deletePhoto, getPhoto, savePhoto } from '../lib/storage.ts';
 import {
@@ -41,6 +43,8 @@ export function DiaryTools({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [hint, setHint] = useState('');
+  const [progress, setProgress] = useState<WorkProgress>(() => loadWorkProgress(project.id));
+  const [finder, setFinder] = useState('');
 
   useEffect(() => {
     const id = focus === 'work' ? 'work-map' : focus === 'photo' ? 'log-photos' : '';
@@ -48,18 +52,33 @@ export function DiaryTools({
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, [focus]);
 
+  useEffect(() => {
+    setProgress(loadWorkProgress(project.id));
+  }, [project.id]);
+
   function setWork(next: LogWork) {
     setDraft((prev) => ({ ...prev, work: next }));
   }
 
+  function remember(next: WorkProgress) {
+    setProgress(next);
+    saveWorkProgress(project.id, next);
+  }
+
+  function focusPin(pin: Omit<WorkPin, 'status' | 'finished'>, nextWork: LogWork) {
+    const opened = openWork(progress, pin);
+    remember(opened);
+    const active = opened.items.find((item) => item.id === opened.activeId && !item.finished);
+    setWork({ ...nextWork, status: active?.status || nextWork.status });
+  }
+
   function toggleStructure(id: string) {
     const row = survey.structures.find((item) => item.id === id);
-    const has = work.structureIds.includes(id);
-    const structureIds = has ? work.structureIds.filter((item) => item !== id) : [...work.structureIds, id];
+    const structureIds = [...new Set([...work.structureIds, id])];
     const lineIds = new Set(work.lineIds);
-    if (row && !has) lineIds.add(row.line);
+    if (row) lineIds.add(row.line);
     const picked = survey.structures.filter((item) => structureIds.includes(item.id));
-    setWork({ ...work, structureIds, lineIds: [...lineIds], box: boxAround(picked, 6) ?? work.box });
+    focusPin({ id, kind: 'pit', label: pitWorkLabel(id) }, { ...work, structureIds, lineIds: [...lineIds], box: boxAround(picked, 6) ?? work.box });
   }
 
   function togglePipe(id: string) {
@@ -68,7 +87,10 @@ export function DiaryTools({
     const lineIds = work.lineIds.includes(pipe.line) ? work.lineIds : [...work.lineIds, pipe.line];
     const structureIds = [...new Set([...work.structureIds, pipe.from, pipe.to])];
     const picked = survey.structures.filter((item) => structureIds.includes(item.id));
-    setWork({ ...work, lineIds, structureIds, box: boxAround(picked, 6) ?? work.box });
+    focusPin(
+      { id, kind: 'pipe', label: pipeWorkLabel(pipe.from, pipe.to) },
+      { ...work, lineIds, structureIds, box: boxAround(picked, 6) ?? work.box },
+    );
   }
 
   function applyBox(box: WorkBox) {
@@ -180,18 +202,96 @@ export function DiaryTools({
     update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, [photoId]: next } }));
   }
 
+  const openItems = progress.items.filter((item) => !item.finished);
+  const active = openItems.find((item) => item.id === progress.activeId) ?? openItems[0];
+  const matches = useMemo(() => {
+    const needle = finder.trim().toLowerCase();
+    if (!needle) return [];
+    const pitHits = survey.structures
+      .filter((row) => row.e != null && `${row.id} ${row.line} ${row.type}`.toLowerCase().includes(needle))
+      .slice(0, 6)
+      .map((row) => ({ kind: 'pit' as const, id: row.id, label: pitWorkLabel(row.id) }));
+    const pipeHits = survey.pipes
+      .filter((pipe) => `${pipe.id} ${pipe.from} ${pipe.to} ${pipe.line}`.toLowerCase().includes(needle))
+      .slice(0, 6)
+      .map((pipe) => ({ kind: 'pipe' as const, id: pipe.id, label: pipeWorkLabel(pipe.from, pipe.to) }));
+    return [...pitHits, ...pipeHits].slice(0, 8);
+  }, [finder, survey.pipes, survey.structures]);
+
   return (
     <div className="stack">
       <section id="work-map" className="stack">
         <h2>Today’s work</h2>
-        <p className="fine">Tap a pit or pipe, or draw a box. Then mark how far the line got.</p>
+        {openItems.map((item) => (
+          <article key={`${item.kind}-${item.id}`} className={item.id === active?.id ? 'card stack work-open' : 'card stack'}>
+            <p className="kicker">In progress</p>
+            <h3>{item.label}</h3>
+            <div className="row">
+              {WORK_STATUSES.map((step) => (
+                <button
+                  key={step.id}
+                  type="button"
+                  className={`btn small ${item.status === step.id ? 'primary' : ''}`}
+                  onClick={() => {
+                    const status = item.status === step.id ? '' : (step.id as WorkStatus);
+                    const next = setWorkStatus({ ...progress, activeId: item.id }, item.id, status);
+                    remember(next);
+                    setWork({ ...work, status });
+                  }}
+                >
+                  {step.label}
+                </button>
+              ))}
+            </div>
+            <div className="row">
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  remember(finishWork(progress, item.id));
+                  setWork({ ...work, status: 'tested' });
+                }}
+              >
+                Mark finished
+              </button>
+              <button type="button" className="btn" onClick={() => remember(cancelWork(progress, item.id))}>
+                Cancel
+              </button>
+            </div>
+          </article>
+        ))}
+        <p className="fine">Tap a pit or pipe. It stays in progress until you mark it finished.</p>
+        <label className="field">
+          <span>Find a pit or pipe</span>
+          <input value={finder} placeholder="2/1A or 1/1B" onChange={(event) => setFinder(event.target.value)} />
+        </label>
+        {matches.length > 0 ? (
+          <div className="stack">
+            {matches.map((item) => (
+              <button
+                key={`${item.kind}-${item.id}`}
+                type="button"
+                className="list-link"
+                onClick={() => {
+                  if (item.kind === 'pit') toggleStructure(item.id);
+                  else togglePipe(item.id);
+                  setFinder('');
+                }}
+              >
+                <strong>{item.label}</strong>
+              </button>
+            ))}
+          </div>
+        ) : null}
         <SiteMap
           structures={survey.structures}
           pipes={survey.pipes}
           visible={() => true}
           areas={[]}
           pins={(draft.pins ?? []).flatMap((pin) => (pin.e != null && pin.n != null ? [{ id: pin.photoId, e: pin.e, n: pin.n, photoId: pin.photoId }] : []))}
-          activeIds={[...work.structureIds, ...work.lineIds]}
+          activeIds={active ? [active.id] : []}
+          progressIds={openItems.map((item) => item.id)}
+          finishedIds={progress.items.filter((item) => item.finished).map((item) => item.id)}
           activeBox={work.box}
           sheets={{}}
           opacity={0}
@@ -201,18 +301,7 @@ export function DiaryTools({
           onBox={applyBox}
           onPoint={(point) => void placePhoto(point)}
         />
-        <div className="row">
-          {WORK_STATUSES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`btn small ${work.status === item.id ? 'primary' : ''}`}
-              onClick={() => setWork({ ...work, status: work.status === item.id ? '' : (item.id as WorkStatus) })}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {active ? <p className="work-pick">{active.label}</p> : <p className="fine">Nothing selected.</p>}
         {placeId ? <p className="callout">Tap the map to put the new photo on a spot.</p> : null}
       </section>
       <section id="log-photos" className="stack">
