@@ -30,6 +30,24 @@ export type LogRecord = {
   ticks: Record<string, boolean>;
   fields: Record<string, string>;
   projectId: string;
+  /** People and machines for this day. Absent means the log has not used the roster yet. */
+  attendance?: DayAttendance[];
+  /** Deliveries for this day. Absent means an older log that only has the text field. */
+  deliveryLines?: DeliveryLine[];
+};
+
+export type DayAttendance = {
+  id: string;
+  name: string;
+  kind: 'crew' | 'plant';
+  onSite: boolean;
+  hours: string;
+  notes: string;
+};
+
+export type DeliveryLine = {
+  id: string;
+  text: string;
 };
 
 export type PhotoKind = 'prestart' | 'costing' | 'work';
@@ -148,9 +166,43 @@ function asLog(value: unknown): LogRecord[] {
       ticks: asStringBoolMap(item.ticks),
       fields: asFields(item.fields),
       projectId,
+      attendance: asAttendance(item.attendance),
+      deliveryLines: asDeliveries(item.deliveryLines),
     });
   }
   return records;
+}
+
+function asAttendance(value: unknown): DayAttendance[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const rows: DayAttendance[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Partial<DayAttendance>;
+    if (typeof row.id !== 'string' || !row.id || typeof row.name !== 'string') continue;
+    if (row.kind !== 'crew' && row.kind !== 'plant') continue;
+    rows.push({
+      id: row.id,
+      name: row.name,
+      kind: row.kind,
+      onSite: row.onSite !== false,
+      hours: typeof row.hours === 'string' ? row.hours : '',
+      notes: typeof row.notes === 'string' ? row.notes : '',
+    });
+  }
+  return rows;
+}
+
+function asDeliveries(value: unknown): DeliveryLine[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const rows: DeliveryLine[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Partial<DeliveryLine>;
+    if (typeof row.id !== 'string' || !row.id) continue;
+    rows.push({ id: row.id, text: typeof row.text === 'string' ? row.text : '' });
+  }
+  return rows;
 }
 
 function asFields(value: unknown): Record<string, string> {

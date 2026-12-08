@@ -50,5 +50,7 @@ describe('crash course content', () => {
     expect(searchContent('jarosite').some((hit) => hit.title.includes('Acid'))).toBe(true);
     expect(searchContent('Hilf').length).toBeGreaterThan(0);
     expect(searchContent('MSIC').some((hit) => hit.kind.startsWith('Glossary') || hit.title.includes('Traffic'))).toBe(true);
+    expect(searchContent('contractors').some((hit) => hit.href === '#/contractors')).toBe(true);
+    expect(searchContent('crew').some((hit) => hit.href === '#/crew')).toBe(true);
   });
 });
