@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { EmptyArt } from '../components/ui.tsx';
+import { useEffect, useMemo, useState, type SetStateAction } from 'react';
 import { captureSitePhoto, restamp } from '../lib/capture.ts';
 import { pipeWorkLabel, pitWorkLabel } from '../lib/workpick.ts';
 import { cancelWork, finishWork, loadWorkProgress, openWork, saveWorkProgress, setWorkStatus, type WorkPin, type WorkProgress } from '../lib/workprogress.ts';
@@ -20,6 +19,7 @@ import {
 import type { LogRecord, PhotoMeta } from '../lib/state.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { DiaryFold } from './DiaryFold.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
@@ -29,11 +29,15 @@ export function DiaryTools({
   setDraft,
   focus,
   onTrack,
+  part = 'all',
+  onRead,
 }: {
   draft: LogRecord;
-  setDraft: Dispatch<SetStateAction<LogRecord>>;
+  setDraft: (action: SetStateAction<LogRecord>, when?: 'text' | 'now' | 'keep') => void;
   focus: 'photo' | 'work' | null;
   onTrack: (id: string) => void;
+  part?: 'all' | 'forms' | 'rest';
+  onRead?: (kind: 'prestart' | 'costing', file: Blob) => Promise<void>;
 }) {
   const { state, update } = useAppState();
   const { project } = useCurrentProject();
@@ -153,7 +157,10 @@ export function DiaryTools({
         if (slot === 'prestart') return { ...prev, prestartPhotoIds: [...(prev.prestartPhotoIds ?? []), ...ids] };
         if (slot === 'costing') return { ...prev, costingPhotoIds: [...(prev.costingPhotoIds ?? []), ...ids] };
         return { ...prev, photoIds: [...prev.photoIds, ...ids], pins: [...(prev.pins ?? []), ...pins] };
-      });
+      }, slot === 'site' ? 'now' : 'keep');
+      if (slot !== 'site' && onRead) {
+        for (const file of list) await onRead(slot, file);
+      }
       if (asked) setHint('');
     } catch {
       setError('That photo could not be saved. Try a JPEG or PNG.');
@@ -219,10 +226,16 @@ export function DiaryTools({
     return [...pitHits, ...pipeHits].slice(0, 8);
   }, [finder, survey.pipes, survey.structures]);
 
-  return (
-    <div className="stack">
-      <section id="work-map" className="stack">
-        <h2>Today’s work</h2>
+  const forms = (
+    <>
+      <PhotoRoll plain title="Prestart" storageKey="diary-prestart" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} displayId={shown} />
+      <PhotoRoll plain title="Daily costing" storageKey="diary-costing" ids={draft.costingPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'costing')} onOpen={setPhotoId} onRemove={(id) => drop('costing', id)} displayId={shown} />
+    </>
+  );
+  const marked = Boolean(work.status || work.lineIds.length > 0 || work.structureIds.length > 0 || work.box);
+  const rest = (
+    <>
+      <DiaryFold id="work-map" title="Mark work" startOpen={marked || focus === 'work'}>
         {openItems.map((item) => (
           <article key={`${item.kind}-${item.id}`} className={item.id === active?.id ? 'card stack work-open' : 'card stack'}>
             <p className="kicker">In progress</p>
@@ -261,7 +274,6 @@ export function DiaryTools({
             </div>
           </article>
         ))}
-        {openItems.length === 0 ? <EmptyArt kind="work" caption="Nothing marked in progress." /> : null}
         <p className="fine">Tap a pit or pipe. It stays in progress until you mark it finished.</p>
         <label className="field">
           <span>Find a pit or pipe</span>
@@ -305,12 +317,17 @@ export function DiaryTools({
         />
         {active ? <p className="work-pick">{active.label}</p> : <p className="fine">Nothing selected.</p>}
         {placeId ? <p className="callout">Tap the map to put the new photo on a spot.</p> : null}
-      </section>
-      <section id="log-photos" className="stack">
-        <PhotoRoll title="Prestart record" storageKey="diary-prestart" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} displayId={shown} />
-        <PhotoRoll title="Daily costing diary" storageKey="diary-costing" ids={draft.costingPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'costing')} onOpen={setPhotoId} onRemove={(id) => drop('costing', id)} displayId={shown} />
-        <PhotoRoll title="Site photos" storageKey="diary-site" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} displayId={shown} />
-      </section>
+      </DiaryFold>
+      <DiaryFold id="log-photos" title="Site photos" startOpen={draft.photoIds.length > 0 || focus === 'photo'}>
+        <PhotoRoll plain title="Site photos" storageKey="diary-site" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} displayId={shown} />
+      </DiaryFold>
+    </>
+  );
+
+  return (
+    <div className="stack">
+      {part === 'rest' ? null : forms}
+      {part === 'forms' ? null : rest}
       {hint ? <p className="callout">{hint}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
       {photoId ? (

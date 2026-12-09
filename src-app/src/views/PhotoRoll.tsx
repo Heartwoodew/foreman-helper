@@ -13,6 +13,7 @@ export function PhotoRoll({
   onRemove,
   displayId,
   readOnly = false,
+  plain = false,
 }: {
   title: string;
   ids: string[];
@@ -23,6 +24,7 @@ export function PhotoRoll({
   onRemove?: (id: string) => void;
   displayId: (id: string) => string;
   readOnly?: boolean;
+  plain?: boolean;
 }) {
   const [open, setOpen] = useState(() => photoRollStartsOpen(ids.length, readOnly ? true : readPhotoRollOpen(storageKey)));
   const inputId = `photo-${storageKey}`;
@@ -32,7 +34,7 @@ export function PhotoRoll({
     if (!readOnly) writePhotoRollOpen(storageKey, next);
   }
   return (
-    <section className="photo-roll card">
+    <section className={plain ? 'photo-roll plain' : 'photo-roll card'}>
       <div className="photo-roll-head">
         <button type="button" className="photo-roll-toggle" aria-expanded={open} onClick={toggle}>
           <span>{title}</span>
@@ -47,7 +49,7 @@ export function PhotoRoll({
       {readOnly || !onAdd ? null : <input id={inputId} className="sr" type="file" accept="image/*" multiple onChange={(event) => onAdd(event.target.files)} />}
       {open ? (
         ids.length === 0 ? (
-          <EmptyArt kind="photos" caption="No photos yet." />
+          plain ? null : <EmptyArt kind="photos" caption="No photos yet." />
         ) : (
           <div className="photo-grid">
             {ids.map((id) => (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EmptyArt } from '../components/ui.tsx';
 import { confirmAttendance, initialDeliveries, rosterKey, withAttendanceFields } from '../lib/dayroll.ts';
+import { DiaryFold } from './DiaryFold.tsx';
 import type { DayAttendance, DeliveryLine, LogRecord } from '../lib/state.ts';
 import { useAppState } from '../state-context.tsx';
 
@@ -8,10 +8,16 @@ export function DayRoll({
   draft,
   setDraft,
   projectId,
+  filled,
+  onGuardPerson,
+  onGuardDeliveries,
 }: {
   draft: LogRecord;
   setDraft: (record: LogRecord, when?: 'text' | 'now') => void;
   projectId: string;
+  filled?: ReadonlySet<string>;
+  onGuardPerson?: (row: DayAttendance, removed: boolean) => void;
+  onGuardDeliveries?: () => void;
 }) {
   const { state, update } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
@@ -53,6 +59,7 @@ export function DayRoll({
     const clean = name.trim();
     if (!clean) return;
     const id = crypto.randomUUID();
+    onGuardPerson?.({ id, name: clean, kind, onSite: true, hours: '', notes: '' }, false);
     remember({ id, name: clean, kind });
     const rows = attendance.some((row) => rosterKey(row.kind, row.name) === rosterKey(kind, clean))
       ? attendance.map((row) => (rosterKey(row.kind, row.name) === rosterKey(kind, clean) ? { ...row, onSite: true, predicted: undefined } : row))
@@ -62,6 +69,7 @@ export function DayRoll({
   }
 
   function dropFromRoster(row: DayAttendance) {
+    onGuardPerson?.(row, true);
     const key = rosterKey(row.kind, row.name);
     update((prev) => ({
       ...prev,
@@ -79,6 +87,7 @@ export function DayRoll({
   }
 
   function changeRow(row: DayAttendance, when: 'text' | 'now') {
+    onGuardPerson?.(row, false);
     const next = row.predicted ? { ...row, predicted: undefined } : row;
     patchAttendance(attendance.map((item) => (item.id === row.id ? next : item)), when);
   }
@@ -86,54 +95,77 @@ export function DayRoll({
   const crew = attendance.filter((row) => row.kind === 'crew');
   const plant = attendance.filter((row) => row.kind === 'plant');
 
+  const deliveryText = deliveries.some((line) => line.text.trim());
+
   return (
-    <section className="stack">
-      <div className="card stack roster-card">
-        <div className="row">
-          <h2>Crew and machines</h2>
-          {predicted ? (
-            <button type="button" className="btn small" onClick={() => patchAttendance(confirmAttendance(attendance))}>
-              Confirm all
-            </button>
-          ) : null}
-        </div>
-        <p className="fine">Predicted names stay out of the hours until you confirm them or start the day.</p>
-        <RollList title="Crew" rows={crew} onChange={changeRow} onDrop={dropFromRoster} />
-        <RollList title="Machines" rows={plant} onChange={changeRow} onDrop={dropFromRoster} />
-        <div className="row roster-add">
-          <input aria-label="New name" value={name} placeholder="Add a name" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addPerson(); } }} />
-          <div className="seg" role="group" aria-label="Crew or machine">
-            <button type="button" aria-checked={kind === 'crew'} onClick={() => setKind('crew')}>
-              Crew
-            </button>
-            <button type="button" aria-checked={kind === 'plant'} onClick={() => setKind('plant')}>
-              Machine
-            </button>
-          </div>
-          <button type="button" className="btn small" onClick={addPerson}>
-            Add
+    <section className="diary-people-block">
+      <div className="row">
+        <p className="diary-label">Crew and machines</p>
+        {predicted ? (
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => {
+              for (const row of attendance) onGuardPerson?.(row, false);
+              patchAttendance(confirmAttendance(attendance));
+            }}
+          >
+            Confirm all
+          </button>
+        ) : null}
+      </div>
+      {predicted ? <p className="fine">Predicted names stay out of the hours until you confirm them or the form fills them.</p> : null}
+      <RollList title="Crew" rows={crew} filled={filled} onChange={changeRow} onDrop={dropFromRoster} />
+      <RollList title="Machines" rows={plant} filled={filled} onChange={changeRow} onDrop={dropFromRoster} />
+      <div className="row roster-add">
+        <input aria-label="New name" value={name} placeholder="Add a name" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addPerson(); } }} />
+        <div className="seg" role="group" aria-label="Crew or machine">
+          <button type="button" aria-checked={kind === 'crew'} onClick={() => setKind('crew')}>
+            Crew
+          </button>
+          <button type="button" aria-checked={kind === 'plant'} onClick={() => setKind('plant')}>
+            Machine
           </button>
         </div>
+        <button type="button" className="btn small" onClick={addPerson}>
+          Add
+        </button>
       </div>
-      <div className="card stack">
-        <h2>Deliveries</h2>
-        {deliveries.length === 0 ? <EmptyArt kind="deliveries" caption="No deliveries on this log." /> : null}
+      <DiaryFold title="Deliveries" startOpen={deliveryText}>
         {deliveries.map((line) => (
           <div key={line.id} className="row">
             <input
               aria-label="Delivery"
+              className={filled?.has('delivery') ? 'filled' : undefined}
               value={line.text}
-              onChange={(event) => patchDeliveries(deliveries.map((item) => (item.id === line.id ? { ...item, text: event.target.value } : item)), 'text')}
+              onChange={(event) => {
+                onGuardDeliveries?.();
+                patchDeliveries(deliveries.map((item) => (item.id === line.id ? { ...item, text: event.target.value } : item)), 'text');
+              }}
             />
-            <button type="button" className="btn small" onClick={() => patchDeliveries(deliveries.filter((item) => item.id !== line.id))}>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                onGuardDeliveries?.();
+                patchDeliveries(deliveries.filter((item) => item.id !== line.id));
+              }}
+            >
               Remove
             </button>
           </div>
         ))}
-        <button type="button" className="btn small photo-add" onClick={() => patchDeliveries([...deliveries, { id: crypto.randomUUID(), text: '' }])}>
+        <button
+          type="button"
+          className="btn small photo-add"
+          onClick={() => {
+            onGuardDeliveries?.();
+            patchDeliveries([...deliveries, { id: crypto.randomUUID(), text: '' }]);
+          }}
+        >
           Add delivery
         </button>
-      </div>
+      </DiaryFold>
     </section>
   );
 }
@@ -141,31 +173,37 @@ export function DayRoll({
 function RollList({
   title,
   rows,
+  filled,
   onChange,
   onDrop,
 }: {
   title: string;
   rows: DayAttendance[];
+  filled?: ReadonlySet<string>;
   onChange: (row: DayAttendance, when: 'text' | 'now') => void;
   onDrop: (row: DayAttendance) => void;
 }) {
-  if (rows.length === 0) return <p className="fine">No {title.toLowerCase()} yet.</p>;
   return (
     <div className="roster-list">
-      <h3>{title}</h3>
-      {rows.map((row) => (
-        <RosterRow key={row.id} row={row} onChange={onChange} onDrop={onDrop} />
-      ))}
+      <p className="diary-label">{title}</p>
+      {rows.length === 0 ? <p className="fine">None yet.</p> : null}
+      <div className="person-list">
+        {rows.map((row) => (
+          <RosterRow key={row.id} row={row} filled={filled?.has(`person:${row.id}`) === true} onChange={onChange} onDrop={onDrop} />
+        ))}
+      </div>
     </div>
   );
 }
 
 function RosterRow({
   row,
+  filled,
   onChange,
   onDrop,
 }: {
   row: DayAttendance;
+  filled: boolean;
   onChange: (row: DayAttendance, when: 'text' | 'now') => void;
   onDrop: (row: DayAttendance) => void;
 }) {
@@ -191,7 +229,7 @@ function RosterRow({
   }
 
   return (
-    <div className={row.predicted ? 'day-row predicted' : row.onSite ? 'day-row' : 'day-row off'}>
+    <div className={`person-chip${row.predicted ? ' predicted' : ''}${row.onSite ? '' : ' off'}${filled ? ' filled' : ''}`}>
       <label className="check roster-check">
         <input type="checkbox" checked={row.onSite} aria-label={`${row.name} on site`} onChange={(event) => onChange({ ...row, onSite: event.target.checked }, 'now')} />
         <span className="roster-name" onPointerDown={startHold} onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold}>

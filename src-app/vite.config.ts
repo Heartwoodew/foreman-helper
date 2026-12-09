@@ -15,7 +15,11 @@ function fieldHelperServiceWorker(): Plugin {
         .map((file) => `./${path.relative(root, file).split(path.sep).join('/')}`)
         .filter((file) => file !== './sw.js');
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      const cache = `field-helper-${Date.now().toString(36)}`;
+      // The live site is still field-helper-mxepfpcc. PR 21 did not change this
+      // generator, so phones kept that cache. The revision forces the next build
+      // onto a new cache even when the timestamp would otherwise collide.
+      const cacheRevision = 2;
+      const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;
       const source = `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(assets)};
 function abs(file) { return new URL(file, self.location).href; }
