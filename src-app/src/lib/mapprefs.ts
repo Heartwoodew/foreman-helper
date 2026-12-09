@@ -1,4 +1,14 @@
-import { defaultAlignment, type Alignment } from './align.ts';
+import {
+  ZERO_OFFSET,
+  alignmentFromOffset,
+  clampOffset,
+  defaultAlignment,
+  offsetFromAlignment,
+  offsetIsMoved,
+  type Alignment,
+  type OverlayOffset,
+} from './align.ts';
+import { GREENBANK_PROJECT_ID } from './projects.ts';
 import type { Bounds } from './survey.ts';
 
 export const OVERLAY_GROUPS = [
@@ -46,7 +56,8 @@ export type MapPrefs = {
   showPlan: boolean;
   /** Arcos design layers. Missing keys stay off. */
   arcos: Record<string, boolean>;
-  alignment: Alignment | null;
+  /** Overlay shift for each project, in metres from the cadastral fit. */
+  offsets: Record<string, OverlayOffset>;
 };
 
 /** Bumped so a saved corner nudge is left behind and the cadastral similarity is used. */
@@ -62,16 +73,45 @@ export function defaultPrefs(): MapPrefs {
     renderBase: true,
     showPlan: false,
     arcos: {},
-    alignment: null,
+    offsets: {},
   };
 }
 
-export function loadPrefs(): MapPrefs {
+type StoredPrefs = Partial<MapPrefs> & { alignment?: Alignment | null };
+
+function asOffset(value: unknown): OverlayOffset | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as Partial<OverlayOffset>;
+  const offset = clampOffset({
+    east: typeof row.east === 'number' ? row.east : 0,
+    north: typeof row.north === 'number' ? row.north : 0,
+    rotation: typeof row.rotation === 'number' ? row.rotation : 0,
+    scale: typeof row.scale === 'number' ? row.scale : 1,
+  });
+  return offsetIsMoved(offset) ? offset : null;
+}
+
+function offsetsFromStored(parsed: StoredPrefs): Record<string, OverlayOffset> {
+  const offsets: Record<string, OverlayOffset> = {};
+  if (parsed.offsets && typeof parsed.offsets === 'object') {
+    for (const [id, value] of Object.entries(parsed.offsets)) {
+      const offset = asOffset(value);
+      if (offset) offsets[id] = offset;
+    }
+  }
+  if (!offsets[GREENBANK_PROJECT_ID] && parsed.alignment && typeof parsed.alignment.latitude === 'number') {
+    const base = defaultAlignment({ minE: 0, minN: 0, maxE: 1, maxN: 1 });
+    const migrated = offsetFromAlignment(base, parsed.alignment);
+    if (offsetIsMoved(migrated)) offsets[GREENBANK_PROJECT_ID] = migrated;
+  }
+  return offsets;
+}
+
+export function parsePrefs(raw: string | null): MapPrefs {
   const base = defaultPrefs();
+  if (!raw) return base;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<MapPrefs>;
+    const parsed = JSON.parse(raw) as StoredPrefs;
     return {
       groups: { ...base.groups, ...(parsed.groups ?? {}) },
       lines: { ...base.lines, ...(parsed.lines ?? {}) },
@@ -81,10 +121,18 @@ export function loadPrefs(): MapPrefs {
       renderBase: parsed.renderBase !== false,
       showPlan: parsed.showPlan === true,
       arcos: { ...base.arcos, ...(parsed.arcos ?? {}) },
-      alignment: parsed.alignment && typeof parsed.alignment.latitude === 'number' ? parsed.alignment : null,
+      offsets: offsetsFromStored(parsed),
     };
   } catch {
     return base;
+  }
+}
+
+export function loadPrefs(): MapPrefs {
+  try {
+    return parsePrefs(localStorage.getItem(KEY));
+  } catch {
+    return defaultPrefs();
   }
 }
 
@@ -96,6 +144,18 @@ export function savePrefs(prefs: MapPrefs): void {
   }
 }
 
-export function resolvedAlignment(prefs: MapPrefs, bounds: Bounds): Alignment {
-  return prefs.alignment ?? defaultAlignment(bounds);
+export function projectOffset(prefs: MapPrefs, projectId: string): OverlayOffset {
+  return prefs.offsets[projectId] ?? ZERO_OFFSET;
+}
+
+export function withProjectOffset(prefs: MapPrefs, projectId: string, offset: OverlayOffset): MapPrefs {
+  const next = { ...prefs.offsets };
+  const clean = clampOffset(offset);
+  if (offsetIsMoved(clean)) next[projectId] = clean;
+  else delete next[projectId];
+  return { ...prefs, offsets: next };
+}
+
+export function resolvedAlignment(prefs: MapPrefs, projectId: string, bounds: Bounds): Alignment {
+  return alignmentFromOffset(defaultAlignment(bounds), projectOffset(prefs, projectId));
 }

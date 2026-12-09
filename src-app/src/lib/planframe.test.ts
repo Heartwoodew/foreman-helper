@@ -3,6 +3,7 @@ import {
   PLAN_TOLERANCE_M,
   STORMWATER_TO_METRES,
   applyAff,
+  arcosSvgMatrix,
   labelsAtThisZoom,
   layoutLabels,
   pitScreenSize,
@@ -21,6 +22,12 @@ function chainage(id: string): { e: number; n: number } {
 }
 
 describe('plan frame', () => {
+  it('draws Arcos in the same overlay frame as a pit', () => {
+    const project = (e: number, n: number) => ({ x: e * 2, y: n * -2 });
+    const matrix = arcosSvgMatrix(project, 8600, 32300);
+    expect(matrix).toBe('matrix(2 0 0 2 0 0)');
+  });
+
   it('keeps the control pits that already match the sheet within 1.5 m of chainage', () => {
     for (const id of ['10/1A', '5/1F', '4/1F', '3/1F', '2/1F', '1/1G', '1/1H', '1/1I', '1/1F']) {
       const plan = planMetres(id);

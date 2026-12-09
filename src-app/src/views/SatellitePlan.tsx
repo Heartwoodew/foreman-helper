@@ -3,7 +3,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { latLngToLocal, localToLatLng, type Alignment } from '../lib/align.ts';
 import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
-import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
+import { arcosSvgMatrix, labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
+import { ArcosSvg, ARCOS_LAYERS } from './ArcosMap.tsx';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import { pitKind, placedStructures, tightBounds, type PipeRow, type StructureRow, type WorkBox } from '../lib/survey.ts';
 import { PitGlyph, type MapPin } from './SiteMap.tsx';
@@ -25,6 +26,7 @@ export function SatellitePlan({
   opacity,
   alignment,
   aligning,
+  arcos = {},
   highlightLine = null,
   onStructure,
   onPipe,
@@ -44,6 +46,7 @@ export function SatellitePlan({
   opacity: number;
   alignment: Alignment;
   aligning: boolean;
+  arcos?: Record<string, boolean>;
   highlightLine?: string | null;
   onStructure?: (id: string) => void;
   onPipe?: (id: string) => void;
@@ -204,6 +207,11 @@ export function SatellitePlan({
           />
         ) : null}
         {frame >= 0 && map && visible('site') ? <SiteOutline project={project} /> : null}
+        {frame >= 0 && map && tight && ARCOS_LAYERS.some((layer) => arcos[layer.id]) ? (
+          <g transform={arcosSvgMatrix(project, (tight.minE + tight.maxE) / 2, (tight.minN + tight.maxN) / 2)}>
+            <ArcosSvg layers={arcos} />
+          </g>
+        ) : null}
         {frame >= 0 && map
           ? pipes
               .filter((pipe) => visible(pipe.line))
@@ -278,7 +286,7 @@ export function SatellitePlan({
         <button type="button" className="btn small" onClick={() => mapRef.current?.zoomOut()}>
           Wider
         </button>
-        <span className="fine">{IMAGERY_NAME}. Sheets, pits and the boundary share one frame. Align still nudges the whole frame.</span>
+        <span className="fine">{IMAGERY_NAME}. Sheets, pits, the boundary and Arcos layers share one frame.</span>
       </div>
     </div>
     </div>

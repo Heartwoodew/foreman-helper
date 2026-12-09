@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LogRecord } from '../lib/state.ts';
 import {
   applySurvey,
@@ -12,9 +12,9 @@ import {
   type PipeRow,
   type StructureRow,
 } from '../lib/survey.ts';
-import { shiftAlignment } from '../lib/align.ts';
+import { nudgeOffset, offsetIsMoved, offsetSummary, rotateOffset, scaleOffset, ZERO_OFFSET, type OverlayOffset } from '../lib/align.ts';
 import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_SHEET } from '../lib/earthworks.ts';
-import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, resolvedAlignment, savePrefs, type MapPrefs } from '../lib/mapprefs.ts';
+import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, projectOffset, resolvedAlignment, savePrefs, withProjectOffset, type MapPrefs } from '../lib/mapprefs.ts';
 import { collectGallery } from '../lib/gallery.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
 import { pitsOutOfPlan, withPlanPositions } from '../lib/planframe.ts';
@@ -27,8 +27,9 @@ import { MergeProject } from './MergeProject.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 import { LinePage } from './LinePage.tsx';
-import { IMAGERY_NAME, SatellitePlan } from './SatellitePlan.tsx';
+import { SatellitePlan } from './SatellitePlan.tsx';
 import { ArcosNotes, ArcosReadout, ARCOS_LAYERS } from './ArcosMap.tsx';
+import { AlignPad } from './AlignPad.tsx';
 import { SiteView3D } from './SiteView3D.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
@@ -70,6 +71,7 @@ function Folder({
   const progress = useMemo(() => lineProgress(survey, logs), [survey, logs]);
   const [mode, setMode] = useState<'2d' | '3d'>('2d');
   const [prefs, setPrefs] = useState<MapPrefs>(() => loadPrefs());
+  const prefsRef = useRef(prefs);
   const [aligning, setAligning] = useState(false);
   const [pick, setPick] = useState<{ kind: 'pit' | 'pipe'; id: string } | null>(null);
   const [selectedLine, setSelectedLine] = useState<string | null>(null);
@@ -80,10 +82,16 @@ function Folder({
     document.querySelector('.map-stage, .site-map')?.scrollIntoView({ block: 'center' });
   }, [photoId]);
   const bounds = surveyBounds(framed);
-  const alignment = bounds ? resolvedAlignment(prefs, bounds) : null;
+  const alignment = bounds ? resolvedAlignment(prefs, project.id, bounds) : null;
+  const offset = projectOffset(prefs, project.id);
   function updatePrefs(next: MapPrefs) {
+    prefsRef.current = next;
     setPrefs(next);
     savePrefs(next);
+  }
+  function editOffset(edit: (current: OverlayOffset) => OverlayOffset) {
+    const prev = prefsRef.current;
+    updatePrefs(withProjectOffset(prev, project.id, edit(projectOffset(prev, project.id))));
   }
   function visible(id: string) {
     const groupOnly = OVERLAY_GROUPS.some((group) => group.id === id) && !survey.lines.some((line) => line.id === id);
@@ -184,20 +192,12 @@ function Folder({
         visible={visible}
         onChange={updatePrefs}
         aligning={aligning}
+        offset={offset}
         onAlign={() => setAligning((value) => !value)}
-        onNudge={(east, north) => {
-          if (!alignment) return;
-          updatePrefs({ ...prefs, alignment: shiftAlignment(alignment, east, north) });
-        }}
-        onRotate={(delta) => {
-          if (!alignment) return;
-          updatePrefs({ ...prefs, alignment: { ...alignment, rotation: alignment.rotation + delta } });
-        }}
-        onScale={(factor) => {
-          if (!alignment) return;
-          updatePrefs({ ...prefs, alignment: { ...alignment, metresPerUnit: alignment.metresPerUnit * factor } });
-        }}
-        onReset={() => updatePrefs({ ...prefs, alignment: null })}
+        onNudge={(east, north) => editOffset((current) => nudgeOffset(current, east, north))}
+        onRotate={(delta) => editOffset((current) => rotateOffset(current, delta))}
+        onScale={(factor) => editOffset((current) => scaleOffset(current, factor))}
+        onReset={() => editOffset(() => ZERO_OFFSET)}
       />
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
@@ -213,6 +213,7 @@ function Folder({
           opacity={prefs.opacity}
           alignment={alignment}
           aligning={aligning}
+          arcos={prefs.arcos}
           highlightLine={selectedLine}
           onStructure={(id) => {
             const row = framed.find((item) => item.id === id);
@@ -228,7 +229,7 @@ function Folder({
           onArea={(id) => {
             window.location.hash = `#/logs/diary/${id}`;
           }}
-          onNudge={(east, north) => updatePrefs({ ...prefs, alignment: shiftAlignment(alignment, east, north) })}
+          onNudge={(east, north) => editOffset((current) => nudgeOffset(current, east, north))}
         />
       ) : null}
       {mode === '2d' && !showSatellite ? (
@@ -550,6 +551,7 @@ function OverlayPanel({
   visible,
   onChange,
   aligning,
+  offset,
   onAlign,
   onNudge,
   onRotate,
@@ -563,6 +565,7 @@ function OverlayPanel({
   visible: (id: string) => boolean;
   onChange: (next: MapPrefs) => void;
   aligning: boolean;
+  offset: OverlayOffset;
   onAlign: () => void;
   onNudge: (east: number, north: number) => void;
   onRotate: (delta: number) => void;
@@ -610,7 +613,7 @@ function OverlayPanel({
             type="button"
             className={`btn small ${prefs.arcos[layer.id] ? 'primary' : ''}`}
             aria-pressed={prefs.arcos[layer.id] === true}
-            onClick={() => onChange({ ...prefs, arcos: { ...prefs.arcos, [layer.id]: !prefs.arcos[layer.id] }, satellite: false })}
+            onClick={() => onChange({ ...prefs, arcos: { ...prefs.arcos, [layer.id]: !prefs.arcos[layer.id] } })}
           >
             {layer.label}
           </button>
@@ -623,29 +626,16 @@ function OverlayPanel({
           </button>
         ))}
       </div>
-      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} onToggleSheet={toggleSheet} />
       {prefs.satellite ? (
         <div className="stack">
           <button type="button" className={`btn ${aligning ? 'primary' : ''}`} onClick={onAlign}>
             {aligning ? 'Done aligning' : 'Align to satellite'}
           </button>
-          {aligning ? (
-            <div className="stack">
-              <p className="fine">Drag the plan, or nudge it. {IMAGERY_NAME}. Saved on this phone.</p>
-              <div className="layer-bar">
-                <button type="button" className="btn small" onClick={() => onNudge(0, 8)}>North</button>
-                <button type="button" className="btn small" onClick={() => onNudge(0, -8)}>South</button>
-                <button type="button" className="btn small" onClick={() => onNudge(-8, 0)}>West</button>
-                <button type="button" className="btn small" onClick={() => onNudge(8, 0)}>East</button>
-                <button type="button" className="btn small" onClick={() => onRotate(-5)}>Rotate</button>
-                <button type="button" className="btn small" onClick={() => onScale(1.05)}>Larger</button>
-                <button type="button" className="btn small" onClick={() => onScale(0.95)}>Smaller</button>
-                <button type="button" className="btn small" onClick={onReset}>Reset</button>
-              </div>
-            </div>
-          ) : null}
+          {offsetIsMoved(offset) && !aligning ? <p className="align-readout">Offset {offsetSummary(offset)}</p> : null}
+          {aligning ? <AlignPad offset={offset} onNudge={onNudge} onRotate={onRotate} onScale={onScale} onReset={onReset} /> : null}
         </div>
       ) : null}
+      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} onToggleSheet={toggleSheet} />
       {visible('earthworks') ? <EarthworksLegend /> : null}
     </section>
   );

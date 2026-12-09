@@ -190,6 +190,30 @@ export function layoutLabels(
   });
 }
 
+/**
+ * SVG matrix taking Arcos drawing coordinates (easting, negative northing)
+ * into the same overlay frame as the sheets and pits.
+ */
+export function arcosSvgMatrix(
+  toOverlay: (e: number, n: number) => { x: number; y: number },
+  originE: number,
+  originN: number,
+): string {
+  const span = 100;
+  const origin = toOverlay(originE, originN);
+  const east = toOverlay(originE + span, originN);
+  const south = toOverlay(originE, originN - span);
+  const a = (east.x - origin.x) / span;
+  const b = (east.y - origin.y) / span;
+  const c = (south.x - origin.x) / span;
+  const d = (south.y - origin.y) / span;
+  const x0 = originE;
+  const y0 = -originN;
+  const e = origin.x - a * x0 - c * y0;
+  const f = origin.y - b * x0 - d * y0;
+  return `matrix(${a} ${b} ${c} ${d} ${e} ${f})`;
+}
+
 /** SVG matrix mapping sheet pixels onto points already in the overlay's coordinates. */
 export function sheetSvgMatrix(
   sheetId: string,
