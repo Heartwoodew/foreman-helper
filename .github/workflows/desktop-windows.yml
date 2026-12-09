@@ -39,6 +39,10 @@ jobs:
 
       - name: Build the bundled web app
         working-directory: src-app
+        env:
+          VITE_DESKTOP_BUILD: '1'
+          VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: ${{ vars.RECAPTCHA_ENTERPRISE_SITE_KEY }}
+          VITE_APPCHECK_DEBUG_TOKEN: ${{ secrets.APPCHECK_DEBUG_TOKEN }}
         run: |
           npm ci
           npm run build

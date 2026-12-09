@@ -1,4 +1,6 @@
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { RECAPTCHA_ENTERPRISE_SITE_KEY } from './appcheck.config.ts';
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
@@ -99,6 +101,37 @@ let persistenceReady: Promise<void> = Promise.resolve();
 
 export function fieldHelperApp(): FirebaseApp {
   return ensureApp();
+}
+
+let appCheckState: 'pending' | 'on' | 'off' = 'pending';
+
+function appCheckSiteKey(): string {
+  const fromBuild = import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY;
+  return (typeof fromBuild === 'string' ? fromBuild : RECAPTCHA_ENTERPRISE_SITE_KEY).trim();
+}
+
+/**
+ * Attach App Check before Firebase AI Logic. No site key means App Check is skipped.
+ * A debug token is applied only for the desktop build, where reCAPTCHA cannot run.
+ */
+export function ensureAppCheck(app: FirebaseApp): boolean {
+  if (appCheckState !== 'pending') return appCheckState === 'on';
+  const desktop = import.meta.env.VITE_DESKTOP_BUILD === '1';
+  const debugToken = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
+  if (desktop && typeof debugToken === 'string' && debugToken.trim() && typeof self !== 'undefined') {
+    (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken.trim();
+  }
+  const siteKey = appCheckSiteKey();
+  if (!siteKey) {
+    appCheckState = 'off';
+    return false;
+  }
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(siteKey),
+    isTokenAutoRefreshEnabled: true,
+  });
+  appCheckState = 'on';
+  return true;
 }
 
 function ensureApp(): FirebaseApp {

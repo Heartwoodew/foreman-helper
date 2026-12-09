@@ -326,6 +326,7 @@ function Editor({
   const [photoId, setPhotoId] = useState<string | null>(null);
   const guard = useRef(emptyGuard());
   const [reading, setReading] = useState('');
+  const readingLock = useRef(false);
   const [review, setReview] = useState<{ kind: FormKind; changes: FormChange[]; previous: FormSnapshot } | null>(null);
   const sessionAdded = useRef<string[]>([]);
   const persistRef = useRef(onPersist);
@@ -447,7 +448,9 @@ function Editor({
   }
 
   async function readForm(kind: FormKind, file: Blob) {
-    setReading(kind === 'prestart' ? 'Reading the prestart…' : 'Reading the costing diary…');
+    if (readingLock.current) return;
+    readingLock.current = true;
+    setReading('Reading form…');
     setError('');
     try {
       const extract = await readFormPhoto(kind, file);
@@ -466,6 +469,7 @@ function Editor({
     } catch (error) {
       setError(formReadMessage(error));
     } finally {
+      readingLock.current = false;
       setReading('');
     }
   }

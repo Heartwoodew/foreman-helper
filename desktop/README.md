@@ -36,6 +36,10 @@ Installers:
 - `desktop/src-tauri/target/release/bundle/nsis/*-setup.exe`
 - `desktop/src-tauri/target/release/bundle/msi/*.msi`
 
+## App Check
+
+Form reading uses Firebase App Check. reCAPTCHA does not run inside the desktop window. Create a debug token in the Firebase console under App Check, then Apps, then Manage debug tokens, and store that token as the GitHub Actions secret `APPCHECK_DEBUG_TOKEN`. The Windows workflow passes it only into the desktop build, as `VITE_APPCHECK_DEBUG_TOKEN`, and sets `VITE_DESKTOP_BUILD` so a phone build never receives it. The site key variable `RECAPTCHA_ENTERPRISE_SITE_KEY` is still required, because App Check is initialised with the reCAPTCHA Enterprise provider. Register the debug token before expecting a desktop form read to succeed.
+
 ## Updates
 
 The program checks GitHub Releases at startup:

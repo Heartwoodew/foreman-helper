@@ -12,6 +12,10 @@ Live site: https://heartwoodew.github.io/foreman-helper/
 
 The repository root is the built static site (`index.html`, `sw.js`, `manifest.webmanifest`, icons, and `assets/`), plus `.nojekyll`. GitHub Pages serves that root. The app source is in [`src-app`](src-app).
 
+## Form reading
+
+Diary photos of a prestart or costing sheet are read with Firebase AI Logic. App Check must be configured or those reads are rejected. The site key is the repository variable `RECAPTCHA_ENTERPRISE_SITE_KEY`, or a paste into `src-app/src/lib/appcheck.config.ts`. The Windows build also needs the secret `APPCHECK_DEBUG_TOKEN`, registered in the Firebase console under App Check, Apps, Manage debug tokens. Details are in the src-app and desktop READMEs.
+
 ## Run it locally
 
 From `src-app`:

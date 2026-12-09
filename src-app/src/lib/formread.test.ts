@@ -1,0 +1,25 @@
+import { AIError } from 'firebase/ai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formReadMessage } from './formread.ts';
+
+describe('form read errors', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('names an App Check rejection and keeps the photo', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const blocked = new AIError('fetch-error', '401 UNAUTHENTICATED Firebase App Check token is invalid', { status: 401 });
+    expect(formReadMessage(blocked)).toBe('Form reading blocked by App Check. The photo is saved.');
+    expect(formReadMessage(new AIError('fetch-error', 'HTTP 403', { status: 403 }))).toBe('Form reading blocked by App Check. The photo is saved.');
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('401 UNAUTHENTICATED'));
+  });
+
+  it('separates a busy service, a timeout, and any other HTTP status', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(formReadMessage(new AIError('fetch-error', 'slow down', { status: 429 }))).toBe('Too many reads, try again shortly. The photo is saved.');
+    expect(formReadMessage(new AIError('fetch-error', 'The request timed out'))).toBe('No connection. The photo is saved.');
+    expect(formReadMessage(new AIError('fetch-error', 'upstream failed', { status: 500 }))).toBe('Could not read that form (HTTP 500). The photo is saved.');
+    expect(formReadMessage(new Error('no status here'))).toBe('Could not read that form. The photo is saved.');
+  });
+});
