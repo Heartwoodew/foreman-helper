@@ -43,6 +43,8 @@ export type DayAttendance = {
   onSite: boolean;
   hours: string;
   notes: string;
+  /** Set only while this name is a suggestion. Absent means it was confirmed or typed in. */
+  predicted?: boolean;
 };
 
 export type DeliveryLine = {
@@ -188,6 +190,7 @@ function asAttendance(value: unknown): DayAttendance[] | undefined {
       onSite: row.onSite !== false,
       hours: typeof row.hours === 'string' ? row.hours : '',
       notes: typeof row.notes === 'string' ? row.notes : '',
+      ...(row.predicted === true ? { predicted: true } : {}),
     });
   }
   return rows;

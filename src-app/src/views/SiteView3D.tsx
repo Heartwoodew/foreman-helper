@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildingPads, controlStrings, designSamples, pavingRuns, retainingWalls, stormwaterGaps } from '../lib/arcos.ts';
 import { groundYawRadians, pipeModelScale, pipeRadiusMetres, planToScene, SHEET_ORIGIN_E, SHEET_ORIGIN_N } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
@@ -45,6 +46,7 @@ export function SiteView3D({
   activeIds,
   focusLine,
   onPipe,
+  arcos = {},
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -54,6 +56,7 @@ export function SiteView3D({
   /** When set, the camera frames this line and the other runs are dimmed. */
   focusLine?: string;
   onPipe?: (id: string) => void;
+  arcos?: Record<string, boolean>;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const pick = useRef(onPipe);
@@ -85,6 +88,7 @@ export function SiteView3D({
         focusLine,
         planOpacity: 0.55,
         quality,
+        arcos,
         RoomEnvironment,
         drapeMat,
         kick,
@@ -142,6 +146,7 @@ function mountScene(
     focusLine?: string;
     planOpacity: number;
     quality: SceneQuality;
+    arcos: Record<string, boolean>;
     RoomEnvironment: (new () => THREE.Scene) | null;
     drapeMat: { current: THREE.MeshStandardMaterial | null };
     kick: { current: (() => void) | null };
@@ -323,6 +328,65 @@ function mountScene(
     const label = labelSprite(row.id);
     label.position.set(spot.x, top + 1.6, spot.z);
     scene.add(label);
+  }
+
+  const designDatum = 69.5;
+  const show = (id: string) => input.arcos[id] === true;
+  function lineOf(points: { e: number; n: number; y: number }[], color: number) {
+    if (points.length < 2) return;
+    const geometry = new THREE.BufferGeometry().setFromPoints(points.map((point) => {
+      const spot = place(point.e, point.n);
+      return new THREE.Vector3(spot.x, point.y, spot.z);
+    }));
+    scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color })));
+  }
+  if (show('control')) {
+    for (const line of controlStrings()) {
+      lineOf(line.points.map((point) => ({ e: point.e, n: point.n, y: point.rl == null ? 0.4 : point.rl - designDatum })), 0x111827);
+    }
+  }
+  if (show('design') || show('cutfill')) {
+    for (const id of new Set(designSamples().map((sample) => sample.id))) {
+      const samples = designSamples().filter((sample) => sample.id === id);
+      for (let index = 1; index < samples.length; index += 1) {
+        const sample = samples[index]!;
+        const previous = samples[index - 1]!;
+        const cut = sample.cutFill != null && sample.cutFill < 0;
+        if (show('design')) lineOf([{ e: previous.e, n: previous.n, y: previous.design - designDatum }, { e: sample.e, n: sample.n, y: sample.design - designDatum }], 0x1d4ed8);
+        if (show('cutfill')) lineOf([{ e: previous.e, n: previous.n, y: 0.15 }, { e: sample.e, n: sample.n, y: 0.15 }], cut ? 0xc2410c : 0x2563eb);
+      }
+    }
+  }
+  if (show('paving')) {
+    for (const run of pavingRuns()) {
+      lineOf(run.points.map((point) => ({ ...point, y: 0.08 })), run.kind === 'driveway' ? 0xca8a04 : 0x57534e);
+    }
+  }
+  if (show('walls')) {
+    for (const wall of retainingWalls()) {
+      lineOf(wall.points.map((point) => ({ ...point, y: 0.6 })), 0x78716c);
+    }
+  }
+  if (show('pads')) {
+    for (const pad of buildingPads()) {
+      const spot = place(pad.e + pad.w / 2, pad.n + pad.h / 2);
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(pad.w, 0.25, pad.h),
+        new THREE.MeshStandardMaterial({ color: pad.note ? 0xb91c1c : 0xd6d3d1, transparent: true, opacity: 0.55 }),
+      );
+      box.position.set(spot.x, (pad.ffl ?? designDatum) - designDatum, spot.z);
+      scene.add(box);
+    }
+  }
+  if (show('gaps')) {
+    for (const gap of stormwaterGaps()) {
+      for (const point of gap.points) {
+        const spot = place(point.e, point.n);
+        const mark = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+        mark.position.set(spot.x, 0.5, spot.z);
+        scene.add(mark);
+      }
+    }
   }
 
   const framed = focusLine ? placed.filter((row) => row.line === focusLine) : placed;

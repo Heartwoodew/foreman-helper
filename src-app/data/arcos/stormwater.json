@@ -1,0 +1,893 @@
+{
+ "_meta": {
+  "note": "C-303/304/305 show the network graphically but carry NO pit or line ID labels and NO pipe sizes/inverts (those must be on the C-4xx stormwater plans, not in this photo set). Positions are from a photo->local-grid fit anchored on MC string ends; values are approximate.",
+  "fit": {
+   "C303": "8-param projective fit on 7 MC anchors, max residual 1.08 m; expect +/-2 m inside the MC101 loop, worse at sheet edges",
+   "C305": "affine fit on 6 MC anchors, max residual 0.76 m; expect +/-3-5 m, worse on west driveway",
+   "C304": "no reliable anchors identified; positions given only as MC001 chainage estimates"
+  },
+  "surface_rl_note": "RLs are the nearest 'RLxx.xxx' surface spot level to the pit; leader lines are often ambiguous",
+  "pipe_sizes": "none readable on these sheets",
+  "inverts": "none shown on these sheets",
+  "flow_direction": "not shown; inferred: west/north part drains north via C304-R1 to existing (EX RL68.711); east part connects to existing in the future 22 m road (EX RL69.519, 70.001) - direction unconfirmed",
+  "sewer": "S150 sewer (red) runs diagonally under T12-T14 (C-303), 'refer OPW-C-502 for sewer details'; not stormwater"
+ },
+ "structures": [
+  {
+   "id": "C303-01",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "line end (pipe continues off sheet north)",
+   "photo_px_1024": [
+    395,
+    62
+   ],
+   "approx_e": 8673.8,
+   "approx_n": 32397.9,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "north edge of sheet under T09/T10 tenancy, heading to future 18 m road",
+   "note": "note on sheet: 'stormwater pipe underneath proposed structure, footings to comply with QDC MP1.4'"
+  },
+  {
+   "id": "C303-02",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit (square)",
+   "photo_px_1024": [
+    395,
+    177
+   ],
+   "approx_e": 8671.2,
+   "approx_n": 32380.2,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "north footpath edge in front of T09, on line from MC101 top",
+   "note": ""
+  },
+  {
+   "id": "C303-03",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    395,
+    232
+   ],
+   "approx_e": 8669.9,
+   "approx_n": 32371.9,
+   "surface_rl": 69.214,
+   "surface_rl_confidence": "clear",
+   "position": "on MC101 top channel (north aisle), ~MC101 ch~100",
+   "note": ""
+  },
+  {
+   "id": "C303-04",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    210,
+    262
+   ],
+   "approx_e": 8641.7,
+   "approx_n": 32372.8,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "MC101 NW corner (TC ch69.55)",
+   "note": ""
+  },
+  {
+   "id": "C303-05",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    205,
+    345
+   ],
+   "approx_e": 8639.4,
+   "approx_n": 32360.6,
+   "surface_rl": 69.374,
+   "surface_rl_confidence": "uncertain (label leader ambiguous)",
+   "position": "MC101 west leg x MC104 start",
+   "note": ""
+  },
+  {
+   "id": "C303-06",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    395,
+    340
+   ],
+   "approx_e": 8667.6,
+   "approx_n": 32355.9,
+   "surface_rl": 69.341,
+   "surface_rl_confidence": "clear",
+   "position": "on MC104 ~ch29",
+   "note": ""
+  },
+  {
+   "id": "C303-07",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    537,
+    340
+   ],
+   "approx_e": 8688.2,
+   "approx_n": 32351.9,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC104 ~ch50",
+   "note": ""
+  },
+  {
+   "id": "C303-08",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    600,
+    333
+   ],
+   "approx_e": 8697.4,
+   "approx_n": 32351.2,
+   "surface_rl": 69.166,
+   "surface_rl_confidence": "uncertain",
+   "position": "MC101 east leg x MC104 end",
+   "note": ""
+  },
+  {
+   "id": "C303-09",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    572,
+    259
+   ],
+   "approx_e": 8695.3,
+   "approx_n": 32362.7,
+   "surface_rl": 69.22,
+   "surface_rl_confidence": "uncertain",
+   "position": "MC101 NE corner (144 deg segment)",
+   "note": ""
+  },
+  {
+   "id": "C303-10",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit",
+   "photo_px_1024": [
+    682,
+    321
+   ],
+   "approx_e": 8709.5,
+   "approx_n": 32350.6,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "footpath east of car park, north of town square",
+   "note": ""
+  },
+  {
+   "id": "C303-11",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit/junction",
+   "photo_px_1024": [
+    846,
+    309
+   ],
+   "approx_e": 8733.0,
+   "approx_n": 32347.8,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "east boundary at future 22 m road; 'EX RL69.519' and RL69.899 nearby",
+   "note": "line continues east into existing road reserve (connection to existing)"
+  },
+  {
+   "id": "C303-12",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    198,
+    455
+   ],
+   "approx_e": 8636.5,
+   "approx_n": 32344.8,
+   "surface_rl": 69.379,
+   "surface_rl_confidence": "clear",
+   "position": "MC101 west leg x MC103 start",
+   "note": ""
+  },
+  {
+   "id": "C303-13",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    270,
+    455
+   ],
+   "approx_e": 8647.0,
+   "approx_n": 32342.9,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC103 ~ch11",
+   "note": ""
+  },
+  {
+   "id": "C303-14",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    539,
+    451
+   ],
+   "approx_e": 8685.9,
+   "approx_n": 32336.1,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC103 ~ch50",
+   "note": ""
+  },
+  {
+   "id": "C303-15",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    605,
+    452
+   ],
+   "approx_e": 8695.2,
+   "approx_n": 32334.2,
+   "surface_rl": 69.354,
+   "surface_rl_confidence": "clear",
+   "position": "MC101 east leg x MC103 end",
+   "note": ""
+  },
+  {
+   "id": "C303-16",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit",
+   "photo_px_1024": [
+    612,
+    545
+   ],
+   "approx_e": 8693.9,
+   "approx_n": 32321.3,
+   "surface_rl": null,
+   "surface_rl_confidence": "RL69.5x6 partly hidden",
+   "position": "MC101 east leg ~ch170, at pedestrian crossing near pavilion",
+   "note": ""
+  },
+  {
+   "id": "C303-17",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit",
+   "photo_px_1024": [
+    866,
+    513
+   ],
+   "approx_e": 8729.9,
+   "approx_n": 32319.1,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "east boundary by footpath tie-in; 'EX RL70.001' nearby",
+   "note": "line continues east to existing ('footpath to tie into existing')"
+  },
+  {
+   "id": "C303-18",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    544,
+    590
+   ],
+   "approx_e": 8683.4,
+   "approx_n": 32316.9,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC102 ~ch46",
+   "note": ""
+  },
+  {
+   "id": "C303-19",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    197,
+    608
+   ],
+   "approx_e": 8633.8,
+   "approx_n": 32323.4,
+   "surface_rl": "69.37x",
+   "surface_rl_confidence": "uncertain, last digit hidden",
+   "position": "MC101 west leg x MC102 start",
+   "note": ""
+  },
+  {
+   "id": "C303-20",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-303",
+   "kind": "pit in channel",
+   "photo_px_1024": [
+    267,
+    607
+   ],
+   "approx_e": 8643.8,
+   "approx_n": 32321.7,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC102 ~ch11",
+   "note": ""
+  },
+  {
+   "id": "C305-01",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    180,
+    140
+   ],
+   "approx_e": 8546.6,
+   "approx_n": 32351.2,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "west (Teviot-side) driveway, MC001 ~ch215-225 (outside fit anchors, +/-5 m)",
+   "note": ""
+  },
+  {
+   "id": "C305-02",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "shallow grates at raised pedestrian (wombat) crossing",
+   "photo_px_1024": [
+    205,
+    265
+   ],
+   "approx_e": 8546.5,
+   "approx_n": 32330.0,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "west driveway just north of MC001 SW corner, MC001 ~ch195-205",
+   "note": "sheet note: '3 x 800mm wide shallow grates to allow stormwater to flow through crossing' (overview photo looked like 600mm; zoom reads 800mm)"
+  },
+  {
+   "id": "C305-03",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    290,
+    337
+   ],
+   "approx_e": 8557.9,
+   "approx_n": 32315.9,
+   "surface_rl": null,
+   "surface_rl_confidence": "RL69.253/69.380 labels nearby",
+   "position": "MC001 SW corner, ~ch181 = MC303 start",
+   "note": ""
+  },
+  {
+   "id": "C305-04",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    295,
+    395
+   ],
+   "approx_e": 8556.7,
+   "approx_n": 32306.3,
+   "surface_rl": null,
+   "surface_rl_confidence": "~69.443 uncertain",
+   "position": "on MC303 ~ch9-10, parking aisle west of fast food",
+   "note": ""
+  },
+  {
+   "id": "C305-05",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    387,
+    339
+   ],
+   "approx_e": 8573.6,
+   "approx_n": 32312.9,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC001 aisle ~ch165",
+   "note": ""
+  },
+  {
+   "id": "C305-06",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit (with bow-tie symbol)",
+   "photo_px_1024": [
+    575,
+    331
+   ],
+   "approx_e": 8604.4,
+   "approx_n": 32309.0,
+   "surface_rl": null,
+   "surface_rl_confidence": "RL69.395 nearby",
+   "position": "on MC001 aisle ~ch134",
+   "note": ""
+  },
+  {
+   "id": "C305-07",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    650,
+    331
+   ],
+   "approx_e": 8616.5,
+   "approx_n": 32307.0,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC001 aisle ~ch122, north of fast-food NE corner",
+   "note": ""
+  },
+  {
+   "id": "C305-08",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    733,
+    327
+   ],
+   "approx_e": 8630.2,
+   "approx_n": 32305.3,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "MC001 x MC101/MC201 junction ~ch108-110",
+   "note": ""
+  },
+  {
+   "id": "C305-09",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit (with bow-tie symbol)",
+   "photo_px_1024": [
+    778,
+    328
+   ],
+   "approx_e": 8637.4,
+   "approx_n": 32303.9,
+   "surface_rl": null,
+   "surface_rl_confidence": "RL69.656/69.627 nearby",
+   "position": "on MC001 ~ch100",
+   "note": ""
+  },
+  {
+   "id": "C305-10",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    722,
+    415
+   ],
+   "approx_e": 8625.4,
+   "approx_n": 32291.2,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "on MC201 ~ch14",
+   "note": ""
+  },
+  {
+   "id": "C305-11",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-305",
+   "kind": "pit",
+   "photo_px_1024": [
+    730,
+    555
+   ],
+   "approx_e": 8622.0,
+   "approx_n": 32268.1,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "MC201 end at MC204 (ch12.9)",
+   "note": ""
+  },
+  {
+   "id": "C304-01",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "manhole (circle)",
+   "photo_px_1024": [
+    490,
+    213
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": 69.143,
+   "surface_rl_confidence": "uncertain",
+   "position": "north edge of loading bay crossover, near future 18 m road; 'EX RL68.711' label next to it",
+   "note": "likely connection to existing/road drainage in north reserve"
+  },
+  {
+   "id": "C304-02",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "manhole (circle)",
+   "photo_px_1024": [
+    393,
+    283
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "NW corner of loading bay, top of west driveway (near MC001 end ch~280-286)",
+   "note": ""
+  },
+  {
+   "id": "C304-03",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "pit (square)",
+   "photo_px_1024": [
+    283,
+    330
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": 69.242,
+   "surface_rl_confidence": "uncertain",
+   "position": "west driveway, MC001 ~ch265",
+   "note": ""
+  },
+  {
+   "id": "C304-04",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "manhole (circle)",
+   "photo_px_1024": [
+    275,
+    403
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": null,
+   "surface_rl_confidence": null,
+   "position": "west driveway opposite lowered loading dock, MC001 ~ch250",
+   "note": ""
+  },
+  {
+   "id": "C304-05",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "pit in lowered loading dock",
+   "photo_px_1024": [
+    310,
+    407
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": 68.372,
+   "surface_rl_confidence": "clear",
+   "position": "lowered dock (MC401/402 start area, design 68.42 / sag 68.371)",
+   "note": ""
+  },
+  {
+   "id": "C304-06",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "pit",
+   "photo_px_1024": [
+    261,
+    516
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": null,
+   "surface_rl_confidence": "~69.473 uncertain",
+   "position": "west driveway, MC001 ~ch235",
+   "note": ""
+  },
+  {
+   "id": "C304-07",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "pit",
+   "photo_px_1024": [
+    284,
+    582
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": null,
+   "surface_rl_confidence": "~69.479 uncertain",
+   "position": "west driveway, MC001 ~ch220",
+   "note": ""
+  },
+  {
+   "id": "C304-08",
+   "label_on_sheet": null,
+   "sheet": "OPW-C-304",
+   "kind": "pit at sheet edge",
+   "photo_px_1024": [
+    310,
+    655
+   ],
+   "approx_e": null,
+   "approx_n": null,
+   "surface_rl": null,
+   "surface_rl_confidence": "~69.518 uncertain",
+   "position": "west driveway at match line to C-305, MC001 ~ch205-210",
+   "note": ""
+  }
+ ],
+ "connectivity": [
+  {
+   "run": "C303-R1 north trunk",
+   "pits": [
+    "C303-06",
+    "C303-03",
+    "C303-02",
+    "C303-01"
+   ],
+   "note": "vertical line x~MC104 ch29, north under T09 to north edge"
+  },
+  {
+   "run": "C303-R2",
+   "pits": [
+    "C303-04",
+    "C303-03"
+   ],
+   "note": "diagonal from MC101 NW corner to C303-03"
+  },
+  {
+   "run": "C303-R3 west-leg trunk",
+   "pits": [
+    "C303-04",
+    "C303-05",
+    "C303-12",
+    "C303-19",
+    "C305-08 (via C-305 pits at MC102/MC103 starts)"
+   ],
+   "note": "runs down MC101 west leg to MC001; continues on C-305 south along MC201 to C305-10, C305-11"
+  },
+  {
+   "run": "C303-R4 NW branch",
+   "pits": [
+    "C303-04",
+    "(off north along west footpath past T06)"
+   ],
+   "note": "line from NW corner runs west then north along footpath in front of T03-T06"
+  },
+  {
+   "run": "C303-R5",
+   "pits": [
+    "C303-12",
+    "C303-13"
+   ],
+   "note": "short lateral on MC103"
+  },
+  {
+   "run": "C303-R6",
+   "pits": [
+    "C303-19",
+    "C303-20"
+   ],
+   "note": "short lateral on MC102"
+  },
+  {
+   "run": "C303-R7 east-leg",
+   "pits": [
+    "C303-09",
+    "C303-08",
+    "C303-15",
+    "C303-16"
+   ],
+   "note": "MC101 east leg"
+  },
+  {
+   "run": "C303-R8",
+   "pits": [
+    "C303-07",
+    "C303-08"
+   ],
+   "note": "lateral on MC104 (whether it continues west to C303-06 is unclear)"
+  },
+  {
+   "run": "C303-R9",
+   "pits": [
+    "C303-14",
+    "C303-15"
+   ],
+   "note": "lateral on MC103"
+  },
+  {
+   "run": "C303-R10 east outlet north",
+   "pits": [
+    "C303-08",
+    "C303-10",
+    "C303-11",
+    "EX (future 22 m road)"
+   ],
+   "note": "to existing in east reserve"
+  },
+  {
+   "run": "C303-R11 east outlet south",
+   "pits": [
+    "C303-16",
+    "C303-17",
+    "EX (future 22 m road)"
+   ],
+   "note": "past pavilion to existing; 'footpath to tie into existing'"
+  },
+  {
+   "run": "C303-R12",
+   "pits": [
+    "C303-18",
+    "C303-16"
+   ],
+   "note": "diagonal from MC102 ~ch46 to east leg"
+  },
+  {
+   "run": "C305-R1 MC001 aisle",
+   "pits": [
+    "C305-03",
+    "C305-05",
+    "C305-06",
+    "C305-07",
+    "C305-08",
+    "C305-09",
+    "(east onto C-302, missing)"
+   ],
+   "note": "pipe along MC001 centre of main aisle"
+  },
+  {
+   "run": "C305-R2 west drive",
+   "pits": [
+    "C304-08",
+    "C305-01",
+    "C305-02",
+    "C305-03"
+   ],
+   "note": "down west driveway, past the shallow grates, to SW corner"
+  },
+  {
+   "run": "C305-R3",
+   "pits": [
+    "C305-03",
+    "C305-04"
+   ],
+   "note": "short line south down MC303"
+  },
+  {
+   "run": "C305-R4",
+   "pits": [
+    "C305-07",
+    "C305-10"
+   ],
+   "note": "diagonal SE across to MC201"
+  },
+  {
+   "run": "C305-R5",
+   "pits": [
+    "C305-08",
+    "C305-10",
+    "C305-11"
+   ],
+   "note": "south along MC201 to MC204"
+  },
+  {
+   "run": "C304-R1 west drive to north",
+   "pits": [
+    "C304-08",
+    "C304-07",
+    "C304-06",
+    "C304-04",
+    "C304-03",
+    "C304-02",
+    "C304-01",
+    "EX RL68.711 (north reserve)"
+   ],
+   "note": "up MC001 west driveway then NE across loading bay to existing at north boundary"
+  },
+  {
+   "run": "C304-R2 dock",
+   "pits": [
+    "C304-05",
+    "C304-04"
+   ],
+   "note": "lowered loading-dock pit to west-drive manhole"
+  }
+ ],
+ "missing_pipe_hints": {
+  "2A-3": {
+   "status": "not placeable from these sheets",
+   "clue": null
+  },
+  "2B-1": {
+   "status": "not placeable from these sheets",
+   "clue": null
+  },
+  "2C-1": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2C-2": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2C-3": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2C-4": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2C-5": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2C-6": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2C-7": {
+   "status": "not placeable from these sheets",
+   "clue": "Pipe IDs are not printed on C-303/304/305. Runs with 6-7 pipes that could be a '2C' branch: C304-R1 (7 pipes, west drive to north outlet) or C303-R3+C305-R5 (west-leg trunk ~6 pipes). Needs the C-4xx drainage plan to confirm."
+  },
+  "2E-1": {
+   "status": "not placeable from these sheets",
+   "clue": "4-pipe runs on these sheets: C303-R1 (3 pipes + off-sheet), C303-R7 (3), C303-R10 (3 + to EX). Unconfirmed."
+  },
+  "2E-2": {
+   "status": "not placeable from these sheets",
+   "clue": "4-pipe runs on these sheets: C303-R1 (3 pipes + off-sheet), C303-R7 (3), C303-R10 (3 + to EX). Unconfirmed."
+  },
+  "2E-3": {
+   "status": "not placeable from these sheets",
+   "clue": "4-pipe runs on these sheets: C303-R1 (3 pipes + off-sheet), C303-R7 (3), C303-R10 (3 + to EX). Unconfirmed."
+  },
+  "2E-4": {
+   "status": "not placeable from these sheets",
+   "clue": "4-pipe runs on these sheets: C303-R1 (3 pipes + off-sheet), C303-R7 (3), C303-R10 (3 + to EX). Unconfirmed."
+  },
+  "2F-1": {
+   "status": "not placeable from these sheets",
+   "clue": null
+  },
+  "2G-1": {
+   "status": "not placeable from these sheets",
+   "clue": null
+  },
+  "TG1-1": {
+   "status": "partly placed (candidate, moderate confidence)",
+   "clue": "C-305 note '3 x 800mm wide shallow grates to allow stormwater to flow through crossing' at the raised (wombat) pedestrian crossing on the west driveway just north of the MC001 SW corner (C305-02, ~E8546.5 N32330.0, +/-5 m). Three grates = TG1/TG2/TG3; each '-1' pipe is probably the short outlet from the grate into the west-drive line (C305-R2) or to C305-03."
+  },
+  "TG2-1": {
+   "status": "partly placed (candidate, moderate confidence)",
+   "clue": "C-305 note '3 x 800mm wide shallow grates to allow stormwater to flow through crossing' at the raised (wombat) pedestrian crossing on the west driveway just north of the MC001 SW corner (C305-02, ~E8546.5 N32330.0, +/-5 m). Three grates = TG1/TG2/TG3; each '-1' pipe is probably the short outlet from the grate into the west-drive line (C305-R2) or to C305-03."
+  },
+  "TG3-1": {
+   "status": "partly placed (candidate, moderate confidence)",
+   "clue": "C-305 note '3 x 800mm wide shallow grates to allow stormwater to flow through crossing' at the raised (wombat) pedestrian crossing on the west driveway just north of the MC001 SW corner (C305-02, ~E8546.5 N32330.0, +/-5 m). Three grates = TG1/TG2/TG3; each '-1' pipe is probably the short outlet from the grate into the west-drive line (C305-R2) or to C305-03."
+  }
+ }
+}

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { defaultAlignment, latLngToLocal, localToLatLng, shiftAlignment, TEVIOT_SITE } from './align.ts';
+import {
+  MAX_OVERLAY_OFFSET_M,
+  ZERO_OFFSET,
+  alignmentFromOffset,
+  defaultAlignment,
+  formatSigned,
+  latLngToLocal,
+  localToLatLng,
+  nudgeOffset,
+  offsetFromAlignment,
+  offsetSummary,
+  repeatDelay,
+  rotateOffset,
+  rotateStepFor,
+  shiftAlignment,
+  TEVIOT_SITE,
+} from './align.ts';
 import { lotFit } from './cadastre.ts';
 import { pitKind } from './survey.ts';
 
@@ -41,6 +57,39 @@ describe('plan alignment', () => {
     const moved = shiftAlignment(align, 10, 0);
     expect(moved.longitude).toBeGreaterThan(align.longitude);
     expect(moved.latitude).toBeCloseTo(align.latitude, 6);
+  });
+
+  it('keeps a 500 m move and stops at the wide cap', () => {
+    const within = nudgeOffset(ZERO_OFFSET, 500, -500);
+    expect(within.east).toBe(500);
+    expect(within.north).toBe(-500);
+    const capped = nudgeOffset(ZERO_OFFSET, 2500, -2500);
+    expect(capped.east).toBe(MAX_OVERLAY_OFFSET_M);
+    expect(capped.north).toBe(-MAX_OVERLAY_OFFSET_M);
+    expect(MAX_OVERLAY_OFFSET_M).toBeGreaterThanOrEqual(500);
+  });
+
+  it('puts a stored offset back on the same metres', () => {
+    const align = defaultAlignment(bounds);
+    const moved = alignmentFromOffset(align, { east: 500, north: -12.5, rotation: 15, scale: 1 });
+    const back = offsetFromAlignment(align, moved);
+    expect(back.east).toBeCloseTo(500, 2);
+    expect(back.north).toBeCloseTo(-12.5, 2);
+    expect(back.rotation).toBeCloseTo(15, 4);
+    expect(moved.longitude).toBeGreaterThan(align.longitude);
+    expect(moved.latitude).toBeLessThan(align.latitude);
+  });
+
+  it('turns further on the large step and speeds up a held arrow', () => {
+    expect(rotateStepFor(0.1)).toBe(0.1);
+    expect(rotateStepFor(1)).toBe(1);
+    expect(rotateStepFor(5)).toBe(5);
+    expect(rotateStepFor(25)).toBe(15);
+    expect(rotateOffset(ZERO_OFFSET, 15).rotation).toBe(15);
+    expect(repeatDelay(280)).toBeLessThan(280);
+    expect(repeatDelay(45)).toBe(45);
+    expect(offsetSummary({ east: 12.4, north: -3, rotation: 0, scale: 1 })).toBe('E +12.4 m, N -3.0 m');
+    expect(formatSigned(0)).toBe('0.0');
   });
 });
 

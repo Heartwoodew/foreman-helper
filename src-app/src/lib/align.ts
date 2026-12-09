@@ -58,3 +58,115 @@ export function shiftAlignment(align: Alignment, eastMetres: number, northMetres
   const longitude = align.longitude + eastMetres / (METRES_PER_DEGREE * Math.cos((align.latitude * Math.PI) / 180));
   return { ...align, latitude, longitude };
 }
+
+/** Arrow steps, in metres. The last one is also the Shift key step. */
+export const NUDGE_STEPS_M = [0.1, 1, 5, 25] as const;
+export const LARGE_NUDGE_M = 25;
+
+/**
+ * How far the overlay may sit from the cadastral fit.
+ * The old arrows stepped 8 m and had no stored range. This cap is wide enough
+ * for a 500 m correction, and it stops a held arrow running off the map.
+ */
+export const MAX_OVERLAY_OFFSET_M = 2000;
+
+/** Gap before a held arrow repeats, then the first repeat gap. Each later gap shrinks. */
+export const REPEAT_START_MS = 400;
+export const REPEAT_FIRST_MS = 280;
+
+/** Metres east and north of the cadastral fit, plus any extra turn and scale. */
+export type OverlayOffset = {
+  east: number;
+  north: number;
+  rotation: number;
+  scale: number;
+};
+
+export const ZERO_OFFSET: OverlayOffset = { east: 0, north: 0, rotation: 0, scale: 1 };
+
+export function repeatDelay(previous: number): number {
+  if (!Number.isFinite(previous) || previous <= 0) return 45;
+  return Math.max(45, Math.round(previous * 0.72));
+}
+
+/** Coarse arrow step turns further than the old fixed 5°. */
+export function rotateStepFor(stepMetres: number): number {
+  if (stepMetres >= 25) return 15;
+  if (stepMetres >= 5) return 5;
+  if (stepMetres >= 1) return 1;
+  return 0.1;
+}
+
+export function formatSigned(value: number, digits = 1): string {
+  const factor = 10 ** digits;
+  const rounded = Math.round(value * factor) / factor;
+  const text = Object.is(rounded, -0) ? (0).toFixed(digits) : rounded.toFixed(digits);
+  return rounded > 0 ? `+${text}` : text;
+}
+
+export function offsetSummary(offset: OverlayOffset): string {
+  const parts = [`E ${formatSigned(offset.east)} m`, `N ${formatSigned(offset.north)} m`];
+  if (Math.abs(offset.rotation) >= 0.05) parts.push(`turn ${formatSigned(offset.rotation)}°`);
+  if (Math.abs(offset.scale - 1) >= 0.001) parts.push(`scale ${offset.scale.toFixed(2)}`);
+  return parts.join(', ');
+}
+
+export function offsetIsMoved(offset: OverlayOffset): boolean {
+  return offset.east !== 0 || offset.north !== 0 || Math.abs(offset.rotation) > 0.001 || Math.abs(offset.scale - 1) > 0.0001;
+}
+
+function clampMetres(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(MAX_OVERLAY_OFFSET_M, Math.max(-MAX_OVERLAY_OFFSET_M, value));
+}
+
+function wrapDegrees(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const wrapped = (((value + 180) % 360) + 360) % 360 - 180;
+  return wrapped === -180 ? 180 : wrapped;
+}
+
+export function clampOffset(offset: OverlayOffset): OverlayOffset {
+  const scale = Number.isFinite(offset.scale) && offset.scale > 0 ? offset.scale : 1;
+  return {
+    east: clampMetres(offset.east),
+    north: clampMetres(offset.north),
+    rotation: wrapDegrees(offset.rotation),
+    scale,
+  };
+}
+
+export function nudgeOffset(offset: OverlayOffset, eastMetres: number, northMetres: number): OverlayOffset {
+  return clampOffset({ ...offset, east: offset.east + eastMetres, north: offset.north + northMetres });
+}
+
+export function rotateOffset(offset: OverlayOffset, degrees: number): OverlayOffset {
+  return clampOffset({ ...offset, rotation: offset.rotation + degrees });
+}
+
+export function scaleOffset(offset: OverlayOffset, factor: number): OverlayOffset {
+  if (!Number.isFinite(factor) || factor <= 0) return offset;
+  return clampOffset({ ...offset, scale: offset.scale * factor });
+}
+
+export function alignmentFromOffset(base: Alignment, offset: OverlayOffset): Alignment {
+  const moved = shiftAlignment(base, offset.east, offset.north);
+  return {
+    ...moved,
+    rotation: base.rotation + offset.rotation,
+    metresPerUnit: base.metresPerUnit * (offset.scale || 1),
+  };
+}
+
+/** East and north, in metres, from the cadastral fit to a saved alignment. */
+export function offsetFromAlignment(base: Alignment, saved: Alignment): OverlayOffset {
+  const north = (saved.latitude - base.latitude) * METRES_PER_DEGREE;
+  const east = (saved.longitude - base.longitude) * METRES_PER_DEGREE * Math.cos((base.latitude * Math.PI) / 180);
+  const scale = base.metresPerUnit ? saved.metresPerUnit / base.metresPerUnit : 1;
+  return clampOffset({
+    east,
+    north,
+    rotation: saved.rotation - base.rotation,
+    scale,
+  });
+}
