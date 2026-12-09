@@ -12,8 +12,9 @@ import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { hoursWithAttendance, predictAttendance, previousDiary, settlePredictions, shouldPredict, suggestAttendance, withAttendanceFields } from '../lib/dayroll.ts';
-import { DayRoll } from './DayRoll.tsx';
-import { DiaryTools } from './DiaryTools.tsx';
+import { applyFormExtract, emptyGuard, undoFormFill, type FormChange, type FormKind, type FormSnapshot, type RosterHit } from '../lib/formfill.ts';
+import { formReadMessage, readFormPhoto } from '../lib/formread.ts';
+import { DiarySheet } from './DiarySheet.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
@@ -323,6 +324,9 @@ function Editor({
   const [photoNote, setPhotoNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [photoId, setPhotoId] = useState<string | null>(null);
+  const guard = useRef(emptyGuard());
+  const [reading, setReading] = useState('');
+  const [review, setReview] = useState<{ kind: FormKind; changes: FormChange[]; previous: FormSnapshot } | null>(null);
   const sessionAdded = useRef<string[]>([]);
   const persistRef = useRef(onPersist);
   persistRef.current = onPersist;
@@ -337,13 +341,13 @@ function Editor({
     ];
   }
 
-  function flush(record: LogRecord = draftRef.current) {
+  function flush(record: LogRecord = draftRef.current, settle = true) {
     if (!persistRef.current) return;
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
     }
-    const settled = settlePredictions(record);
+    const settled = settle ? settlePredictions(record) : record;
     if (settled !== record) {
       draftRef.current = settled;
       setDraft(settled);
@@ -352,7 +356,7 @@ function Editor({
     setSaveState(navigator.onLine ? 'saved' : 'offline');
   }
 
-  function updateDraft(action: SetStateAction<LogRecord>, when: 'text' | 'now' = 'now') {
+  function updateDraft(action: SetStateAction<LogRecord>, when: 'text' | 'now' | 'keep' = 'now') {
     const next = typeof action === 'function' ? action(draftRef.current) : action;
     draftRef.current = next;
     setDraft(next);
@@ -363,7 +367,7 @@ function Editor({
       saveTimer.current = setTimeout(() => flush(draftRef.current), 500);
       return;
     }
-    flush(next);
+    flush(next, when !== 'keep');
   }
 
   const flushRef = useRef(flush);
@@ -442,9 +446,33 @@ function Editor({
     updateDraft((prev) => ({ ...prev, photoIds: prev.photoIds.filter((photoId) => photoId !== id) }));
   }
 
+  async function readForm(kind: FormKind, file: Blob) {
+    setReading(kind === 'prestart' ? 'Reading the prestart…' : 'Reading the costing diary…');
+    setError('');
+    try {
+      const extract = await readFormPhoto(kind, file);
+      const project = state.projects.find((item) => item.id === draftRef.current.projectId);
+      const names: RosterHit[] = [
+        ...state.crew.map((member) => ({ id: member.id, name: member.name, kind: 'crew' as const })),
+        ...(project?.roster ?? []),
+      ];
+      const fill = applyFormExtract(draftRef.current, extract, names, guard.current);
+      if (fill.changes.length === 0) {
+        setHint('Nothing new to fill. Fields you already wrote were left as they are.');
+        return;
+      }
+      updateDraft(fill.record);
+      setReview({ kind, changes: fill.changes, previous: fill.previous });
+    } catch (error) {
+      setError(formReadMessage(error));
+    } finally {
+      setReading('');
+    }
+  }
+
   return (
     <form
-      className="stack"
+      className={config.id === 'diary' ? 'stack diary-page' : 'stack'}
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.date) {
@@ -488,11 +516,35 @@ function Editor({
         </div>
         {autosave ? <p className="save-flag" role="status">{saveState === 'saving' ? 'Saving…' : saveState === 'offline' ? 'Offline, saved on device' : 'Saved'}</p> : null}
       </div>
-      <div className="field">
-        <label htmlFor="entry-date">Date</label>
-        <input id="entry-date" type="date" value={draft.date} onChange={(event) => updateDraft({ ...draft, date: event.target.value })} required />
-      </div>
-      {config.ticks.length > 0 ? (
+      {config.id === 'diary' ? (
+        <DiarySheet
+          draft={draft}
+          setDraft={updateDraft}
+          focus={focus}
+          onTrack={(id) => sessionAdded.current.push(id)}
+          guard={guard.current}
+          filled={new Set(review?.changes.map((change) => change.id) ?? [])}
+          reading={reading}
+          message={error || hint}
+          warn={Boolean(error)}
+          review={review}
+          onUndo={() => {
+            if (!review) return;
+            updateDraft(undoFormFill(draftRef.current, review.previous));
+            setReview(null);
+          }}
+          onDismiss={() => setReview(null)}
+          onRead={readForm}
+          logs={withDraft(state.logs, config.id, draft)}
+          photoMeta={state.photoMeta}
+        />
+      ) : (
+        <div className="field">
+          <label htmlFor="entry-date">Date</label>
+          <input id="entry-date" type="date" value={draft.date} onChange={(event) => updateDraft({ ...draft, date: event.target.value })} required />
+        </div>
+      )}
+      {config.id !== 'diary' && config.ticks.length > 0 ? (
         <fieldset className="stack">
           <legend>Checklist</legend>
           {config.ticks.map((item) => (
@@ -507,7 +559,7 @@ function Editor({
           ))}
         </fieldset>
       ) : null}
-      {(config.id === 'diary' && draft.attendance ? config.fields.filter((field) => field.key !== 'crew' && field.key !== 'plant' && field.key !== 'deliveries') : config.fields).map((field) => (
+      {config.id === 'diary' ? null : config.fields.map((field) => (
         <div className="field" key={field.key}>
           <label htmlFor={field.key}>
             {field.label}
@@ -542,22 +594,15 @@ function Editor({
           )}
         </div>
       ))}
-      {config.id === 'diary' && draft.attendance ? (
-        <DayRoll draft={draft} setDraft={updateDraft} projectId={draft.projectId} />
-      ) : null}
-      {config.id === 'diary' ? (
-        <DiaryTools draft={draft} setDraft={updateDraft} focus={focus} onTrack={(id) => sessionAdded.current.push(id)} />
-      ) : null}
-      {config.id === 'diary' ? (
-        <DayGallery date={draft.date} logs={withDraft(state.logs, config.id, draft)} photoMeta={state.photoMeta} projectId={draft.projectId} />
-      ) : null}
-      <details className="tuck" open={config.id !== 'diary'}>
-        <summary>{config.id === 'diary' ? 'Notes and crew' : 'Notes'}</summary>
-        <div className="field">
-          <label htmlFor="entry-notes">Notes</label>
-          <textarea id="entry-notes" value={draft.notes} onChange={(event) => updateDraft({ ...draft, notes: event.target.value }, 'text')} />
-        </div>
-      </details>
+      {config.id === 'diary' ? null : (
+        <details className="tuck" open>
+          <summary>Notes</summary>
+          <div className="field">
+            <label htmlFor="entry-notes">Notes</label>
+            <textarea id="entry-notes" value={draft.notes} onChange={(event) => updateDraft({ ...draft, notes: event.target.value }, 'text')} />
+          </div>
+        </details>
+      )}
       {config.id === 'diary' ? null : (
         <>
           <PhotoRoll
@@ -580,9 +625,9 @@ function Editor({
           ) : null}
         </>
       )}
-      {hint ? <p className="callout">{hint}</p> : null}
+      {config.id === 'diary' || !hint ? null : <p className="callout">{hint}</p>}
       {photoNote ? <p className="hint">{photoNote}</p> : null}
-      {error ? <p className="callout warn">{error}</p> : null}
+      {config.id === 'diary' || !error ? null : <p className="callout warn">{error}</p>}
       {autosave ? null : (
         <button type="submit" className="btn primary block" disabled={busy}>
           {busy ? 'Saving photo…' : 'Save entry'}

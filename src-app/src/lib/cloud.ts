@@ -97,6 +97,10 @@ let firebaseApp: FirebaseApp | null = null;
 let firestore: Firestore | null = null;
 let persistenceReady: Promise<void> = Promise.resolve();
 
+export function fieldHelperApp(): FirebaseApp {
+  return ensureApp();
+}
+
 function ensureApp(): FirebaseApp {
   if (!firebaseApp) {
     firebaseApp = initializeApp(firebaseConfig, 'ffh');
