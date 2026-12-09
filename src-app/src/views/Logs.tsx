@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { LOGS, logById, type LogConfig } from '../content/logs.ts';
 import { captureSitePhoto } from '../lib/capture.ts';
 import { brisbaneIso, brisbaneLong, formatLogDate } from '../lib/dates.ts';
@@ -11,7 +11,7 @@ import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
 import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
-import { hoursWithAttendance, needsCrewPrefill, previousDiary, suggestAttendance, withAttendanceFields } from '../lib/dayroll.ts';
+import { hoursWithAttendance, predictAttendance, previousDiary, settlePredictions, shouldPredict, suggestAttendance, withAttendanceFields } from '../lib/dayroll.ts';
 import { DayRoll } from './DayRoll.tsx';
 import { DiaryTools } from './DiaryTools.tsx';
 import { DayGallery } from './Gallery.tsx';
@@ -104,7 +104,7 @@ function LogBook({
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 
-  function save(record: LogRecord, removedPhotoIds: string[]) {
+  function writeRecord(record: LogRecord, removedPhotoIds: string[]) {
     const blobs = storedIds(state.photoMeta, removedPhotoIds);
     update((prev) => {
       const list = prev.logs[config.id];
@@ -115,6 +115,10 @@ function LogBook({
       return { ...prev, logs: { ...prev.logs, [config.id]: next }, photoMeta, hours };
     });
     for (const id of blobs) void deletePhoto(id);
+  }
+
+  function save(record: LogRecord, removedPhotoIds: string[]) {
+    writeRecord(record, removedPhotoIds);
     setEditing(null);
     setMessage('Saved on this phone.');
     const third = window.location.hash.split('/')[3];
@@ -139,7 +143,7 @@ function LogBook({
   }
 
   if (openToday) {
-    return <TodayEntry config={config} focus={focus} onSave={save} onDelete={remove} />;
+    return <TodayEntry config={config} focus={focus} onSave={save} onPersist={writeRecord} onDelete={remove} />;
   }
 
   const opened = entry ? records.find((record) => record.id === entry) : undefined;
@@ -155,6 +159,7 @@ function LogBook({
           window.location.hash = `#/logs/${config.id}`;
         }}
         onSave={save}
+        onPersist={config.id === 'diary' ? writeRecord : undefined}
         onDelete={() => remove(opened)}
       />
     );
@@ -170,6 +175,7 @@ function LogBook({
         projectName={projectLabel(state.projects.find((item) => item.id === editing.record.projectId) ?? project)}
         onCancel={() => setEditing(null)}
         onSave={save}
+        onPersist={config.id === 'diary' ? writeRecord : undefined}
         onDelete={() => remove(editing.record)}
       />
     );
@@ -293,6 +299,7 @@ function Editor({
   projectName,
   onCancel,
   onSave,
+  onPersist,
   onDelete,
 }: {
   config: LogConfig;
@@ -302,16 +309,86 @@ function Editor({
   projectName: string;
   onCancel: () => void;
   onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
+  onPersist?: (record: LogRecord, removedPhotoIds: string[]) => void;
   onDelete: () => void;
 }) {
   const { state, update } = useAppState();
+  const autosave = Boolean(onPersist);
   const [draft, setDraft] = useState(initial);
+  const draftRef = useRef(initial);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'offline'>(navigator.onLine ? 'saved' : 'offline');
   const [error, setError] = useState('');
   const [hint, setHint] = useState('');
   const [photoNote, setPhotoNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [photoId, setPhotoId] = useState<string | null>(null);
   const sessionAdded = useRef<string[]>([]);
+  const persistRef = useRef(onPersist);
+  persistRef.current = onPersist;
+
+  function removedPhotos(record: LogRecord): string[] {
+    const kept = new Set([...record.photoIds, ...(record.prestartPhotoIds ?? []), ...(record.costingPhotoIds ?? [])]);
+    return [
+      ...initial.photoIds.filter((id) => !kept.has(id)),
+      ...(initial.prestartPhotoIds ?? []).filter((id) => !kept.has(id)),
+      ...(initial.costingPhotoIds ?? []).filter((id) => !kept.has(id)),
+      ...sessionAdded.current.filter((id) => !kept.has(id)),
+    ];
+  }
+
+  function flush(record: LogRecord = draftRef.current) {
+    if (!persistRef.current) return;
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const settled = settlePredictions(record);
+    if (settled !== record) {
+      draftRef.current = settled;
+      setDraft(settled);
+    }
+    persistRef.current(settled, removedPhotos(settled));
+    setSaveState(navigator.onLine ? 'saved' : 'offline');
+  }
+
+  function updateDraft(action: SetStateAction<LogRecord>, when: 'text' | 'now' = 'now') {
+    const next = typeof action === 'function' ? action(draftRef.current) : action;
+    draftRef.current = next;
+    setDraft(next);
+    if (!persistRef.current) return;
+    setSaveState('saving');
+    if (when === 'text') {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => flush(draftRef.current), 500);
+      return;
+    }
+    flush(next);
+  }
+
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+
+  useEffect(() => {
+    if (!autosave) return;
+    const hide = () => {
+      if (document.visibilityState === 'hidden') flushRef.current();
+    };
+    const leave = () => flushRef.current();
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', leave);
+    const onLine = () => setSaveState((current) => (current === 'saving' ? current : 'saved'));
+    const offLine = () => setSaveState((current) => (current === 'saving' ? current : 'offline'));
+    window.addEventListener('online', onLine);
+    window.addEventListener('offline', offLine);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('online', onLine);
+      window.removeEventListener('offline', offLine);
+      flushRef.current();
+    };
+  }, [autosave]);
 
   async function addPhotos(list: FileList | null) {
     if (!list || list.length === 0) return;
@@ -352,7 +429,7 @@ function Editor({
         saved[shot.id] = shot.meta;
       }
       update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, ...saved } }));
-      setDraft((prev) => ({ ...prev, photoIds: [...prev.photoIds, ...ids] }));
+      updateDraft((prev) => ({ ...prev, photoIds: [...prev.photoIds, ...ids] }));
       if (asked) setHint('');
     } catch {
       setError('That photo could not be saved. Try a JPEG or PNG.');
@@ -362,7 +439,7 @@ function Editor({
   }
 
   function removePhoto(id: string) {
-    setDraft((prev) => ({ ...prev, photoIds: prev.photoIds.filter((photoId) => photoId !== id) }));
+    updateDraft((prev) => ({ ...prev, photoIds: prev.photoIds.filter((photoId) => photoId !== id) }));
   }
 
   return (
@@ -374,20 +451,22 @@ function Editor({
           setError('A date is required.');
           return;
         }
-        const kept = new Set([...draft.photoIds, ...(draft.prestartPhotoIds ?? []), ...(draft.costingPhotoIds ?? [])]);
-        const removed = [
-          ...initial.photoIds.filter((id) => !kept.has(id)),
-          ...(initial.prestartPhotoIds ?? []).filter((id) => !kept.has(id)),
-          ...(initial.costingPhotoIds ?? []).filter((id) => !kept.has(id)),
-          ...sessionAdded.current.filter((id) => !kept.has(id)),
-        ];
-        onSave(draft, removed);
+        if (autosave) {
+          flush();
+          return;
+        }
+        onSave(draftRef.current, removedPhotos(draftRef.current));
       }}
     >
       <button
         type="button"
         className="back"
         onClick={() => {
+          if (autosave) {
+            flush();
+            onCancel();
+            return;
+          }
           const keep = new Set([...initial.photoIds, ...(initial.prestartPhotoIds ?? []), ...(initial.costingPhotoIds ?? [])]);
           const dropped = sessionAdded.current.filter((id) => !keep.has(id));
           const blobs = storedIds(state.photoMeta, dropped);
@@ -402,11 +481,16 @@ function Editor({
       >
         Back to the list
       </button>
-      <p className="kicker">{projectName}</p>
-      <h1>{fresh ? `New ${config.title.toLowerCase()}` : config.title}</h1>
+      <div className="row">
+        <div>
+          <p className="kicker">{projectName}</p>
+          <h1>{fresh ? `New ${config.title.toLowerCase()}` : config.title}</h1>
+        </div>
+        {autosave ? <p className="save-flag" role="status">{saveState === 'saving' ? 'Saving…' : saveState === 'offline' ? 'Offline, saved on device' : 'Saved'}</p> : null}
+      </div>
       <div className="field">
         <label htmlFor="entry-date">Date</label>
-        <input id="entry-date" type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} required />
+        <input id="entry-date" type="date" value={draft.date} onChange={(event) => updateDraft({ ...draft, date: event.target.value })} required />
       </div>
       {config.ticks.length > 0 ? (
         <fieldset className="stack">
@@ -416,7 +500,7 @@ function Editor({
               <input
                 type="checkbox"
                 checked={Boolean(draft.ticks[item.id])}
-                onChange={(event) => setDraft({ ...draft, ticks: { ...draft.ticks, [item.id]: event.target.checked } })}
+                onChange={(event) => updateDraft({ ...draft, ticks: { ...draft.ticks, [item.id]: event.target.checked } })}
               />
               <span>{item.text}</span>
             </label>
@@ -434,13 +518,13 @@ function Editor({
               id={field.key}
               value={draft.fields[field.key] ?? ''}
               placeholder={field.placeholder}
-              onChange={(event) => setDraft({ ...draft, fields: { ...draft.fields, [field.key]: event.target.value } })}
+              onChange={(event) => updateDraft({ ...draft, fields: { ...draft.fields, [field.key]: event.target.value } }, 'text')}
             />
           ) : field.kind === 'select' ? (
             <select
               id={field.key}
               value={draft.fields[field.key] ?? ''}
-              onChange={(event) => setDraft({ ...draft, fields: { ...draft.fields, [field.key]: event.target.value } })}
+              onChange={(event) => updateDraft({ ...draft, fields: { ...draft.fields, [field.key]: event.target.value } })}
             >
               {field.options?.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -453,16 +537,16 @@ function Editor({
               id={field.key}
               value={draft.fields[field.key] ?? ''}
               placeholder={field.placeholder}
-              onChange={(event) => setDraft({ ...draft, fields: { ...draft.fields, [field.key]: event.target.value } })}
+              onChange={(event) => updateDraft({ ...draft, fields: { ...draft.fields, [field.key]: event.target.value } }, 'text')}
             />
           )}
         </div>
       ))}
       {config.id === 'diary' && draft.attendance ? (
-        <DayRoll draft={draft} setDraft={setDraft} projectId={draft.projectId} />
+        <DayRoll draft={draft} setDraft={updateDraft} projectId={draft.projectId} />
       ) : null}
       {config.id === 'diary' ? (
-        <DiaryTools draft={draft} setDraft={setDraft} focus={focus} onTrack={(id) => sessionAdded.current.push(id)} />
+        <DiaryTools draft={draft} setDraft={updateDraft} focus={focus} onTrack={(id) => sessionAdded.current.push(id)} />
       ) : null}
       {config.id === 'diary' ? (
         <DayGallery date={draft.date} logs={withDraft(state.logs, config.id, draft)} photoMeta={state.photoMeta} projectId={draft.projectId} />
@@ -471,7 +555,7 @@ function Editor({
         <summary>{config.id === 'diary' ? 'Notes and crew' : 'Notes'}</summary>
         <div className="field">
           <label htmlFor="entry-notes">Notes</label>
-          <textarea id="entry-notes" value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
+          <textarea id="entry-notes" value={draft.notes} onChange={(event) => updateDraft({ ...draft, notes: event.target.value }, 'text')} />
         </div>
       </details>
       {config.id === 'diary' ? null : (
@@ -499,9 +583,11 @@ function Editor({
       {hint ? <p className="callout">{hint}</p> : null}
       {photoNote ? <p className="hint">{photoNote}</p> : null}
       {error ? <p className="callout warn">{error}</p> : null}
-      <button type="submit" className="btn primary block" disabled={busy}>
-        {busy ? 'Saving photo…' : 'Save entry'}
-      </button>
+      {autosave ? null : (
+        <button type="submit" className="btn primary block" disabled={busy}>
+          {busy ? 'Saving photo…' : 'Save entry'}
+        </button>
+      )}
       {!fresh ? (
         <button
           type="button"
@@ -517,6 +603,26 @@ function Editor({
   );
 }
 
+function seedToday(
+  record: LogRecord,
+  diary: LogRecord[],
+  crew: { id: string; name: string }[],
+  project: { id: string; roster?: { id: string; name: string; kind: 'crew' | 'plant' }[]; rosterExcluded?: string[] },
+  today: string,
+): LogRecord {
+  const history = forProject(diary, project.id);
+  const predicted = predictAttendance(history, project.id, today);
+  const attendance = predicted.length
+    ? predicted
+    : suggestAttendance({
+        crew,
+        roster: project.roster ?? [],
+        excluded: project.rosterExcluded ?? [],
+        previous: previousDiary(history, project.id, today),
+      }).map((row) => ({ ...row, predicted: true as const }));
+  return withAttendanceFields({ ...record, attendance });
+}
+
 function exportName(config: LogConfig, label: string): string {
   return `${config.id}-${projectFileSlug(label)}-${brisbaneIso()}.csv`;
 }
@@ -525,11 +631,13 @@ function TodayEntry({
   config,
   focus,
   onSave,
+  onPersist,
   onDelete,
 }: {
   config: LogConfig;
   focus: 'photo' | 'work' | null;
   onSave: (record: LogRecord, removedPhotoIds: string[]) => void;
+  onPersist: (record: LogRecord, removedPhotoIds: string[]) => void;
   onDelete: (record: LogRecord) => void;
 }) {
   const { state, update } = useAppState();
@@ -552,17 +660,9 @@ function TodayEntry({
       projectId: project.id,
       deliveryLines: [],
     };
-    if (!needsCrewPrefill(fresh)) return fresh;
-    const earlier = previousDiary(forProject(state.logs.diary, project.id), project.id, today);
-    fresh.attendance = suggestAttendance({
-      crew: state.crew,
-      roster: project.roster ?? [],
-      excluded: project.rosterExcluded ?? [],
-      previous: earlier,
-    });
-    return withAttendanceFields(fresh);
+    return shouldPredict(fresh, today) ? seedToday(fresh, state.logs.diary, state.crew, project, today) : fresh;
   });
-  const record = existing ?? created;
+  const record = existing && shouldPredict(existing, today) ? seedToday(existing, state.logs.diary, state.crew, project, today) : (existing ?? created);
 
   useEffect(() => {
     if (!created || existing) return;
@@ -587,6 +687,7 @@ function TodayEntry({
         window.location.hash = '#/logs/diary';
       }}
       onSave={onSave}
+      onPersist={onPersist}
       onDelete={() => onDelete(record)}
     />
   );
