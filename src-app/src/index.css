@@ -818,6 +818,21 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
   .list-link:hover { background: var(--chip); }
 }
 
+.arcos-mc { fill: none; stroke: #111827; stroke-width: 0.9; }
+.arcos-hit { fill: none; stroke: transparent; stroke-width: 6; pointer-events: stroke; }
+.arcos-design { fill: none; stroke: #1d4ed8; stroke-width: 1.2; }
+.arcos-drive { fill: none; stroke: #ca8a04; stroke-width: 5; stroke-opacity: 0.45; }
+.arcos-asphalt { fill: none; stroke: #57534e; stroke-width: 4; stroke-opacity: 0.4; }
+.arcos-wall { fill: none; stroke: #44403c; stroke-width: 1.6; stroke-dasharray: 2 1.4; }
+.arcos-pad { fill: #d6d3d1; fill-opacity: 0.5; stroke: #44403c; stroke-width: 0.4; }
+.arcos-pad.excluded { fill: #fecaca; }
+.arcos-cut { fill: #c2410c; }
+.arcos-fill { fill: #2563eb; fill-opacity: 0.8; }
+.arcos-gap { fill: none; stroke: #b45309; stroke-width: 0.5; }
+.arcos-approx { fill: #64748b; fill-opacity: 0.55; }
+.arcos-tag { font-size: 3px; fill: #1c1917; font-weight: 700; }
+.arcos-tick { fill: #1c1917; }
+
 @media print {
   .no-print, .tabbar, .topbar { display: none !important; }
   .app { max-width: none; padding: 0; }

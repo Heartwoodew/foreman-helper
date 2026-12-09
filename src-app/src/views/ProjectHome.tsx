@@ -28,6 +28,7 @@ import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 import { LinePage } from './LinePage.tsx';
 import { IMAGERY_NAME, SatellitePlan } from './SatellitePlan.tsx';
+import { ArcosNotes, ArcosReadout, ARCOS_LAYERS } from './ArcosMap.tsx';
 import { SiteView3D } from './SiteView3D.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
@@ -73,6 +74,7 @@ function Folder({
   const [pick, setPick] = useState<{ kind: 'pit' | 'pipe'; id: string } | null>(null);
   const [selectedLine, setSelectedLine] = useState<string | null>(null);
   const [openPhoto, setOpenPhoto] = useState<string | null>(null);
+  const [controlId, setControlId] = useState<string | null>(null);
   useEffect(() => {
     if (!photoId) return;
     document.querySelector('.map-stage, .site-map')?.scrollIntoView({ block: 'center' });
@@ -242,6 +244,8 @@ function Folder({
           opacity={prefs.opacity}
           renderBase={prefs.renderBase}
           showPlan={prefs.showPlan}
+          arcos={prefs.arcos}
+          onControl={setControlId}
           mode="browse"
           highlightLine={selectedLine}
           onStructure={(id) => {
@@ -266,7 +270,8 @@ function Folder({
           structures={framed}
           pipes={survey.pipes}
           visible={visible}
-          layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}`}
+          layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}|${JSON.stringify(prefs.arcos)}`}
+          arcos={prefs.arcos}
           activeIds={active}
           onPipe={(id) => setPick({ kind: 'pipe', id })}
         />
@@ -274,6 +279,8 @@ function Folder({
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}
+      {controlId ? <ArcosReadout stringId={controlId} onClose={() => setControlId(null)} /> : null}
+      <ArcosNotes layers={prefs.arcos} />
       {selectedPit ? <StructureCard row={selectedPit} logs={logsForStructure(logs, selectedPit.id)} /> : null}
       {selectedPipe ? <PipeCard pipe={selectedPipe} byId={byId} logs={logsForLine(logs, selectedPipe.line)} /> : null}
       {visible('photos') && !showSatellite ? <p className="fine">Photo locations sit on the satellite view.</p> : null}
@@ -595,6 +602,19 @@ function OverlayPanel({
         <button type="button" className={`btn small ${prefs.satellite ? 'primary' : ''}`} aria-pressed={prefs.satellite} onClick={() => onChange({ ...prefs, satellite: !prefs.satellite })}>
           Satellite
         </button>
+      </div>
+      <div className="layer-bar" aria-label="Arcos layers">
+        {ARCOS_LAYERS.map((layer) => (
+          <button
+            key={layer.id}
+            type="button"
+            className={`btn small ${prefs.arcos[layer.id] ? 'primary' : ''}`}
+            aria-pressed={prefs.arcos[layer.id] === true}
+            onClick={() => onChange({ ...prefs, arcos: { ...prefs.arcos, [layer.id]: !prefs.arcos[layer.id] }, satellite: false })}
+          >
+            {layer.label}
+          </button>
+        ))}
       </div>
       <div className="layer-bar">
         {OVERLAY_GROUPS.map((group) => (

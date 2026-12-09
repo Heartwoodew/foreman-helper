@@ -1,0 +1,421 @@
+{
+ "building_pads": [
+  {
+   "name": "Supermarket (Coles)",
+   "ffl": 69.74,
+   "bel": 69.39,
+   "confidence": "clear",
+   "source": "C-371, C-304",
+   "note": "sections C-211 call it 'COLES' 59.13-59.28 m long; loading dock on its west/north-west side"
+  },
+  {
+   "name": "Tenancies T06-T15 (incl. T06A)",
+   "ffl": 69.5,
+   "bel": 69.15,
+   "confidence": "clear",
+   "source": "C-371 ('T06 - T15'), C-303 (each tenancy FFL 69.50m)",
+   "note": "'TIN T15' in brief = 'T06 - T15'"
+  },
+  {
+   "name": "Amenities",
+   "ffl": 69.5,
+   "confidence": "clear",
+   "source": "C-303"
+  },
+  {
+   "name": "Liquor",
+   "ffl": 69.74,
+   "confidence": "clear",
+   "source": "C-303 west edge"
+  },
+  {
+   "name": "T01",
+   "ffl": 69.74,
+   "confidence": "clear",
+   "source": "C-303 SW corner"
+  },
+  {
+   "name": "T02-T05 (west side of C-303)",
+   "ffl": null,
+   "confidence": "unreadable",
+   "source": "C-303 left edge cut/blurred"
+  },
+  {
+   "name": "Fast food",
+   "ffl": 70.5,
+   "confidence": "clear on C-371 zoom (blurry on C-305)",
+   "source": "C-371, C-305",
+   "note": "whole fast-food lot hatched 'WORKS EXCLUDED FROM THIS PACKAGE'"
+  },
+  {
+   "name": "Car wash",
+   "ffl": 71.05,
+   "confidence": "clear",
+   "source": "C-371"
+  },
+  {
+   "name": "Town square",
+   "ffl": null,
+   "confidence": "n/a",
+   "source": "C-303, C-371",
+   "note": "landscape/park with pumptrack (refer OPW-C-372); spot levels RL69.460, 69.493, 69.476, 69.178; pavilion (refer landscape architect)"
+  }
+ ],
+ "retaining_walls": [
+  {
+   "name": "Block retaining wall, lowered loading dock",
+   "height": "900mm - 200mm (varies)",
+   "top_rl_approx": "~69.37-69.50 (adjacent spot RLs 69.374, 69.499)",
+   "bottom_rl_approx": "68.37-68.42 (dock pit RL68.372, MC401/402 start 68.420)",
+   "source": "C-304",
+   "confidence": "height clear, levels derived",
+   "note": "barrier kerb 200mm-50mm on top; 'for retaining wall details refer OPW-C-260 series'"
+  },
+  {
+   "name": "Tiered grouted rock retaining wall, west (Teviot Rd) and SW (Anderson Dr) boundary",
+   "height": "tiered; C-211 section B dims ~1.50 and 2.20 (uncertain)",
+   "source": "C-305, C-211",
+   "note": "'transition from single wall to tiered wall' on west side; refer structural engineering plans"
+  },
+  {
+   "name": "Indicative retaining wall incorporated into building structure (north end of tenancies)",
+   "source": "C-211 section A",
+   "note": "refer structural engineering drawings; height not readable"
+  },
+  {
+   "name": "Proposed concrete sleeper retaining wall (east end, car wash)",
+   "source": "C-211 section C"
+  },
+  {
+   "name": "Single sandstone landscape wall, max 400mm high (east side, town square)",
+   "source": "C-303"
+  },
+  {
+   "name": "Landscape retaining wall (SE, south of town square)",
+   "source": "C-303"
+  },
+  {
+   "name": "Loading dock section walls",
+   "source": "Typical details",
+   "note": "two retaining walls (refer OPW-C-260 series) plus indicative block retaining wall at Coles building (refer structural); step ~0.9 m (dim reads ~0.91, uncertain)"
+  },
+  {
+   "name": "RW01 / RW02",
+   "note": "these IDs are NOT on any photographed sheet (wall schedule is in the C-260 series)"
+  }
+ ],
+ "paving_legend": [
+  {
+   "type": "Internal concrete driveway",
+   "colour": "yellow",
+   "build_up": "175mm 32MPa SL82 on 125mm Type 2.5 (98% MMDD, min CBR5) on 200um moisture barrier lapped 200mm",
+   "where": "main aisle MC001, west driveway, loading bay, around supermarket, car wash, aisle edges"
+  },
+  {
+   "type": "Concrete driveway crossover",
+   "colour": "yellow with dots",
+   "where": "site entries (north crossover at loading bay etc.)"
+  },
+  {
+   "type": "Flexible pavement (asphalt seal)",
+   "colour": "grey",
+   "build_up": "see asphalt",
+   "where": "parking bays in the east car park (MC101 loop) and south car park (MC201-205)"
+  },
+  {
+   "type": "Concrete footpath / concrete island infill",
+   "colour": "orange",
+   "build_up": "125mm 25MPa SL72 on 50mm bedding sand (or 125mm Type 2.5)",
+   "where": "shopfront footpaths, islands"
+  },
+  {
+   "type": "Building",
+   "colour": "hatched grey"
+  },
+  {
+   "type": "Park / public space",
+   "colour": "green"
+  },
+  {
+   "type": "Landscape",
+   "colour": "dotted"
+  },
+  {
+   "type": "Works excluded from this package",
+   "colour": "red hatch",
+   "where": "fast food lot"
+  },
+  {
+   "type": "Concrete channel",
+   "where": "yellow strips along MC strings (aisle centrelines), 600mm channel per typical section; interface concrete channel/asphalt refer OPW-C-331; 150mm lip at carpark/footpath interface"
+  }
+ ],
+ "joints": [
+  {
+   "code": "CJ",
+   "name": "Sawn contraction / control joint",
+   "detail": "early-entry saw cut 2-4 h after power trowelling; cut every second wire and depress mesh",
+   "spacing": "max: paths 2 m nominal or path width; slabs 6 m or 1.5 x slab panel width",
+   "source": "C-376, legend C-371"
+  },
+  {
+   "code": "KJ",
+   "name": "Expansion joint with key",
+   "detail": "proprietary permanent capping strip, expansion cap 25mm gap, dowelled or proprietary joint system",
+   "spacing": "max 12 m",
+   "source": "C-376"
+  },
+  {
+   "code": "EJ",
+   "name": "Expansion joint, dowel bar",
+   "detail": "25mm gap, plain galvanised dowels free from burrs, bond-breaking compound or dowel sleeve; 10mm end void",
+   "spacing": "dowels per schedule",
+   "source": "C-376"
+  },
+  {
+   "code": "IJ",
+   "name": "Isolation joint abutting structure",
+   "detail": "formed joint at footing/wall; 6-N16 x 600 long plain HDG dowels at 1200 centres at driveways & doorways only if directed",
+   "source": "C-376"
+  },
+  {
+   "code": "ET1",
+   "name": "Concrete edge thickening",
+   "detail": "300mm wide thickening (reads ~300mm), optional 3 bar (11TM) trench mesh",
+   "source": "C-376"
+  },
+  {
+   "dowel_schedule": [
+    {
+     "slab_mm": 125,
+     "dia_mm": 16,
+     "min_len_mm": 350,
+     "max_spacing_mm": 300
+    },
+    {
+     "slab_mm": 150,
+     "dia_mm": 20,
+     "min_len_mm": 400,
+     "max_spacing_mm": 300
+    },
+    {
+     "slab_mm": "150-200",
+     "dia_mm": 24,
+     "min_len_mm": 450,
+     "max_spacing_mm": 300
+    }
+   ],
+   "note": "AS3727"
+  },
+  {
+   "jointing_plans": "C-371 layout + C-372..C-375 detail sheets show the joint grid (orthogonal to the site grid, ~panel spacing not dimensioned in readable text); not digitised"
+  }
+ ],
+ "pavement_buildups": {
+  "concrete_heavy_duty": {
+   "depth_mm": 175,
+   "fc_mpa": 32,
+   "mesh": "SL82",
+   "subbase": "125mm Type 2.5 (98% MMDD) min CBR 5%",
+   "barrier": "200um moisture barrier lapped 200mm",
+   "subgrade": "existing clay CBR 5%",
+   "use": "internal heavy duty driveway & loading dock"
+  },
+  "concrete_footpath": {
+   "depth_mm": 125,
+   "fc_mpa": 25,
+   "mesh": "SL72",
+   "subbase": "50mm bedding sand (or 125mm Type 2.5 at 98% MMDD) over subgrade compacted 95% MDD"
+  },
+  "mesh_cover": {
+   "top_mm": 50,
+   "sides_mm": 50,
+   "side_at_control_joint": "75mm (formed and weakened plane joints)"
+  },
+  "asphalt": {
+   "layers": [
+    "50mm AC14H (A15E) (MRTS30)",
+    "125mm Type 2.3 unbound granular",
+    "150mm Type 2.5 unbound granular",
+    "subgrade"
+   ],
+   "seal": "C170 bitumen spray seal with 10mm cover aggregate, nominal spray 1.5 L/m2, spread 145 m2/m3",
+   "design_subgrade": "CBR 5% (soaked 4 days)"
+  },
+  "notes": [
+   "subgrade (min 5%) to be confirmed by 4-day soaked CBR testing",
+   "concrete path joints per IPWEA RS-065",
+   "hardstand construction/jointing per CCAA 'Guide to residential streets & paths'"
+  ]
+ },
+ "typical_sections": {
+  "circulation_road": {
+   "scale": "1:25",
+   "internal_road_width": 11.1,
+   "carriageway_left": 4.35,
+   "island": 2.4,
+   "carriageway_right": 4.35,
+   "verge_left": 1.14,
+   "verge_right": 1.9,
+   "outer": "varies both sides",
+   "crossfall": "1% on carriageways, 2.5% on right verge",
+   "kerbs": "B2 barrier kerb (IPWEA RSD-200) both edges of carriageway and island",
+   "confidence": "dimensions read from small text, likely correct"
+  },
+  "loading_dock": {
+   "scale": "1:25",
+   "total": 13.86,
+   "erv_loading_area": 3.96,
+   "hrv_loading_area": 9.9,
+   "footpath": 1.0,
+   "other": "1.29 kerb-to-wall; driveway beyond",
+   "step": "~0.91 m retaining walls (uncertain)",
+   "kerbs": "B2 barrier kerb; barriers on mid wall",
+   "building": "Coles building with indicative block retaining wall",
+   "confidence": "mostly clear"
+  },
+  "loading_dock_2_parking_bay": {
+   "note": "second section titled 'LOADING DOCK TYPICAL SECTION' but shows footpath/parking bay/carpark",
+   "parking_bay": 5.4,
+   "sub_dims": [
+    1.2,
+    4.4
+   ],
+   "aisle_to_channel": 6.8,
+   "footpath": 1.15,
+   "crossfalls": [
+    "1.5% footpath",
+    "1% to channel",
+    "1% from carpark"
+   ],
+   "kerb_drop": 0.15,
+   "details": "600mm concrete channel (IPWEA RSD-200), edge of asphalt to tie into channel, thickened edge beam at interface with driveway pavement, pavement refer OPW-C-372, stormwater pipe under channel",
+   "confidence": "moderate"
+  }
+ },
+ "earthworks_sections_C211": {
+  "scales": "H 1:250, V 1:125",
+  "sheet": "sheet 1 of 2 (sheet 2 not provided)",
+  "sections": [
+   {
+    "id": "A",
+    "south_to_north": [
+     "Anderson Drive",
+     "landscape 5.00",
+     "carpark 132.33",
+     "path 4.90",
+     "commercial buildings 14.00",
+     "subdivision road"
+    ],
+    "grades": [
+     "1.5%",
+     "1%",
+     "1.5%",
+     "1.5%",
+     "1%",
+     "1.5%",
+     "1%",
+     "1.5%"
+    ],
+    "notes": [
+     "indicative retaining wall to be incorporated into building structure"
+    ]
+   },
+   {
+    "id": "B",
+    "south_to_north": [
+     "Anderson Drive",
+     "landscape 7.32",
+     "drive thru 3.20",
+     "fast food 16.05",
+     "f'path 3.49",
+     "car park 34.27",
+     "f'path 2.58",
+     "Coles 59.13",
+     "loading area 14.14",
+     "subdivision road"
+    ],
+    "grades": [
+     "5%",
+     "1%"
+    ],
+    "notes": [
+     "tiered grouted rock retaining wall at Anderson Dr (dims ~1.50, 2.20)"
+    ]
+   },
+   {
+    "id": "C",
+    "west_to_east": [
+     "landscape 5.90",
+     "carpark 10.01",
+     "drive thru exit 3.58",
+     "footpath 2.25",
+     "fast food building 26.24",
+     "drive thru entry 15.90",
+     "footpath 3.06",
+     "carpark 70.59",
+     "carwash 24.90 (building 14.00)",
+     "landscape 4.30"
+    ],
+    "grades": [
+     "1%",
+     "1.5%",
+     "1%",
+     "1.5%",
+     "1%",
+     "2.5%",
+     "1%",
+     "2%"
+    ],
+    "notes": [
+     "tiered grouted rock RW at west",
+     "proposed concrete sleeper RW at east"
+    ]
+   },
+   {
+    "id": "D",
+    "items": [
+     "internal road 7.20",
+     "loading zone 13.80",
+     "Coles building 59.28"
+    ]
+   },
+   {
+    "id": "D (second, probably E)",
+    "items": [
+     "footpath 4.40",
+     "carpark 75.50",
+     "footpath 1.80",
+     "town square 25.21"
+    ],
+    "grades": [
+     "1%"
+    ]
+   }
+  ],
+  "general": "finished surface follows existing closely (cut/fill mostly < 1 m); subgrade surface shown below finished surface",
+  "confidence": "dimension text small; values likely right to 0.01 but treat as uncertain"
+ },
+ "roads": [
+  {
+   "name": "Teviot Road",
+   "side": "WEST (left on all sheets), runs NNW-SSE, existing",
+   "notes": "existing bus stop, DDA ramp and stairs for centre access at SW (C-305); west driveway access/raised pedestrian crossing; services along it (srm, RM, u/o, gas)"
+  },
+  {
+   "name": "Anderson Drive",
+   "side": "SOUTH, existing",
+   "notes": "gas main along north verge; tiered rock wall on site boundary"
+  },
+  {
+   "name": "Future road (18 m reserve)",
+   "side": "NORTH; 'Future medical hub' beyond",
+   "notes": "called 'subdivision road' on C-211; loading bay crossover and north stormwater connection (EX RL68.711)"
+  },
+  {
+   "name": "Future road (22 m reserve)",
+   "side": "EAST",
+   "notes": "W150 water main and existing stormwater in reserve; east site stormwater ties in here"
+  }
+ ]
+}

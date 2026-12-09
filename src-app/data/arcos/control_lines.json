@@ -1,0 +1,5377 @@
+{
+ "_meta": {
+  "project": "Commercial Precinct Development, 142 Teviot Rd Greenbank QLD 4124 (Lancorp, Arcos project 2400774-02)",
+  "horizontal_datum": "LOCAL site grid (title block 'Horiz. Datum LOCAL') - not MGA",
+  "vertical_datum": "AHD",
+  "units": "metres; bearings are grid bearings DMS on the local grid",
+  "conventions": {
+   "confidence": "'clear' = read directly and consistent with geometry; 'uncertain' = see 'uncertain' notes (best guess given). null = not readable / blank on sheet",
+   "long_section_columns": "cut_fill = design - existing (positive = fill). left_edge/right_edge = 'left/right edge of aisle' columns as printed (column order on photo for MC303 uncertain)",
+   "geometry_check": "every setout row re-computed from the previous row's bearing/arc: all strings close to <=6 mm"
+  },
+  "strings_not_in_tables": "MC301, MC302, MC403, MC404 appear on C-311 layout but no setout/long-section table for them was in the photos"
+ },
+ "strings": {
+  "MC001": {
+   "sheet": "OPW-C-32x (photo 17)",
+   "long_section_datum": "RL 66.800",
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0.0,
+     "easting": 8736.583,
+     "northing": 32286.804,
+     "height": null,
+     "bearing": "279°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {
+      "height": "height cell appears blank in photo"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8726.719,
+     "northing": 32288.449,
+     "height": 70.605,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8716.855,
+     "northing": 32290.093,
+     "height": 70.502,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8706.991,
+     "northing": 32291.738,
+     "height": 70.227,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8697.128,
+     "northing": 32293.382,
+     "height": 69.878,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8687.264,
+     "northing": 32295.027,
+     "height": 69.652,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 60,
+     "easting": 8677.4,
+     "northing": 32296.672,
+     "height": 69.639,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 70,
+     "easting": 8667.536,
+     "northing": 32298.316,
+     "height": 69.714,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 80,
+     "easting": 8657.672,
+     "northing": 32299.961,
+     "height": 69.79,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 90,
+     "easting": 8647.808,
+     "northing": 32301.605,
+     "height": 69.73,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 100,
+     "easting": 8637.945,
+     "northing": 32303.25,
+     "height": 69.63,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 110,
+     "easting": 8628.081,
+     "northing": 32304.894,
+     "height": 69.677,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 120,
+     "easting": 8618.217,
+     "northing": 32306.539,
+     "height": 69.681,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 130,
+     "easting": 8608.353,
+     "northing": 32308.183,
+     "height": 69.505,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 140,
+     "easting": 8598.489,
+     "northing": 32309.828,
+     "height": 69.432,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 150,
+     "easting": 8588.625,
+     "northing": 32311.473,
+     "height": 69.532,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 160,
+     "easting": 8578.761,
+     "northing": 32313.117,
+     "height": 69.466,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 170,
+     "easting": 8568.898,
+     "northing": 32314.762,
+     "height": 69.366,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 180,
+     "easting": 8559.034,
+     "northing": 32316.406,
+     "height": 69.266,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 181.774,
+     "easting": 8557.284,
+     "northing": 32316.698,
+     "height": 69.248,
+     "bearing": "279°27'56.16\"",
+     "type": "ARC",
+     "radius": 10.0,
+     "length": 11.879,
+     "bearing_deg": 279.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 190,
+     "easting": 8550.58,
+     "northing": 32321.057,
+     "height": 69.352,
+     "bearing": "326°35'59.06\"",
+     "type": null,
+     "radius": 10.0,
+     "length": null,
+     "bearing_deg": 326.599739,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 193.653,
+     "easting": 8549.165,
+     "northing": 32324.402,
+     "height": 69.417,
+     "bearing": "347°31'41.76\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 42.905,
+     "bearing_deg": 347.528267,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 200,
+     "easting": 8547.794,
+     "northing": 32330.6,
+     "height": 69.529,
+     "bearing": "347°31'41.76\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 347.528267,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 210,
+     "easting": 8545.635,
+     "northing": 32340.364,
+     "height": 69.471,
+     "bearing": "347°31'41.76\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 347.528267,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 220,
+     "easting": 8543.475,
+     "northing": 32350.128,
+     "height": 69.49,
+     "bearing": "347°31'41.76\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 347.528267,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 230,
+     "easting": 8541.315,
+     "northing": 32359.892,
+     "height": 69.479,
+     "bearing": "347°31'41.76\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 347.528267,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 236.557,
+     "easting": 8539.899,
+     "northing": 32366.294,
+     "height": 69.418,
+     "bearing": "347°31'41.76\"",
+     "type": "ARC",
+     "radius": 10.0,
+     "length": 3.829,
+     "bearing_deg": 347.528267,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 240,
+     "easting": 8539.743,
+     "northing": 32369.716,
+     "height": 69.436,
+     "bearing": "7°15'11.05\"",
+     "type": null,
+     "radius": 10.0,
+     "length": null,
+     "bearing_deg": 7.253069,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 240.386,
+     "easting": 8539.799,
+     "northing": 32370.099,
+     "height": 69.438,
+     "bearing": "9°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 39.727,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 250,
+     "easting": 8541.381,
+     "northing": 32379.581,
+     "height": 69.391,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 260,
+     "easting": 8543.025,
+     "northing": 32389.445,
+     "height": 69.307,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 270,
+     "easting": 8544.67,
+     "northing": 32399.309,
+     "height": 69.266,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 280,
+     "easting": 8546.314,
+     "northing": 32409.173,
+     "height": 69.366,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 280.114,
+     "easting": 8546.333,
+     "northing": 32409.285,
+     "height": 69.367,
+     "bearing": "9°27'56.16\"",
+     "type": "ARC",
+     "radius": -10.0,
+     "length": 3.829,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "pt": "PT labels on last rows cut off at left edge; inferred from geometry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "CT",
+     "chainage": 283.942,
+     "easting": 8546.233,
+     "northing": 32413.089,
+     "height": 69.197,
+     "bearing": "347°31'42.18\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 2.458,
+     "bearing_deg": 347.528383,
+     "uncertain": {
+      "pt": "inferred"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "End",
+     "chainage": 286.4,
+     "easting": 8545.702,
+     "northing": 32415.489,
+     "height": 69.055,
+     "bearing": "347°31'42.18\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 347.528383,
+     "uncertain": {
+      "pt": "inferred End"
+     },
+     "confidence": "uncertain"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0.0,
+     "design": null,
+     "existing": 70.366,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10.306,
+     "design": 70.625,
+     "existing": 70.481,
+     "cut_fill": 0.144,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 17.493,
+     "design": 70.552,
+     "existing": 70.0,
+     "cut_fill": 0.552,
+     "left_edge": 70.608,
+     "right_edge": 70.608,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20.0,
+     "design": 70.502,
+     "existing": 70.0,
+     "cut_fill": 0.502,
+     "left_edge": 70.558,
+     "right_edge": 70.558,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25.001,
+     "design": 70.402,
+     "existing": 70.0,
+     "cut_fill": 0.402,
+     "left_edge": 70.458,
+     "right_edge": 70.458,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 39.166,
+     "design": 69.906,
+     "existing": 70.0,
+     "cut_fill": -0.094,
+     "left_edge": 69.962,
+     "right_edge": 69.962,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40.0,
+     "design": 69.878,
+     "existing": 70.0,
+     "cut_fill": -0.122,
+     "left_edge": 69.933,
+     "right_edge": 69.933,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 49.166,
+     "design": 69.663,
+     "existing": 69.64,
+     "cut_fill": 0.023,
+     "left_edge": 69.722,
+     "right_edge": 69.722,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.604,
+     "design": 69.619,
+     "existing": 69.625,
+     "cut_fill": -0.007,
+     "left_edge": 69.674,
+     "right_edge": 69.674,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 59.166,
+     "design": 69.632,
+     "existing": 69.618,
+     "cut_fill": 0.015,
+     "left_edge": 69.688,
+     "right_edge": 69.688,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 60.0,
+     "design": 69.639,
+     "existing": 69.615,
+     "cut_fill": 0.023,
+     "left_edge": 69.694,
+     "right_edge": 69.694,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 80.0,
+     "design": 69.79,
+     "existing": 69.571,
+     "cut_fill": 0.219,
+     "left_edge": 69.846,
+     "right_edge": 69.846,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 82.282,
+     "design": 69.808,
+     "existing": 69.569,
+     "cut_fill": 0.239,
+     "left_edge": 69.863,
+     "right_edge": 69.863,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 100.0,
+     "design": 69.63,
+     "existing": 69.581,
+     "cut_fill": 0.05,
+     "left_edge": 69.686,
+     "right_edge": 69.686,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 102.649,
+     "design": 69.604,
+     "existing": 69.574,
+     "cut_fill": 0.03,
+     "left_edge": 69.659,
+     "right_edge": 69.659,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 116.493,
+     "design": 69.742,
+     "existing": 69.541,
+     "cut_fill": 0.201,
+     "left_edge": 69.889,
+     "right_edge": 69.798,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 120.0,
+     "design": 69.681,
+     "existing": 69.532,
+     "cut_fill": 0.149,
+     "left_edge": 69.855,
+     "right_edge": 69.736,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 136.277,
+     "design": 69.395,
+     "existing": 69.493,
+     "cut_fill": -0.099,
+     "left_edge": 69.608,
+     "right_edge": 69.45,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 140.0,
+     "design": 69.432,
+     "existing": 69.484,
+     "cut_fill": -0.052,
+     "left_edge": 69.645,
+     "right_edge": 69.487,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 151.695,
+     "design": 69.549,
+     "existing": 69.456,
+     "cut_fill": 0.093,
+     "left_edge": 69.762,
+     "right_edge": 69.604,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 160.0,
+     "design": 69.466,
+     "existing": 69.462,
+     "cut_fill": 0.003,
+     "left_edge": 69.679,
+     "right_edge": 69.521,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 180.0,
+     "design": 69.266,
+     "existing": 69.451,
+     "cut_fill": -0.185,
+     "left_edge": 69.44,
+     "right_edge": 69.321,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 181.774,
+     "design": 69.248,
+     "existing": 69.446,
+     "cut_fill": -0.198,
+     "left_edge": 69.403,
+     "right_edge": 69.303,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 183.258,
+     "design": 69.233,
+     "existing": 69.442,
+     "cut_fill": -0.209,
+     "left_edge": 69.373,
+     "right_edge": 69.289,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 193.653,
+     "design": 69.417,
+     "existing": 69.328,
+     "cut_fill": 0.089,
+     "left_edge": 69.47,
+     "right_edge": 69.467,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 200.0,
+     "design": 69.529,
+     "existing": 69.311,
+     "cut_fill": 0.218,
+     "left_edge": 69.57,
+     "right_edge": 69.574,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 202.796,
+     "design": 69.579,
+     "existing": 69.35,
+     "cut_fill": 0.229,
+     "left_edge": null,
+     "right_edge": 69.621,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 210.136,
+     "design": 69.469,
+     "existing": 69.451,
+     "cut_fill": 0.017,
+     "left_edge": 69.506,
+     "right_edge": 69.552,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 218.628,
+     "design": 69.511,
+     "existing": 69.431,
+     "cut_fill": 0.08,
+     "left_edge": 69.547,
+     "right_edge": 69.552,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 220.0,
+     "design": 69.49,
+     "existing": 69.427,
+     "cut_fill": 0.063,
+     "left_edge": 69.526,
+     "right_edge": 69.552,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 223.079,
+     "design": 69.444,
+     "existing": 69.421,
+     "cut_fill": 0.023,
+     "left_edge": 69.48,
+     "right_edge": 69.522,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 230.52,
+     "design": 69.481,
+     "existing": 69.403,
+     "cut_fill": 0.079,
+     "left_edge": 69.517,
+     "right_edge": 69.502,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 235.182,
+     "design": 69.411,
+     "existing": 69.392,
+     "cut_fill": 0.02,
+     "left_edge": 69.447,
+     "right_edge": 69.448,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 236.557,
+     "design": 69.418,
+     "existing": 69.389,
+     "cut_fill": 0.029,
+     "left_edge": 69.454,
+     "right_edge": 69.454,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 240.0,
+     "design": 69.436,
+     "existing": 69.383,
+     "cut_fill": 0.053,
+     "left_edge": 69.472,
+     "right_edge": 69.472,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 240.386,
+     "design": 69.438,
+     "existing": 69.382,
+     "cut_fill": 0.056,
+     "left_edge": 69.474,
+     "right_edge": 69.474,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 242.96,
+     "design": 69.45,
+     "existing": 69.38,
+     "cut_fill": 0.07,
+     "left_edge": 69.486,
+     "right_edge": 69.486,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "uncertain",
+     "note": "edge columns matched by row order on slanted photo"
+    },
+    {
+     "chainage": 260.0,
+     "design": 69.307,
+     "existing": 69.384,
+     "cut_fill": -0.078,
+     "left_edge": 69.343,
+     "right_edge": 69.343,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 267.618,
+     "design": 69.242,
+     "existing": 69.398,
+     "cut_fill": -0.156,
+     "left_edge": 69.278,
+     "right_edge": 69.278,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 280.0,
+     "design": 69.366,
+     "existing": 69.421,
+     "cut_fill": -0.055,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 280.114,
+     "design": 69.367,
+     "existing": 69.422,
+     "cut_fill": -0.054,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 280.86,
+     "design": 69.375,
+     "existing": 69.422,
+     "cut_fill": -0.047,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 283.942,
+     "design": 69.197,
+     "existing": 69.298,
+     "cut_fill": -0.101,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 286.4,
+     "design": 69.055,
+     "existing": 69.056,
+     "cut_fill": -0.001,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "crest",
+     "chainage": 10.306,
+     "rl": 70.625
+    },
+    {
+     "kind": "sag",
+     "chainage": 55.604,
+     "rl": 69.619
+    },
+    {
+     "kind": "crest",
+     "chainage": 82.282,
+     "rl": 69.808
+    },
+    {
+     "kind": "sag",
+     "chainage": 102.649,
+     "rl": 69.604
+    },
+    {
+     "kind": "crest",
+     "chainage": 116.493,
+     "rl": 69.742
+    },
+    {
+     "kind": "sag",
+     "chainage": 136.277,
+     "rl": 69.395
+    },
+    {
+     "kind": "crest",
+     "chainage": 151.695,
+     "rl": 69.549
+    },
+    {
+     "kind": "sag",
+     "chainage": 183.258,
+     "rl": 69.233
+    },
+    {
+     "kind": "crest",
+     "chainage": 202.796,
+     "rl": 69.579
+    },
+    {
+     "kind": "sag",
+     "chainage": 210.136,
+     "rl": 69.469
+    },
+    {
+     "kind": "crest",
+     "chainage": 218.628,
+     "rl": 69.511
+    },
+    {
+     "kind": "sag",
+     "chainage": 223.079,
+     "rl": 69.444
+    },
+    {
+     "kind": "crest",
+     "chainage": 230.52,
+     "rl": 69.481
+    },
+    {
+     "kind": "sag",
+     "chainage": 235.182,
+     "rl": 69.411
+    },
+    {
+     "kind": "crest",
+     "chainage": 242.96,
+     "rl": 69.45
+    },
+    {
+     "kind": "sag",
+     "chainage": 267.618,
+     "rl": 69.242
+    },
+    {
+     "kind": "crest",
+     "chainage": 280.86,
+     "rl": 69.375
+    },
+    {
+     "kind": "sag",
+     "chainage": 286.4,
+     "rl": 69.055
+    }
+   ],
+   "grades_as_printed": "6.4% (6m) to crest 10.306; -1% 7.19m; -2% 7.51m; -3.5% 24.16m; VC 20m R469.65 near 49-59; 0.8% 33.12m; -1% 20.37m; 1% 13.84m; -1.8% 19.78m; 1% 15.42m; -1% 31.56m; 1.8% 19.54m; -1.5% 7.34; 0.5% 8.49; ... -0.8% 24.66; 1% 13.24; then steep -5.x% to end (labels overlapped)",
+   "crossings_on_long_section": null,
+   "notes": [
+    "dense slanted rows ch193-243: edge columns matched by row order (uncertain); ch/cut/existing/design verified design=existing+cut"
+   ],
+   "start": {
+    "e": 8736.583,
+    "n": 32286.804
+   },
+   "end": {
+    "e": 8545.702,
+    "n": 32415.489
+   }
+  },
+  "MC101": {
+   "sheet": "OPW-C-322 (photo 14)",
+   "long_section_datum": "RL 66.300",
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0.0,
+     "easting": 8630.197,
+     "northing": 32304.542,
+     "height": 69.656,
+     "bearing": "9°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "height": "blurry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8631.841,
+     "northing": 32314.405,
+     "height": 69.577,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "height": "blurry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8633.486,
+     "northing": 32324.269,
+     "height": 69.379,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8635.131,
+     "northing": 32334.133,
+     "height": 69.426,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "height": "blurry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8636.775,
+     "northing": 32343.997,
+     "height": 69.379,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8638.42,
+     "northing": 32353.861,
+     "height": 69.414,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "height": "blurry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 60,
+     "easting": 8640.064,
+     "northing": 32363.725,
+     "height": 69.396,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "height": "blurry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "TC",
+     "chainage": 69.551,
+     "easting": 8641.635,
+     "northing": 32373.148,
+     "height": 69.344,
+     "bearing": "9°27'56.16\"",
+     "type": "ARC",
+     "radius": 5.0,
+     "length": 7.854,
+     "bearing_deg": 9.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 70,
+     "easting": 8641.729,
+     "northing": 32373.585,
+     "height": 69.342,
+     "bearing": "14°36'37.85\"",
+     "type": null,
+     "radius": 5.0,
+     "length": null,
+     "bearing_deg": 14.610514,
+     "uncertain": {
+      "bearing": "blurry, checked by geometry"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "CT",
+     "chainage": 77.405,
+     "easting": 8647.389,
+     "northing": 32377.255,
+     "height": 69.302,
+     "bearing": "99°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 43.975,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 80,
+     "easting": 8649.949,
+     "northing": 32376.828,
+     "height": 69.288,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 90,
+     "easting": 8659.813,
+     "northing": 32375.184,
+     "height": 69.238,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 100,
+     "easting": 8669.677,
+     "northing": 32373.539,
+     "height": 69.188,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 110,
+     "easting": 8679.54,
+     "northing": 32371.895,
+     "height": 69.238,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 120,
+     "easting": 8689.404,
+     "northing": 32370.25,
+     "height": 69.208,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 121.38,
+     "easting": 8690.765,
+     "northing": 32370.023,
+     "height": 69.202,
+     "bearing": "99°27'56.16\"",
+     "type": "ARC",
+     "radius": 5.0,
+     "length": 3.927,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 125.307,
+     "easting": 8694.012,
+     "northing": 32367.997,
+     "height": 69.182,
+     "bearing": "144°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 6.753,
+     "bearing_deg": 144.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 130,
+     "easting": 8696.739,
+     "northing": 32364.178,
+     "height": 69.158,
+     "bearing": "144°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 144.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 132.06,
+     "easting": 8697.937,
+     "northing": 32362.502,
+     "height": 69.148,
+     "bearing": "144°27'56.16\"",
+     "type": "ARC",
+     "radius": 5.0,
+     "length": 3.927,
+     "bearing_deg": 144.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 135.987,
+     "easting": 8698.8,
+     "northing": 32358.774,
+     "height": 69.129,
+     "bearing": "189°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 64.776,
+     "bearing_deg": 189.4656,
+     "uncertain": {
+      "length": "64.77? last digit cut, geometry gives 64.776"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 140,
+     "easting": 8698.14,
+     "northing": 32354.815,
+     "height": 69.108,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 150,
+     "easting": 8696.495,
+     "northing": 32344.951,
+     "height": 69.192,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 160,
+     "easting": 8694.851,
+     "northing": 32335.088,
+     "height": 69.308,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 170,
+     "easting": 8693.206,
+     "northing": 32325.224,
+     "height": 69.425,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 180,
+     "easting": 8691.562,
+     "northing": 32315.36,
+     "height": 69.542,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 190,
+     "easting": 8689.917,
+     "northing": 32305.496,
+     "height": 69.658,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 200,
+     "easting": 8688.272,
+     "northing": 32295.632,
+     "height": 69.671,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 200.763,
+     "easting": 8688.147,
+     "northing": 32294.88,
+     "height": 69.664,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0.0,
+     "design": 69.656,
+     "existing": 69.562,
+     "cut_fill": 0.094,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5.55,
+     "design": 69.711,
+     "existing": 69.511,
+     "cut_fill": 0.2,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 16.0,
+     "design": 69.396,
+     "existing": 69.489,
+     "cut_fill": -0.093,
+     "left_edge": 69.444,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 19.68,
+     "design": 69.377,
+     "existing": 69.493,
+     "cut_fill": -0.116,
+     "left_edge": 69.447,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20.0,
+     "design": 69.379,
+     "existing": 69.493,
+     "cut_fill": -0.115,
+     "left_edge": 69.448,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 29.7,
+     "design": 69.427,
+     "existing": 69.5,
+     "cut_fill": -0.073,
+     "left_edge": 69.445,
+     "right_edge": 69.482,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 39.72,
+     "design": 69.377,
+     "existing": 69.5,
+     "cut_fill": -0.123,
+     "left_edge": 69.446,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40.0,
+     "design": 69.379,
+     "existing": 69.5,
+     "cut_fill": -0.121,
+     "left_edge": 69.447,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 48.5,
+     "design": 69.421,
+     "existing": 69.5,
+     "cut_fill": -0.079,
+     "left_edge": 69.472,
+     "right_edge": 69.476,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 57.15,
+     "design": 69.378,
+     "existing": 69.5,
+     "cut_fill": -0.122,
+     "left_edge": 69.447,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 60.0,
+     "design": 69.396,
+     "existing": 69.5,
+     "cut_fill": -0.104,
+     "left_edge": 69.457,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 69.551,
+     "design": 69.344,
+     "existing": 69.5,
+     "cut_fill": -0.156,
+     "left_edge": 69.427,
+     "right_edge": 69.399,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 77.405,
+     "design": 69.302,
+     "existing": 69.5,
+     "cut_fill": -0.198,
+     "left_edge": 69.328,
+     "right_edge": 69.357,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 80.0,
+     "design": 69.288,
+     "existing": 69.5,
+     "cut_fill": -0.212,
+     "left_edge": 69.31,
+     "right_edge": 69.343,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 100.0,
+     "design": 69.188,
+     "existing": 69.016,
+     "cut_fill": 0.172,
+     "left_edge": 69.246,
+     "right_edge": 69.243,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 112.0,
+     "design": 69.248,
+     "existing": 68.63,
+     "cut_fill": 0.619,
+     "left_edge": 69.281,
+     "right_edge": 69.303,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 120.0,
+     "design": 69.208,
+     "existing": 68.63,
+     "cut_fill": 0.579,
+     "left_edge": 69.257,
+     "right_edge": 69.263,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 121.38,
+     "design": 69.202,
+     "existing": 68.63,
+     "cut_fill": 0.572,
+     "left_edge": 69.253,
+     "right_edge": 69.257,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 125.307,
+     "design": 69.182,
+     "existing": 68.65,
+     "cut_fill": 0.532,
+     "left_edge": 69.24,
+     "right_edge": 69.237,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 132.06,
+     "design": 69.148,
+     "existing": 68.715,
+     "cut_fill": 0.433,
+     "left_edge": 69.198,
+     "right_edge": 69.203,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 135.987,
+     "design": 69.129,
+     "existing": 68.763,
+     "cut_fill": 0.366,
+     "left_edge": 69.178,
+     "right_edge": 69.184,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 140.0,
+     "design": 69.108,
+     "existing": 68.8,
+     "cut_fill": 0.308,
+     "left_edge": 69.155,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 142.0,
+     "design": 69.098,
+     "existing": 68.8,
+     "cut_fill": 0.298,
+     "left_edge": 69.145,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 160.0,
+     "design": 69.308,
+     "existing": 69.042,
+     "cut_fill": 0.266,
+     "left_edge": 69.355,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 180.0,
+     "design": 69.542,
+     "existing": 69.632,
+     "cut_fill": -0.09,
+     "left_edge": 69.588,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 195.213,
+     "design": 69.719,
+     "existing": 69.636,
+     "cut_fill": 0.083,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 200.0,
+     "design": 69.671,
+     "existing": 69.639,
+     "cut_fill": 0.032,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 200.763,
+     "design": 69.664,
+     "existing": 69.64,
+     "cut_fill": 0.024,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "crest",
+     "chainage": 5.55,
+     "rl": 69.711
+    },
+    {
+     "kind": "sag",
+     "chainage": 19.68,
+     "rl": 69.377
+    },
+    {
+     "kind": "crest",
+     "chainage": 29.7,
+     "rl": 69.427
+    },
+    {
+     "kind": "sag",
+     "chainage": 39.72,
+     "rl": 69.377
+    },
+    {
+     "kind": "crest",
+     "chainage": 48.5,
+     "rl": 69.421
+    },
+    {
+     "kind": "sag",
+     "chainage": 57.15,
+     "rl": 69.378
+    },
+    {
+     "kind": "crest",
+     "chainage": 60.0,
+     "rl": 69.396
+    },
+    {
+     "kind": "sag",
+     "chainage": 100.0,
+     "rl": 69.188
+    },
+    {
+     "kind": "crest",
+     "chainage": 112.0,
+     "rl": 69.248
+    },
+    {
+     "kind": "sag",
+     "chainage": 142.0,
+     "rl": 69.098
+    },
+    {
+     "kind": "crest",
+     "chainage": 195.213,
+     "rl": 69.719
+    }
+   ],
+   "grades_as_printed": null,
+   "crossings_on_long_section": null,
+   "notes": [],
+   "start": {
+    "e": 8630.197,
+    "n": 32304.542
+   },
+   "end": {
+    "e": 8688.147,
+    "n": 32294.88
+   }
+  },
+  "MC102": {
+   "sheet": "OPW-C-322 (photo 14)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0.0,
+     "easting": 8633.428,
+     "northing": 32323.924,
+     "height": 69.377,
+     "bearing": "99°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 58.75,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8643.292,
+     "northing": 32322.279,
+     "height": 69.512,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8653.156,
+     "northing": 32320.635,
+     "height": 69.662,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8663.02,
+     "northing": 32318.99,
+     "height": 69.713,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8672.884,
+     "northing": 32317.346,
+     "height": 69.663,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8682.748,
+     "northing": 32315.701,
+     "height": 69.613,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "End",
+     "chainage": 58.75,
+     "easting": 8691.379,
+     "northing": 32314.262,
+     "height": 69.555,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "chainage": "chainage column washed out by glare; values inferred from 10 m spacing and coordinate distances (End 58.750 matches LS)"
+     },
+     "confidence": "uncertain"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0.0,
+     "design": 69.377,
+     "existing": 69.493,
+     "cut_fill": -0.116,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 3.0,
+     "design": 69.407,
+     "existing": 69.497,
+     "cut_fill": -0.09,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5.0,
+     "design": 69.437,
+     "existing": 69.501,
+     "cut_fill": -0.063,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10.0,
+     "design": 69.512,
+     "existing": 69.503,
+     "cut_fill": 0.01,
+     "left_edge": 69.567,
+     "right_edge": 69.567,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15.0,
+     "design": 69.587,
+     "existing": 69.505,
+     "cut_fill": 0.083,
+     "left_edge": 69.642,
+     "right_edge": 69.642,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20.0,
+     "design": 69.662,
+     "existing": 69.507,
+     "cut_fill": 0.156,
+     "left_edge": 69.717,
+     "right_edge": 69.717,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25.0,
+     "design": 69.737,
+     "existing": 69.521,
+     "cut_fill": 0.216,
+     "left_edge": 69.792,
+     "right_edge": 69.792,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30.0,
+     "design": 69.713,
+     "existing": 69.54,
+     "cut_fill": 0.174,
+     "left_edge": 69.768,
+     "right_edge": 69.768,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35.0,
+     "design": 69.688,
+     "existing": 69.558,
+     "cut_fill": 0.13,
+     "left_edge": 69.743,
+     "right_edge": 69.743,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40.0,
+     "design": 69.663,
+     "existing": 69.577,
+     "cut_fill": 0.086,
+     "left_edge": 69.718,
+     "right_edge": 69.718,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 45.0,
+     "design": 69.638,
+     "existing": 69.596,
+     "cut_fill": 0.042,
+     "left_edge": 69.693,
+     "right_edge": 69.693,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 50.0,
+     "design": 69.613,
+     "existing": 69.6,
+     "cut_fill": 0.013,
+     "left_edge": 69.668,
+     "right_edge": 69.668,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.0,
+     "design": 69.588,
+     "existing": 69.6,
+     "cut_fill": -0.012,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.75,
+     "design": 69.585,
+     "existing": 69.6,
+     "cut_fill": -0.015,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 58.75,
+     "design": 69.555,
+     "existing": 69.632,
+     "cut_fill": -0.077,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "start",
+     "chainage": 0,
+     "rl": 69.377
+    },
+    {
+     "kind": "crest",
+     "chainage": 25.0,
+     "rl": 69.737
+    },
+    {
+     "kind": "end",
+     "chainage": 58.75,
+     "rl": 69.555
+    }
+   ],
+   "grades_as_printed": "1% 3m; 1.5% 22.08m; -0.5% 30.69m; -1% 3m",
+   "crossings_on_long_section": {
+    "MC101": [
+     0.0,
+     58.75
+    ]
+   },
+   "notes": [],
+   "start": {
+    "e": 8633.428,
+    "n": 32323.924
+   },
+   "end": {
+    "e": 8691.379,
+    "n": 32314.262
+   }
+  },
+  "MC103": {
+   "sheet": "OPW-C-322 (photo 14)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0.0,
+     "easting": 8636.734,
+     "northing": 32343.748,
+     "height": 69.377,
+     "bearing": "99°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 58.75,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8646.597,
+     "northing": 32342.103,
+     "height": 69.442,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8656.461,
+     "northing": 32340.459,
+     "height": 69.492,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8666.325,
+     "northing": 32338.814,
+     "height": 69.481,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8676.189,
+     "northing": 32337.17,
+     "height": 69.431,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8686.053,
+     "northing": 32335.525,
+     "height": 69.381,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 58.75,
+     "easting": 8694.684,
+     "northing": 32334.086,
+     "height": 69.32,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0.0,
+     "design": 69.377,
+     "existing": 69.5,
+     "cut_fill": -0.123,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 3.0,
+     "design": 69.407,
+     "existing": 69.5,
+     "cut_fill": -0.093,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5.0,
+     "design": 69.417,
+     "existing": 69.5,
+     "cut_fill": -0.083,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10.0,
+     "design": 69.442,
+     "existing": 69.5,
+     "cut_fill": -0.058,
+     "left_edge": 69.497,
+     "right_edge": 69.512,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15.0,
+     "design": 69.467,
+     "existing": 69.5,
+     "cut_fill": -0.033,
+     "left_edge": 69.522,
+     "right_edge": 69.537,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20.0,
+     "design": 69.492,
+     "existing": 69.5,
+     "cut_fill": -0.008,
+     "left_edge": 69.547,
+     "right_edge": 69.562,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 23.822,
+     "design": 69.511,
+     "existing": 69.316,
+     "cut_fill": 0.195,
+     "left_edge": 69.566,
+     "right_edge": 69.581,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25.0,
+     "design": 69.506,
+     "existing": 69.258,
+     "cut_fill": 0.248,
+     "left_edge": 69.561,
+     "right_edge": 69.576,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30.0,
+     "design": 69.481,
+     "existing": 69.17,
+     "cut_fill": 0.31,
+     "left_edge": 69.536,
+     "right_edge": 69.551,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35.0,
+     "design": 69.456,
+     "existing": 69.111,
+     "cut_fill": 0.345,
+     "left_edge": 69.511,
+     "right_edge": 69.526,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40.0,
+     "design": 69.431,
+     "existing": 69.073,
+     "cut_fill": 0.358,
+     "left_edge": 69.486,
+     "right_edge": 69.501,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 45.0,
+     "design": 69.406,
+     "existing": 69.073,
+     "cut_fill": 0.333,
+     "left_edge": 69.461,
+     "right_edge": 69.476,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 50.0,
+     "design": 69.381,
+     "existing": 69.073,
+     "cut_fill": 0.308,
+     "left_edge": 69.436,
+     "right_edge": 69.451,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.0,
+     "design": 69.356,
+     "existing": 69.073,
+     "cut_fill": 0.283,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.45,
+     "design": 69.353,
+     "existing": 69.073,
+     "cut_fill": 0.281,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 58.75,
+     "design": 69.32,
+     "existing": 69.073,
+     "cut_fill": 0.248,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "crest",
+     "chainage": 23.822,
+     "rl": 69.511
+    }
+   ],
+   "grades_as_printed": "1% 3m; 0.5% 20.82m; -0.5% 31.63m; -1% 3.3m",
+   "crossings_on_long_section": {
+    "MC101": [
+     0.0,
+     58.75
+    ]
+   },
+   "notes": [],
+   "start": {
+    "e": 8636.734,
+    "n": 32343.748
+   },
+   "end": {
+    "e": 8694.684,
+    "n": 32334.086
+   }
+  },
+  "MC104": {
+   "sheet": "OPW-C-322 (photo 14)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0.0,
+     "easting": 8639.595,
+     "northing": 32360.911,
+     "height": 69.378,
+     "bearing": "99°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 58.75,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8649.459,
+     "northing": 32359.267,
+     "height": 69.426,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8659.323,
+     "northing": 32357.622,
+     "height": 69.376,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8669.187,
+     "northing": 32355.978,
+     "height": 69.326,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8679.051,
+     "northing": 32354.333,
+     "height": 69.276,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8688.914,
+     "northing": 32352.689,
+     "height": 69.226,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 58.75,
+     "easting": 8697.545,
+     "northing": 32351.25,
+     "height": 69.117,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0.0,
+     "design": 69.378,
+     "existing": 69.5,
+     "cut_fill": -0.122,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 3.0,
+     "design": 69.408,
+     "existing": 69.5,
+     "cut_fill": -0.092,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5.0,
+     "design": 69.418,
+     "existing": 69.5,
+     "cut_fill": -0.082,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 8.32,
+     "design": 69.434,
+     "existing": 69.5,
+     "cut_fill": -0.066,
+     "left_edge": 69.489,
+     "right_edge": 69.489,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10.0,
+     "design": 69.426,
+     "existing": 69.5,
+     "cut_fill": -0.074,
+     "left_edge": 69.481,
+     "right_edge": 69.481,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15.0,
+     "design": 69.401,
+     "existing": 69.5,
+     "cut_fill": -0.099,
+     "left_edge": 69.456,
+     "right_edge": 69.456,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20.0,
+     "design": 69.376,
+     "existing": 69.5,
+     "cut_fill": -0.124,
+     "left_edge": 69.431,
+     "right_edge": 69.431,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25.0,
+     "design": 69.351,
+     "existing": 69.258,
+     "cut_fill": 0.094,
+     "left_edge": 69.406,
+     "right_edge": 69.406,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30.0,
+     "design": 69.326,
+     "existing": 69.008,
+     "cut_fill": 0.319,
+     "left_edge": 69.381,
+     "right_edge": 69.381,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35.0,
+     "design": 69.301,
+     "existing": 68.8,
+     "cut_fill": 0.501,
+     "left_edge": 69.356,
+     "right_edge": 69.356,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40.0,
+     "design": 69.276,
+     "existing": 68.8,
+     "cut_fill": 0.476,
+     "left_edge": 69.331,
+     "right_edge": 69.331,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 45.0,
+     "design": 69.251,
+     "existing": 68.8,
+     "cut_fill": 0.451,
+     "left_edge": 69.306,
+     "right_edge": 69.306,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 50.0,
+     "design": 69.226,
+     "existing": 68.8,
+     "cut_fill": 0.426,
+     "left_edge": 69.281,
+     "right_edge": 69.281,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 50.75,
+     "design": 69.222,
+     "existing": 68.8,
+     "cut_fill": 0.422,
+     "left_edge": 69.277,
+     "right_edge": 69.277,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.0,
+     "design": 69.159,
+     "existing": 68.8,
+     "cut_fill": 0.359,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55.75,
+     "design": 69.147,
+     "existing": 68.8,
+     "cut_fill": 0.347,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 58.75,
+     "design": 69.117,
+     "existing": 68.8,
+     "cut_fill": 0.317,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "crest",
+     "chainage": 8.32,
+     "rl": 69.434
+    }
+   ],
+   "grades_as_printed": "1% 3m; 0.5% 5.32m; -0.5% 42.43m; -1.5% 5m; -1% 3m",
+   "crossings_on_long_section": {
+    "MC101": [
+     0.0,
+     58.75
+    ]
+   },
+   "notes": [
+    "photo: design/edge columns appear one row above chainage due to tilt; re-paired so design = existing + cut/fill"
+   ],
+   "start": {
+    "e": 8639.595,
+    "n": 32360.911
+   },
+   "end": {
+    "e": 8697.545,
+    "n": 32351.25
+   }
+  },
+  "MC201": {
+   "sheet": "OPW-C-323 (photo 12)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8628.016,
+     "northing": 32304.905,
+     "height": 69.678,
+     "bearing": "189°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 36.637,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8626.371,
+     "northing": 32295.041,
+     "height": 69.808,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8624.727,
+     "northing": 32285.177,
+     "height": 69.863,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8623.082,
+     "northing": 32275.314,
+     "height": 69.917,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 36.637,
+     "easting": 8621.991,
+     "northing": 32268.767,
+     "height": 69.954,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 69.678,
+     "existing": 69.556,
+     "cut_fill": 0.122,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5,
+     "design": 69.768,
+     "existing": 69.602,
+     "cut_fill": 0.166,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 6,
+     "design": 69.786,
+     "existing": 69.611,
+     "cut_fill": 0.175,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 69.808,
+     "existing": 69.648,
+     "cut_fill": 0.16,
+     "left_edge": 69.863,
+     "right_edge": 69.863,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 69.835,
+     "existing": 69.694,
+     "cut_fill": 0.141,
+     "left_edge": 69.89,
+     "right_edge": 69.89,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 69.863,
+     "existing": 69.74,
+     "cut_fill": 0.123,
+     "left_edge": 69.918,
+     "right_edge": 69.918,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 69.89,
+     "existing": 69.786,
+     "cut_fill": 0.104,
+     "left_edge": 69.945,
+     "right_edge": 69.945,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 69.917,
+     "existing": 69.831,
+     "cut_fill": 0.086,
+     "left_edge": 69.972,
+     "right_edge": 69.972,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": 69.945,
+     "existing": 69.877,
+     "cut_fill": 0.068,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 36.637,
+     "design": 69.954,
+     "existing": 69.892,
+     "cut_fill": 0.061,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "grade change",
+     "chainage": 6.0,
+     "rl": 69.786
+    }
+   ],
+   "grades_as_printed": "1.8% 6m; 0.5% 30.64m",
+   "crossings_on_long_section": {
+    "MC001": [
+     0.0
+    ],
+    "MC204": [
+     36.637
+    ]
+   },
+   "notes": [],
+   "start": {
+    "e": 8628.016,
+    "n": 32304.905
+   },
+   "end": {
+    "e": 8621.991,
+    "n": 32268.767
+   }
+  },
+  "MC202": {
+   "sheet": "OPW-C-323 (photo 12)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8645.475,
+     "northing": 32301.994,
+     "height": 69.707,
+     "bearing": "189°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 36.637,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8643.831,
+     "northing": 32292.13,
+     "height": 69.809,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8642.186,
+     "northing": 32282.267,
+     "height": 69.913,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8640.542,
+     "northing": 32272.403,
+     "height": 70.017,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 36.637,
+     "easting": 8639.45,
+     "northing": 32265.856,
+     "height": 70.087,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 69.707,
+     "existing": 69.599,
+     "cut_fill": 0.107,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5,
+     "design": 69.757,
+     "existing": 69.641,
+     "cut_fill": 0.116,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 6,
+     "design": 69.767,
+     "existing": 69.649,
+     "cut_fill": 0.118,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 69.809,
+     "existing": 69.682,
+     "cut_fill": 0.126,
+     "left_edge": 69.864,
+     "right_edge": 69.864,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 69.861,
+     "existing": 69.724,
+     "cut_fill": 0.137,
+     "left_edge": 69.916,
+     "right_edge": 69.916,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 69.913,
+     "existing": 69.765,
+     "cut_fill": 0.148,
+     "left_edge": 69.968,
+     "right_edge": 69.968,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 69.965,
+     "existing": 69.807,
+     "cut_fill": 0.158,
+     "left_edge": 70.02,
+     "right_edge": 70.02,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 70.017,
+     "existing": 69.848,
+     "cut_fill": 0.169,
+     "left_edge": 70.072,
+     "right_edge": 70.072,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": 70.069,
+     "existing": 69.89,
+     "cut_fill": 0.18,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 36.637,
+     "design": 70.087,
+     "existing": 69.903,
+     "cut_fill": 0.183,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [],
+   "grades_as_printed": "1% 6m; 1% 30.64m (as printed)",
+   "crossings_on_long_section": {
+    "MC001": [
+     0.0
+    ],
+    "MC204": [
+     36.637
+    ]
+   },
+   "notes": [],
+   "start": {
+    "e": 8645.475,
+    "n": 32301.994
+   },
+   "end": {
+    "e": 8639.45,
+    "n": 32265.856
+   }
+  },
+  "MC203": {
+   "sheet": "OPW-C-323 (photo 12)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8662.638,
+     "northing": 32299.133,
+     "height": 69.752,
+     "bearing": "189°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 36.637,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8660.994,
+     "northing": 32289.269,
+     "height": 69.866,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8659.349,
+     "northing": 32279.405,
+     "height": 69.998,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8657.705,
+     "northing": 32269.541,
+     "height": 70.13,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 36.637,
+     "easting": 8656.613,
+     "northing": 32262.994,
+     "height": 70.217,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 69.752,
+     "existing": 69.585,
+     "cut_fill": 0.167,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5,
+     "design": 69.802,
+     "existing": 69.59,
+     "cut_fill": 0.212,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5.55,
+     "design": 69.808,
+     "existing": 69.59,
+     "cut_fill": 0.217,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 69.866,
+     "existing": 69.594,
+     "cut_fill": 0.272,
+     "left_edge": 69.921,
+     "right_edge": 69.921,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 69.932,
+     "existing": 69.599,
+     "cut_fill": 0.333,
+     "left_edge": 69.987,
+     "right_edge": 69.987,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 69.998,
+     "existing": 69.603,
+     "cut_fill": 0.395,
+     "left_edge": 70.053,
+     "right_edge": 70.053,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 70.064,
+     "existing": 69.643,
+     "cut_fill": 0.421,
+     "left_edge": 70.119,
+     "right_edge": 70.119,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 70.13,
+     "existing": 69.686,
+     "cut_fill": 0.443,
+     "left_edge": 70.185,
+     "right_edge": 70.185,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": 70.195,
+     "existing": 69.73,
+     "cut_fill": 0.465,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 36.637,
+     "design": 70.217,
+     "existing": 69.745,
+     "cut_fill": 0.472,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [],
+   "grades_as_printed": "1% 5.55m; 1.3% 31.09m",
+   "crossings_on_long_section": {
+    "MC001": [
+     0.0
+    ],
+    "MC204": [
+     36.637
+    ]
+   },
+   "notes": [
+    "design/edge columns photographed ~1 row above chainage; re-paired so design=existing+cut"
+   ],
+   "start": {
+    "e": 8662.638,
+    "n": 32299.133
+   },
+   "end": {
+    "e": 8656.613,
+    "n": 32262.994
+   }
+  },
+  "MC204": {
+   "sheet": "OPW-C-323 (photo 12)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0.0,
+     "easting": 8609.3,
+     "northing": 32270.908,
+     "height": null,
+     "bearing": "99°41'09.88\"",
+     "type": "LINE",
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.686078,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "Point",
+     "chainage": 6.578,
+     "easting": 8615.785,
+     "northing": 32269.802,
+     "height": 70.017,
+     "bearing": "99°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 81.089,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8619.16,
+     "northing": 32269.239,
+     "height": 69.982,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8629.024,
+     "northing": 32267.594,
+     "height": 70.007,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8638.888,
+     "northing": 32265.95,
+     "height": 70.082,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8648.751,
+     "northing": 32264.305,
+     "height": 70.157,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8658.615,
+     "northing": 32262.661,
+     "height": 70.232,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 60,
+     "easting": 8668.479,
+     "northing": 32261.016,
+     "height": 70.307,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 70,
+     "easting": 8678.343,
+     "northing": 32259.371,
+     "height": 70.492,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 80,
+     "easting": 8688.207,
+     "northing": 32257.727,
+     "height": 70.786,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "TC",
+     "chainage": 87.668,
+     "easting": 8695.77,
+     "northing": 32256.466,
+     "height": 70.925,
+     "bearing": "99°27'56.16\"",
+     "type": "ARC",
+     "radius": -5.0,
+     "length": 7.854,
+     "bearing_deg": 99.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 90,
+     "easting": 8698.076,
+     "northing": 32256.623,
+     "height": 70.948,
+     "bearing": "72°44'14.43\"",
+     "type": null,
+     "radius": -5.0,
+     "length": null,
+     "bearing_deg": 72.737342,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "CT",
+     "chainage": 95.522,
+     "easting": 8701.524,
+     "northing": 32260.576,
+     "height": 71.0,
+     "bearing": "9°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 16.65,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 100,
+     "easting": 8702.261,
+     "northing": 32264.993,
+     "height": 71.0,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 110,
+     "easting": 8703.905,
+     "northing": 32274.857,
+     "height": 70.952,
+     "bearing": "9°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "TC",
+     "chainage": 112.172,
+     "easting": 8704.262,
+     "northing": 32276.999,
+     "height": 70.928,
+     "bearing": "9°27'56.16\"",
+     "type": "ARC",
+     "radius": -5.0,
+     "length": 7.854,
+     "bearing_deg": 9.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 120,
+     "easting": 8700.178,
+     "northing": 32282.749,
+     "height": 70.841,
+     "bearing": "279°45'33.40\"",
+     "type": null,
+     "radius": -5.0,
+     "length": null,
+     "bearing_deg": 279.759278,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "CT",
+     "chainage": 120.026,
+     "easting": 8700.153,
+     "northing": 32282.753,
+     "height": 70.841,
+     "bearing": "279°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 17.52,
+     "bearing_deg": 279.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo.",
+      "height": "70.841 inferred from LS grade (-1.1%), photo ambiguous"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 130,
+     "easting": 8690.314,
+     "northing": 32284.394,
+     "height": 70.731,
+     "bearing": "279°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 279.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "TC",
+     "chainage": 137.546,
+     "easting": 8682.871,
+     "northing": 32285.635,
+     "height": 70.648,
+     "bearing": "279°27'56.16\"",
+     "type": "ARC",
+     "radius": -5.0,
+     "length": 3.971,
+     "bearing_deg": 279.4656,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 140,
+     "easting": 8680.449,
+     "northing": 32285.44,
+     "height": 70.621,
+     "bearing": "251°20'30.07\"",
+     "type": null,
+     "radius": -5.0,
+     "length": null,
+     "bearing_deg": 251.341686,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "CT",
+     "chainage": 141.517,
+     "easting": 8679.107,
+     "northing": 32284.746,
+     "height": 70.604,
+     "bearing": "233°57'34.54\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 3.008,
+     "bearing_deg": 233.959594,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": "End",
+     "chainage": 144.525,
+     "easting": 8676.675,
+     "northing": 32282.976,
+     "height": 70.571,
+     "bearing": "233°57'34.54\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 233.959594,
+     "uncertain": {
+      "row alignment": "photo tilt: PT/chainage, E/N, height and bearing/DEP columns appear offset by one row in places; rows rebuilt so coordinates match the arc/line geometry and heights match the long section (design=existing+cut). Start height blank in photo."
+     },
+     "confidence": "uncertain"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": null,
+     "existing": 69.884,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5,
+     "design": 70.032,
+     "existing": 69.887,
+     "cut_fill": 0.146,
+     "left_edge": 70.087,
+     "right_edge": 70.102,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 6.578,
+     "design": 70.017,
+     "existing": 69.889,
+     "cut_fill": 0.127,
+     "left_edge": 70.072,
+     "right_edge": 70.087,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 69.982,
+     "existing": 69.89,
+     "cut_fill": 0.093,
+     "left_edge": 70.037,
+     "right_edge": 70.052,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 12.87,
+     "design": 69.954,
+     "existing": 69.892,
+     "cut_fill": 0.061,
+     "left_edge": 70.009,
+     "right_edge": 70.024,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 69.97,
+     "existing": 69.893,
+     "cut_fill": 0.077,
+     "left_edge": 70.025,
+     "right_edge": 70.04,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 70.007,
+     "existing": 69.896,
+     "cut_fill": 0.111,
+     "left_edge": 70.062,
+     "right_edge": 70.077,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 70.045,
+     "existing": 69.899,
+     "cut_fill": 0.146,
+     "left_edge": 70.1,
+     "right_edge": 70.115,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 70.082,
+     "existing": 69.902,
+     "cut_fill": 0.181,
+     "left_edge": 70.137,
+     "right_edge": 70.152,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": 70.12,
+     "existing": 69.905,
+     "cut_fill": 0.215,
+     "left_edge": 70.175,
+     "right_edge": 70.19,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40,
+     "design": 70.157,
+     "existing": 69.903,
+     "cut_fill": 0.254,
+     "left_edge": 70.212,
+     "right_edge": 70.227,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 45,
+     "design": 70.195,
+     "existing": 69.804,
+     "cut_fill": 0.391,
+     "left_edge": 70.25,
+     "right_edge": 70.265,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 50,
+     "design": 70.232,
+     "existing": 69.704,
+     "cut_fill": 0.528,
+     "left_edge": 70.287,
+     "right_edge": 70.302,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55,
+     "design": 70.27,
+     "existing": 69.638,
+     "cut_fill": 0.631,
+     "left_edge": 70.325,
+     "right_edge": 70.34,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 60,
+     "design": 70.307,
+     "existing": 69.645,
+     "cut_fill": 0.662,
+     "left_edge": 70.362,
+     "right_edge": 70.377,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 65,
+     "design": 70.345,
+     "existing": 69.648,
+     "cut_fill": 0.697,
+     "left_edge": 70.4,
+     "right_edge": 70.415,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 70,
+     "design": 70.492,
+     "existing": 69.649,
+     "cut_fill": 0.843,
+     "left_edge": 70.547,
+     "right_edge": 70.562,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 75,
+     "design": 70.639,
+     "existing": 69.649,
+     "cut_fill": 0.989,
+     "left_edge": 70.694,
+     "right_edge": 70.709,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 80,
+     "design": 70.786,
+     "existing": 69.801,
+     "cut_fill": 0.985,
+     "left_edge": 70.841,
+     "right_edge": 70.856,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 83.212,
+     "design": 70.88,
+     "existing": 70.0,
+     "cut_fill": 0.88,
+     "left_edge": 70.935,
+     "right_edge": 70.95,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 85,
+     "design": 70.898,
+     "existing": 70.0,
+     "cut_fill": 0.898,
+     "left_edge": 70.953,
+     "right_edge": 70.968,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 87.668,
+     "design": 70.925,
+     "existing": 70.0,
+     "cut_fill": 0.925,
+     "left_edge": 70.98,
+     "right_edge": 70.995,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 90,
+     "design": 70.948,
+     "existing": 70.0,
+     "cut_fill": 0.948,
+     "left_edge": null,
+     "right_edge": 71.018,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 95,
+     "design": 70.998,
+     "existing": 70.0,
+     "cut_fill": 0.998,
+     "left_edge": null,
+     "right_edge": 71.068,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 95.212,
+     "design": 71.0,
+     "existing": 70.0,
+     "cut_fill": 1.0,
+     "left_edge": null,
+     "right_edge": 71.07,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 95.522,
+     "design": 71.0,
+     "existing": 70.0,
+     "cut_fill": 1.0,
+     "left_edge": null,
+     "right_edge": 71.07,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 100,
+     "design": 71.0,
+     "existing": 70.0,
+     "cut_fill": 1.0,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 105,
+     "design": 71.0,
+     "existing": 70.0,
+     "cut_fill": 1.0,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 105.612,
+     "design": 71.0,
+     "existing": 70.0,
+     "cut_fill": 1.0,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 110,
+     "design": 70.952,
+     "existing": 70.0,
+     "cut_fill": 0.952,
+     "left_edge": 70.982,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 112.172,
+     "design": 70.928,
+     "existing": 70.0,
+     "cut_fill": 0.928,
+     "left_edge": 70.958,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 115,
+     "design": 70.896,
+     "existing": 70.0,
+     "cut_fill": 0.896,
+     "left_edge": 70.926,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 120,
+     "design": 70.841,
+     "existing": 70.0,
+     "cut_fill": 0.841,
+     "left_edge": 70.871,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 125,
+     "design": 70.786,
+     "existing": 70.0,
+     "cut_fill": 0.786,
+     "left_edge": 70.816,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 130,
+     "design": 70.731,
+     "existing": 69.648,
+     "cut_fill": 1.083,
+     "left_edge": 70.761,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 135,
+     "design": 70.676,
+     "existing": 69.637,
+     "cut_fill": 1.039,
+     "left_edge": 70.706,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 137.546,
+     "design": 70.648,
+     "existing": 69.633,
+     "cut_fill": 1.015,
+     "left_edge": 70.678,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 140,
+     "design": 70.621,
+     "existing": 69.63,
+     "cut_fill": 0.99,
+     "left_edge": 70.651,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 141.517,
+     "design": 70.604,
+     "existing": 69.629,
+     "cut_fill": 0.974,
+     "left_edge": 70.634,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 144.525,
+     "design": 70.571,
+     "existing": 69.629,
+     "cut_fill": 0.942,
+     "left_edge": 70.601,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "sag",
+     "chainage": 12.87,
+     "rl": 69.954
+    }
+   ],
+   "grades_as_printed": "-1% 9.87m; 0.8% 52.13m; 2.9% 18.21m; 1% 12m; 0% 10.4m; -1.1% 38.91m",
+   "crossings_on_long_section": {
+    "MC201/MC001?": [
+     12.87
+    ],
+    "MC202": [
+     32
+    ],
+    "MC203": [
+     49
+    ],
+    "MC205": [
+     140
+    ]
+   },
+   "notes": [
+    "dense rows 80-144.5 slanted in photo; edge columns matched by order, design checked = existing+cut"
+   ],
+   "start": {
+    "e": 8609.3,
+    "n": 32270.908
+   },
+   "end": {
+    "e": 8676.675,
+    "n": 32282.976
+   }
+  },
+  "MC205": {
+   "sheet": "OPW-C-323 (photo 12)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8660.538,
+     "northing": 32286.538,
+     "height": 69.903,
+     "bearing": "99°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8670.402,
+     "northing": 32284.894,
+     "height": 70.389,
+     "bearing": "99°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 14.4,
+     "easting": 8674.742,
+     "northing": 32284.17,
+     "height": 70.563,
+     "bearing": "99°27'56.16\"",
+     "type": "ARC",
+     "radius": 3.0,
+     "length": 4.712,
+     "bearing_deg": 99.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 19.112,
+     "easting": 8677.208,
+     "northing": 32280.717,
+     "height": null,
+     "bearing": "189°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 20.869,
+     "bearing_deg": 189.4656,
+     "uncertain": {
+      "height": "blank in table beyond TC (no design height given past 14.4)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8677.062,
+     "northing": 32279.842,
+     "height": null,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8675.418,
+     "northing": 32269.978,
+     "height": null,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 39.981,
+     "easting": 8673.776,
+     "northing": 32260.133,
+     "height": null,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 69.903,
+     "existing": 69.597,
+     "cut_fill": 0.306,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5,
+     "design": 70.146,
+     "existing": 69.611,
+     "cut_fill": 0.535,
+     "left_edge": 70.201,
+     "right_edge": 70.201,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 70.389,
+     "existing": 69.619,
+     "cut_fill": 0.77,
+     "left_edge": 70.444,
+     "right_edge": 70.444,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 13.43,
+     "design": 70.556,
+     "existing": 69.624,
+     "cut_fill": 0.932,
+     "left_edge": 70.611,
+     "right_edge": 70.611,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 14.4,
+     "design": 70.563,
+     "existing": 69.625,
+     "cut_fill": 0.938,
+     "left_edge": 70.618,
+     "right_edge": 70.618,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 14.53,
+     "design": 70.564,
+     "existing": 69.625,
+     "cut_fill": 0.939,
+     "left_edge": 70.619,
+     "right_edge": 70.618,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 70.566,
+     "existing": 69.626,
+     "cut_fill": 0.94,
+     "left_edge": 70.621,
+     "right_edge": 70.621,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 19.112,
+     "design": null,
+     "existing": 69.632,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": null,
+     "existing": 69.633,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": null,
+     "existing": 69.638,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": null,
+     "existing": 69.643,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": null,
+     "existing": 69.648,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 39.981,
+     "design": null,
+     "existing": null,
+     "cut_fill": null,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": null,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [],
+   "grades_as_printed": "4.9%? 13.43m; ~0.5% 1.12m (labels small)",
+   "crossings_on_long_section": {
+    "MC204": [
+     "start"
+    ]
+   },
+   "notes": [
+    "design/edge columns ~1 row above chainage in photo; re-paired. Existing values for 35/39.981 uncertain (one value short)"
+   ],
+   "start": {
+    "e": 8660.538,
+    "n": 32286.538
+   },
+   "end": {
+    "e": 8673.776,
+    "n": 32260.133
+   }
+  },
+  "MC303": {
+   "sheet": "OPW-C-324 (photo 1)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8557.766,
+     "northing": 32316.668,
+     "height": 69.253,
+     "bearing": "189°27'56.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 31.019,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8556.122,
+     "northing": 32306.804,
+     "height": 69.473,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8554.477,
+     "northing": 32296.941,
+     "height": 69.573,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8552.833,
+     "northing": 32287.077,
+     "height": 69.673,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 31.019,
+     "easting": 8552.665,
+     "northing": 32286.072,
+     "height": 69.683,
+     "bearing": "189°27'56.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 189.4656,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 69.253,
+     "existing": 69.446,
+     "cut_fill": -0.193,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 5,
+     "design": 69.403,
+     "existing": 69.547,
+     "cut_fill": -0.144,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 6,
+     "design": 69.433,
+     "existing": 69.567,
+     "cut_fill": -0.134,
+     "left_edge": null,
+     "right_edge": 69.47,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 69.473,
+     "existing": 69.647,
+     "cut_fill": -0.175,
+     "left_edge": 69.547,
+     "right_edge": 69.51,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 69.523,
+     "existing": 69.706,
+     "cut_fill": -0.183,
+     "left_edge": 69.597,
+     "right_edge": 69.56,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 69.573,
+     "existing": 69.758,
+     "cut_fill": -0.185,
+     "left_edge": 69.647,
+     "right_edge": 69.61,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 69.623,
+     "existing": 69.814,
+     "cut_fill": -0.191,
+     "left_edge": 69.697,
+     "right_edge": 69.66,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 69.673,
+     "existing": 69.86,
+     "cut_fill": -0.188,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 31.019,
+     "design": 69.683,
+     "existing": 69.867,
+     "cut_fill": -0.184,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [],
+   "grades_as_printed": "3% 6m; 1% 29.62m (as printed; 0-5 m segment steeper)",
+   "crossings_on_long_section": {
+    "MC001": [
+     5.0
+    ]
+   },
+   "notes": [
+    "edge col4 header reads 'RIGHT EDGE OF AISLE', col5 'LEFT EDGE OF AISLE + KERB' (column order uncertain). Design column photographed ~1 row high; re-paired."
+   ],
+   "start": {
+    "e": 8557.766,
+    "n": 32316.668
+   },
+   "end": {
+    "e": 8552.665,
+    "n": 32286.072
+   }
+  },
+  "MC401": {
+   "sheet": "OPW-C-324 (photo 1)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8559.739,
+     "northing": 32376.11,
+     "height": 68.42,
+     "bearing": "9°16'32.46\"",
+     "type": "LINE",
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.275683,
+     "uncertain": {
+      "length": "start-row DEP.LEN not visible (geometry: 14.161)"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8561.351,
+     "northing": 32385.979,
+     "height": 68.422,
+     "bearing": "9°16'32.46\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.275683,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TT",
+     "chainage": 14.161,
+     "easting": 8562.021,
+     "northing": 32390.087,
+     "height": 68.464,
+     "bearing": "9°16'32.46\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 12.551,
+     "bearing_deg": 9.275683,
+     "uncertain": {
+      "pt": "'TT' as printed; same bearing both sides"
+     },
+     "confidence": "uncertain"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8562.962,
+     "northing": 32395.849,
+     "height": 68.522,
+     "bearing": "9°16'32.46\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.275683,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 26.713,
+     "easting": 8564.044,
+     "northing": 32402.473,
+     "height": 68.644,
+     "bearing": "9°16'32.46\"",
+     "type": "ARC",
+     "radius": 3.0,
+     "length": 3.823,
+     "bearing_deg": 9.275683,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8566.081,
+     "northing": 32404.844,
+     "height": 68.736,
+     "bearing": "72°03'42.99\"",
+     "type": null,
+     "radius": 3.0,
+     "length": null,
+     "bearing_deg": 72.061942,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 30.536,
+     "easting": 8566.603,
+     "northing": 32404.963,
+     "height": 68.754,
+     "bearing": "82°17'40.37\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 20.902,
+     "bearing_deg": 82.294547,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 40,
+     "easting": 8575.982,
+     "northing": 32406.232,
+     "height": 69.144,
+     "bearing": "82°17'40.37\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 82.294547,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 50,
+     "easting": 8585.891,
+     "northing": 32407.573,
+     "height": 69.238,
+     "bearing": "82°17'40.37\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 82.294547,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 51.438,
+     "easting": 8587.317,
+     "northing": 32407.765,
+     "height": 69.216,
+     "bearing": "82°17'40.37\"",
+     "type": "ARC",
+     "radius": -10.0,
+     "length": 6.343,
+     "bearing_deg": 82.294547,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 57.781,
+     "easting": 8592.928,
+     "northing": 32410.488,
+     "height": 69.121,
+     "bearing": "45°57'07.16\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 11.14,
+     "bearing_deg": 45.951989,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 60,
+     "easting": 8594.523,
+     "northing": 32412.03,
+     "height": 69.088,
+     "bearing": "45°57'07.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 45.951989,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 68.922,
+     "easting": 8600.936,
+     "northing": 32418.233,
+     "height": 68.709,
+     "bearing": "45°57'07.16\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 45.951989,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 68.42,
+     "existing": 69.303,
+     "cut_fill": -0.883,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 4.9,
+     "design": 68.371,
+     "existing": 69.31,
+     "cut_fill": -0.939,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 68.422,
+     "existing": 69.301,
+     "cut_fill": -0.879,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 68.472,
+     "existing": 69.306,
+     "cut_fill": -0.834,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 19.3,
+     "design": 68.515,
+     "existing": 69.324,
+     "cut_fill": -0.809,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 68.522,
+     "existing": 69.327,
+     "cut_fill": -0.805,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 68.604,
+     "existing": 69.309,
+     "cut_fill": -0.705,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 26.713,
+     "design": 68.644,
+     "existing": 69.297,
+     "cut_fill": -0.653,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 29.019,
+     "design": 68.707,
+     "existing": 69.284,
+     "cut_fill": -0.578,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 68.736,
+     "existing": 69.279,
+     "cut_fill": -0.542,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30.536,
+     "design": 68.754,
+     "existing": 69.277,
+     "cut_fill": -0.523,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": 68.918,
+     "existing": 69.259,
+     "cut_fill": -0.341,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 38.738,
+     "design": 69.087,
+     "existing": 69.239,
+     "cut_fill": -0.152,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 40,
+     "design": 69.144,
+     "existing": 69.231,
+     "cut_fill": -0.087,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 43.738,
+     "design": 69.252,
+     "existing": 69.205,
+     "cut_fill": 0.047,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 45,
+     "design": 69.268,
+     "existing": 69.199,
+     "cut_fill": 0.069,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 46.39,
+     "design": 69.274,
+     "existing": 69.193,
+     "cut_fill": 0.081,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 48.738,
+     "design": 69.257,
+     "existing": 69.171,
+     "cut_fill": 0.085,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 50,
+     "design": 69.238,
+     "existing": 69.157,
+     "cut_fill": 0.08,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 51.438,
+     "design": 69.216,
+     "existing": 69.141,
+     "cut_fill": 0.075,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 55,
+     "design": 69.163,
+     "existing": 69.092,
+     "cut_fill": 0.071,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 57.781,
+     "design": 69.121,
+     "existing": 69.061,
+     "cut_fill": 0.06,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 60,
+     "design": 69.088,
+     "existing": 69.084,
+     "cut_fill": 0.004,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 61.922,
+     "design": 69.059,
+     "existing": 69.096,
+     "cut_fill": -0.038,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 65,
+     "design": 68.905,
+     "existing": 68.993,
+     "cut_fill": -0.088,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 68.922,
+     "design": 68.709,
+     "existing": 68.709,
+     "cut_fill": 0.0,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "sag",
+     "chainage": 4.9,
+     "rl": 68.371
+    },
+    {
+     "kind": "crest",
+     "chainage": 46.39,
+     "rl": 69.274
+    }
+   ],
+   "grades_as_printed": "-1% 4.9m; 1% 24.12m (VC 19.44 R500 ~19.3-38.7); 4.9% 14.72m; VC 10 R156.65 (43.7-48.7); -1.5% 18.18m; -5% 7m",
+   "crossings_on_long_section": {},
+   "notes": [
+    "LS shows only chainage, cut/fill, existing, design (no edge columns)"
+   ],
+   "start": {
+    "e": 8559.739,
+    "n": 32376.11
+   },
+   "end": {
+    "e": 8600.936,
+    "n": 32418.233
+   }
+  },
+  "MC402": {
+   "sheet": "OPW-C-324 (photo 1)",
+   "long_section_datum": null,
+   "setout": [
+    {
+     "pt": "Start",
+     "chainage": 0,
+     "easting": 8549.951,
+     "northing": 32377.742,
+     "height": 68.42,
+     "bearing": "9°44'02.92\"",
+     "type": "LINE",
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.734144,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 10,
+     "easting": 8551.642,
+     "northing": 32387.598,
+     "height": 68.422,
+     "bearing": "9°44'02.92\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.734144,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 20,
+     "easting": 8553.332,
+     "northing": 32397.454,
+     "height": 68.546,
+     "bearing": "9°44'02.92\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 9.734144,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "TC",
+     "chainage": 26.889,
+     "easting": 8554.497,
+     "northing": 32404.244,
+     "height": 69.0,
+     "bearing": "9°44'02.92\"",
+     "type": "ARC",
+     "radius": -10.0,
+     "length": 4.033,
+     "bearing_deg": 9.734144,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": null,
+     "chainage": 30,
+     "easting": 8554.542,
+     "northing": 32407.342,
+     "height": 69.165,
+     "bearing": "351°54'31.45\"",
+     "type": null,
+     "radius": -10.0,
+     "length": null,
+     "bearing_deg": 351.908736,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "CT",
+     "chainage": 30.922,
+     "easting": 8554.37,
+     "northing": 32408.248,
+     "height": 69.194,
+     "bearing": "346°37'32.81\"",
+     "type": "LINE",
+     "radius": null,
+     "length": 8.943,
+     "bearing_deg": 346.625781,
+     "uncertain": {},
+     "confidence": "clear"
+    },
+    {
+     "pt": "End",
+     "chainage": 39.865,
+     "easting": 8552.301,
+     "northing": 32416.948,
+     "height": 69.015,
+     "bearing": "346°37'32.81\"",
+     "type": null,
+     "radius": null,
+     "length": null,
+     "bearing_deg": 346.625781,
+     "uncertain": {},
+     "confidence": "clear"
+    }
+   ],
+   "long_section": [
+    {
+     "chainage": 0,
+     "design": 68.42,
+     "existing": 69.242,
+     "cut_fill": -0.822,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 4.9,
+     "design": 68.371,
+     "existing": 69.24,
+     "cut_fill": -0.869,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 10,
+     "design": 68.422,
+     "existing": 69.228,
+     "cut_fill": -0.806,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 15,
+     "design": 68.472,
+     "existing": 69.232,
+     "cut_fill": -0.76,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 17.918,
+     "design": 68.501,
+     "existing": 69.263,
+     "cut_fill": -0.761,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.001,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 20,
+     "design": 68.546,
+     "existing": 69.284,
+     "cut_fill": -0.738,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 21.471,
+     "design": 68.607,
+     "existing": 69.3,
+     "cut_fill": -0.693,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 25,
+     "design": 68.851,
+     "existing": 69.308,
+     "cut_fill": -0.457,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 26.889,
+     "design": 69.0,
+     "existing": 69.305,
+     "cut_fill": -0.305,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30,
+     "design": 69.165,
+     "existing": 69.289,
+     "cut_fill": -0.124,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 30.922,
+     "design": 69.194,
+     "existing": 69.283,
+     "cut_fill": -0.089,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 32.194,
+     "design": 69.22,
+     "existing": 69.276,
+     "cut_fill": -0.056,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 33.475,
+     "design": 69.229,
+     "existing": 69.336,
+     "cut_fill": -0.107,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 35,
+     "design": 69.216,
+     "existing": 69.353,
+     "cut_fill": -0.137,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": -0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 39.365,
+     "design": 69.046,
+     "existing": 69.179,
+     "cut_fill": -0.133,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    },
+    {
+     "chainage": 39.865,
+     "design": 69.015,
+     "existing": 69.015,
+     "cut_fill": 0.0,
+     "left_edge": null,
+     "right_edge": null,
+     "check_design_minus_existing_minus_cut": 0.0,
+     "confidence": "clear"
+    }
+   ],
+   "crest_sag": [
+    {
+     "kind": "sag",
+     "chainage": 4.9,
+     "rl": 68.371
+    },
+    {
+     "kind": "crest",
+     "chainage": 33.475,
+     "rl": 69.229
+    }
+   ],
+   "grades_as_printed": "-1% 4.9m; 1% 16.57m; VC 7.11 R90; 8.9% 10.72m; VC 14.34 R85; -6.2% 7.67m",
+   "crossings_on_long_section": {},
+   "notes": [
+    "design column photographed ~1 row high; re-paired. Last row chainage 39.865 inferred from setout End (row label hidden)."
+   ],
+   "start": {
+    "e": 8549.951,
+    "n": 32377.742
+   },
+   "end": {
+    "e": 8552.301,
+    "n": 32416.948
+   }
+  }
+ },
+ "junctions_computed": [
+  "MC101 ch0 on MC001 ch107.85; MC101 end ch200.763 on MC001 ch49.10",
+  "MC102/103/104 run between MC101 west leg (ch19.65/39.75/57.15) and east leg (ch181.11/161.02/143.61)",
+  "MC201/202/203 start on MC001 ch110.07/92.37/74.97 and end on MC204 ch12.87/30.57/47.97",
+  "MC205 starts on MC203 ch12.77 and ends on MC204 ch65.37; MC204 end ch144.525 is 0.88 m from MC205 ch16.73",
+  "MC303 starts on MC001 ch~181.3 (TC of MC001 SW corner)"
+ ]
+}

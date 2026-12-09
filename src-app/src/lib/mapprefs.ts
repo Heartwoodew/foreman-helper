@@ -44,6 +44,8 @@ export type MapPrefs = {
   /** North-up render under the pipes. The plan drawings are a separate toggle. */
   renderBase: boolean;
   showPlan: boolean;
+  /** Arcos design layers. Missing keys stay off. */
+  arcos: Record<string, boolean>;
   alignment: Alignment | null;
 };
 
@@ -59,6 +61,7 @@ export function defaultPrefs(): MapPrefs {
     satellite: false,
     renderBase: true,
     showPlan: false,
+    arcos: {},
     alignment: null,
   };
 }
@@ -77,6 +80,7 @@ export function loadPrefs(): MapPrefs {
       satellite: parsed.satellite === true,
       renderBase: parsed.renderBase !== false,
       showPlan: parsed.showPlan === true,
+      arcos: { ...base.arcos, ...(parsed.arcos ?? {}) },
       alignment: parsed.alignment && typeof parsed.alignment.latitude === 'number' ? parsed.alignment : null,
     };
   } catch {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { RENDER_BASE, renderBaseSvg } from '../lib/renderbase.ts';
+import { ArcosSvg } from './ArcosMap.tsx';
 import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
 import { PLAN_SHEETS } from '../lib/mapprefs.ts';
 import { hitMetres, nearestWorkTarget } from '../lib/workpick.ts';
@@ -35,6 +36,8 @@ export function SiteMap({
   opacity,
   renderBase = true,
   showPlan = false,
+  arcos = {},
+  onControl,
   mode,
   highlightLine = null,
   progressIds = [],
@@ -57,6 +60,8 @@ export function SiteMap({
   opacity?: number;
   renderBase?: boolean;
   showPlan?: boolean;
+  arcos?: Record<string, boolean>;
+  onControl?: (id: string) => void;
   mode: 'browse' | 'mark' | 'place';
   highlightLine?: string | null;
   progressIds?: string[];
@@ -355,6 +360,7 @@ export function SiteMap({
             />
           );
         })}
+        <ArcosSvg layers={arcos} onString={onControl} />
         {visible('diary') ? pins.map((pin) => (
           <g key={pin.id} className="photo-pin">
             <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
