@@ -1,10 +1,10 @@
 import { AIError, getAI, getGenerativeModel, GoogleAIBackend, Schema } from 'firebase/ai';
 import { blobToDataUrl } from './blob.ts';
-import { fieldHelperApp } from './cloud.ts';
+import { ensureAppCheck, fieldHelperApp } from './cloud.ts';
 import { parseFormExtract, type FormExtract, type FormKind } from './formfill.ts';
 
 /** Gemini Developer API through Firebase AI Logic. The Gemini key stays in Firebase. */
-export const FORM_MODEL = 'gemini-flash-latest';
+export const FORM_MODEL = 'gemini-2.5-flash';
 
 const person = Schema.object({
   properties: {
@@ -45,15 +45,39 @@ function prompt(kind: FormKind): string {
   ].join(' ');
 }
 
-export function formReadMessage(error: unknown): string {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return 'No signal. The photo is saved. Reading the form needs a connection.';
-  }
-  if (error instanceof AIError && error.code === 'api-not-enabled') {
-    return 'Form reading is not switched on for this Firebase project yet. The photo is saved.';
-  }
-  return 'Could not read that form. The photo is saved.';
+function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return typeof error === 'string' ? error : '';
 }
+
+function httpStatus(error: unknown): number | undefined {
+  if (error instanceof AIError && typeof error.customErrorData?.status === 'number') return error.customErrorData.status;
+  const labeled = errorText(error).match(/\bHTTP\s+(\d{3})\b/i);
+  if (labeled) return Number(labeled[1]);
+  const named = errorText(error).match(/\b(401|403|429)\b/);
+  return named ? Number(named[1]) : undefined;
+}
+
+function timedOut(error: unknown): boolean {
+  return /timeout|timed out|deadline/i.test(errorText(error));
+}
+
+/** A short line for the diary. The full error is written to the console. */
+export function formReadMessage(error: unknown): string {
+  console.error(errorText(error) || error);
+  const saved = ' The photo is saved.';
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (offline || timedOut(error)) return `No connection.${saved}`;
+  const status = httpStatus(error);
+  if (error instanceof AIError && error.code === 'fetch-error' && (status === 401 || status === 403)) {
+    return `Form reading blocked by App Check.${saved}`;
+  }
+  if (status === 429) return `Too many reads, try again shortly.${saved}`;
+  if (status) return `Could not read that form (HTTP ${status}).${saved}`;
+  return `Could not read that form.${saved}`;
+}
+
+let readQueue: Promise<unknown> = Promise.resolve();
 
 async function photoPart(file: Blob): Promise<{ mimeType: string; data: string }> {
   const shrunk = await shrinkPhoto(file);
@@ -81,18 +105,33 @@ async function shrinkPhoto(file: Blob): Promise<Blob> {
   }
 }
 
-/** Read one prestart or costing photo. Throws AIError when Firebase AI Logic is not enabled. */
-export async function readFormPhoto(kind: FormKind, file: Blob): Promise<FormExtract> {
+async function readFormPhotoNow(kind: FormKind, file: Blob): Promise<FormExtract> {
   const image = await photoPart(file);
-  const ai = getAI(fieldHelperApp(), { backend: new GoogleAIBackend() });
+  const app = fieldHelperApp();
+  const appCheck = ensureAppCheck(app);
+  const ai = getAI(app, {
+    backend: new GoogleAIBackend(),
+    ...(appCheck ? { useLimitedUseAppCheckTokens: true } : {}),
+  });
   const model = getGenerativeModel(ai, {
     model: FORM_MODEL,
     generationConfig: {
       temperature: 0,
       responseMimeType: 'application/json',
       responseSchema: formSchema,
+      thinkingConfig: { thinkingBudget: 0 },
     },
   });
   const result = await model.generateContent([prompt(kind), { type: 'inlineData', inlineData: image }]);
   return parseFormExtract(JSON.parse(result.response.text()));
+}
+
+/** Read one prestart or costing photo. A second call waits until the one already running finishes. */
+export function readFormPhoto(kind: FormKind, file: Blob): Promise<FormExtract> {
+  const run = readQueue.then(() => readFormPhotoNow(kind, file), () => readFormPhotoNow(kind, file));
+  readQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }

@@ -33,7 +33,11 @@ jobs:
           cache-dependency-path: src-app/package-lock.json
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - name: Build the site
+        run: npm run build
+        env:
+          # Repo variable, not a secret. A reCAPTCHA Enterprise site key is public.
+          VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: ${{ vars.RECAPTCHA_ENTERPRISE_SITE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: src-app/dist

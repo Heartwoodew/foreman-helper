@@ -25,6 +25,12 @@ npm run preview
 
 Open the built site through a local server. A service worker will not install from a `file://` address.
 
+## Form reading
+
+A prestart or costing photo is read with Firebase AI Logic. App Check is on for that API. The phone build needs a reCAPTCHA Enterprise site key. Set the GitHub Actions repository variable `RECAPTCHA_ENTERPRISE_SITE_KEY` (it is public, so it is a variable, not a secret). The Pages workflow passes it as `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`. You can instead paste the same key into `RECAPTCHA_ENTERPRISE_SITE_KEY` in `src/lib/appcheck.config.ts`. If neither is set, App Check is skipped and form reading stays off while the rest of the app works.
+
+The Windows app cannot run reCAPTCHA from its `tauri://` origin. Its build uses a debug token. See the desktop README.
+
 ## GitHub Pages
 
 The site uses relative asset paths, so it works on a user site or a project site.
