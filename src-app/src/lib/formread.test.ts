@@ -1,6 +1,6 @@
 import { AIError } from 'firebase/ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formReadMessage } from './formread.ts';
+import { FORM_MODEL, FORM_MODEL_FALLBACK, fallbackModel, formReadMessage, modelNotFound } from './formread.ts';
 
 describe('form read errors', () => {
   afterEach(() => {
@@ -21,5 +21,15 @@ describe('form read errors', () => {
     expect(formReadMessage(new AIError('fetch-error', 'The request timed out'))).toBe('No connection. The photo is saved.');
     expect(formReadMessage(new AIError('fetch-error', 'upstream failed', { status: 500 }))).toBe('Could not read that form (HTTP 500). The photo is saved.');
     expect(formReadMessage(new Error('no status here'))).toBe('Could not read that form. The photo is saved.');
+  });
+
+  it('retries a missing model once, and only from the primary alias', () => {
+    expect(FORM_MODEL).toBe('gemini-flash-latest');
+    expect(FORM_MODEL_FALLBACK).toBe('gemini-flash-lite-latest');
+    const missing = new AIError('fetch-error', 'models/gemini-2.5-flash is not found', { status: 404 });
+    expect(modelNotFound(missing)).toBe(true);
+    expect(fallbackModel(FORM_MODEL, missing)).toBe(FORM_MODEL_FALLBACK);
+    expect(fallbackModel(FORM_MODEL_FALLBACK, missing)).toBeNull();
+    expect(fallbackModel(FORM_MODEL, new AIError('fetch-error', 'blocked', { status: 401 }))).toBeNull();
   });
 });
