@@ -3,8 +3,14 @@ import { blobToDataUrl } from './blob.ts';
 import { ensureAppCheck, fieldHelperApp } from './cloud.ts';
 import { parseFormExtract, type FormExtract, type FormKind } from './formfill.ts';
 
-/** Gemini Developer API through Firebase AI Logic. The Gemini key stays in Firebase. */
-export const FORM_MODEL = 'gemini-2.5-flash';
+/**
+ * Gemini Developer API through Firebase AI Logic. The Gemini key stays in Firebase.
+ * `gemini-flash-latest` is the alias that answered this morning.
+ * `gemini-2.5-flash` now 404s on this backend.
+ * Thinking is left off: the alias may point at a model that rejects thinkingBudget.
+ */
+export const FORM_MODEL = 'gemini-flash-latest';
+export const FORM_MODEL_FALLBACK = 'gemini-flash-lite-latest';
 
 const person = Schema.object({
   properties: {
@@ -54,12 +60,24 @@ function httpStatus(error: unknown): number | undefined {
   if (error instanceof AIError && typeof error.customErrorData?.status === 'number') return error.customErrorData.status;
   const labeled = errorText(error).match(/\bHTTP\s+(\d{3})\b/i);
   if (labeled) return Number(labeled[1]);
-  const named = errorText(error).match(/\b(401|403|429)\b/);
+  const named = errorText(error).match(/\b(401|403|404|429)\b/);
   return named ? Number(named[1]) : undefined;
 }
 
 function timedOut(error: unknown): boolean {
   return /timeout|timed out|deadline/i.test(errorText(error));
+}
+
+/** A retired or unknown model name. Worth one try on the fallback alias. */
+export function modelNotFound(error: unknown): boolean {
+  if (httpStatus(error) === 404) return true;
+  return /not[_\s-]?found|no longer available|unsupported model|model .*not (?:found|available|supported)/i.test(errorText(error));
+}
+
+/** The primary model is the only one that gets a fallback. */
+export function fallbackModel(model: string, error: unknown): string | null {
+  if (model !== FORM_MODEL || !modelNotFound(error)) return null;
+  return FORM_MODEL_FALLBACK;
 }
 
 /** A short line for the diary. The full error is written to the console. */
@@ -105,8 +123,7 @@ async function shrinkPhoto(file: Blob): Promise<Blob> {
   }
 }
 
-async function readFormPhotoNow(kind: FormKind, file: Blob): Promise<FormExtract> {
-  const image = await photoPart(file);
+async function generateForm(modelName: string, kind: FormKind, image: { mimeType: string; data: string }): Promise<FormExtract> {
   const app = fieldHelperApp();
   const appCheck = ensureAppCheck(app);
   const ai = getAI(app, {
@@ -114,16 +131,32 @@ async function readFormPhotoNow(kind: FormKind, file: Blob): Promise<FormExtract
     ...(appCheck ? { useLimitedUseAppCheckTokens: true } : {}),
   });
   const model = getGenerativeModel(ai, {
-    model: FORM_MODEL,
+    model: modelName,
     generationConfig: {
       temperature: 0,
       responseMimeType: 'application/json',
       responseSchema: formSchema,
-      thinkingConfig: { thinkingBudget: 0 },
     },
   });
   const result = await model.generateContent([prompt(kind), { type: 'inlineData', inlineData: image }]);
   return parseFormExtract(JSON.parse(result.response.text()));
+}
+
+async function readFormPhotoNow(kind: FormKind, file: Blob): Promise<FormExtract> {
+  const image = await photoPart(file);
+  try {
+    return await generateForm(FORM_MODEL, kind, image);
+  } catch (error) {
+    const next = fallbackModel(FORM_MODEL, error);
+    if (!next) throw error;
+    console.error(`Form model ${FORM_MODEL} was not found. Retrying once with ${FORM_MODEL_FALLBACK}.`, errorText(error));
+    try {
+      return await generateForm(next, kind, image);
+    } catch (fallbackError) {
+      console.error(`Form model ${FORM_MODEL_FALLBACK} also failed.`, errorText(fallbackError));
+      throw fallbackError;
+    }
+  }
 }
 
 /** Read one prestart or costing photo. A second call waits until the one already running finishes. */
