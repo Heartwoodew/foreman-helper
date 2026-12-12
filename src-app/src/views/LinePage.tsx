@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { describeLine, profileStations, UNKNOWN, type LineNode } from '../lib/lineview.ts';
 import { applySurvey } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
-import { SiteView3D } from './SiteView3D.tsx';
+
+const SiteView3D = lazy(() => import('./SiteView3D.tsx').then((mod) => ({ default: mod.SiteView3D })));
 
 export function LinePage({ lineId }: { lineId: string }) {
   const { state } = useAppState();
@@ -48,14 +49,16 @@ export function LinePage({ lineId }: { lineId: string }) {
       </section>
       <section className="stack">
         <h2>Run</h2>
-        <SiteView3D
-          structures={survey.structures}
-          pipes={survey.pipes}
-          visible={() => true}
-          layerKey={detail.id}
-          activeIds={detail.segments.map((segment) => segment.id)}
-          focusLine={detail.id}
-        />
+        <Suspense fallback={<p className="fine">Loading the line in 3D…</p>}>
+          <SiteView3D
+            structures={survey.structures}
+            pipes={survey.pipes}
+            visible={() => true}
+            layerKey={detail.id}
+            activeIds={detail.segments.map((segment) => segment.id)}
+            focusLine={detail.id}
+          />
+        </Suspense>
       </section>
       <section className="stack">
         <h2>Pits</h2>

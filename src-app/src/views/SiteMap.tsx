@@ -60,6 +60,8 @@ export function SiteMap({
   onBackdrop,
   onImport,
   onVisuals,
+  viewMode,
+  onViewMode,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -93,6 +95,8 @@ export function SiteMap({
   onBackdrop?: (id: BackdropId) => void;
   onImport?: () => void;
   onVisuals?: () => void;
+  viewMode?: '2d' | '3d';
+  onViewMode?: (mode: '2d' | '3d') => void;
 }) {
   const bounds = surveyBounds(structures);
   const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
@@ -303,7 +307,9 @@ export function SiteMap({
 
   return (
     <div className="map-frame">
-      {onBackdrop && onImport && onVisuals ? <MapChrome backdrop={backdrop} onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} /> : null}
+      {onBackdrop && onImport && onVisuals ? (
+        <MapChrome backdrop={backdrop} onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} viewMode={viewMode} onViewMode={onViewMode} />
+      ) : null}
       <svg
         ref={svgRef}
         className="site-map"

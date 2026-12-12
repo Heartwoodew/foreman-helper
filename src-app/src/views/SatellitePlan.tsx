@@ -46,6 +46,8 @@ export function SatellitePlan({
   onBackdrop,
   onImport,
   onVisuals,
+  viewMode,
+  onViewMode,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -74,6 +76,8 @@ export function SatellitePlan({
   onBackdrop?: (id: BackdropId) => void;
   onImport?: () => void;
   onVisuals?: () => void;
+  viewMode?: '2d' | '3d';
+  onViewMode?: (mode: '2d' | '3d') => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -204,7 +208,9 @@ export function SatellitePlan({
 
   return (
     <div className="map-frame">
-    {onBackdrop && onImport && onVisuals ? <MapChrome backdrop="satellite" onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} /> : null}
+    {onBackdrop && onImport && onVisuals ? (
+      <MapChrome backdrop="satellite" onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} viewMode={viewMode} onViewMode={onViewMode} />
+    ) : null}
     <div className={`map-stage${aligning ? ' aligning' : ''}`}>
       <div ref={host} className="basemap" />
       <div className="north-arrow" aria-label="True north">

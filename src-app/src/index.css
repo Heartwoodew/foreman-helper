@@ -1070,6 +1070,151 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
 }
 .visual-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 10px; }
 .visual-card span { color: var(--ink-soft); font-size: 0.85rem; }
+.hud-cluster { display: flex; gap: 6px; min-width: 0; align-items: flex-start; }
+.hud-cluster.hud-end { flex: 0 0 auto; }
+.mode-switch { flex: 0 0 auto; }
+.backdrop-switch { min-width: 0; }
+.hud-text {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+  border-radius: 999px;
+  padding: 0 12px;
+  font-weight: 700;
+  color: var(--ink);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.hud-text:disabled { opacity: 0.45; }
+.native-stage { position: relative; overflow: hidden; }
+.native-host { position: absolute; inset: 0; z-index: 1; }
+.native-host canvas { display: block; }
+.native-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.native-ui .map-hud,
+.native-ui .map-actions,
+.native-ui .site3d-layers,
+.native-ui .site3d-presets,
+.native-ui .site3d-card,
+.native-ui .site3d-progress,
+.native-ui .hud-text,
+.native-ui .btn { pointer-events: auto; }
+.site3d-layers {
+  position: absolute;
+  top: 116px;
+  left: 10px;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: min(460px, calc(100% - 20px));
+  padding: 8px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-elev) 72%, transparent);
+  border: 1px solid color-mix(in srgb, white 35%, var(--line));
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
+}
+.site3d-layers button {
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  padding: 0 10px;
+  font-weight: 700;
+}
+.site3d-layers button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.site3d-presets {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 8;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  border: 1px solid color-mix(in srgb, white 30%, var(--line));
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+}
+.site3d-presets button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  padding: 0 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.site3d-presets button.on { background: var(--accent); color: var(--accent-ink); }
+.site3d-presets button:disabled { opacity: 0.45; }
+.site3d-card {
+  position: absolute;
+  left: 10px;
+  bottom: 62px;
+  z-index: 9;
+  width: min(380px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  border: 1px solid color-mix(in srgb, white 28%, var(--line));
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
+}
+.site3d-card .callout { margin: 0; }
+.site3d-progress {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  width: min(320px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
+}
+.site3d-progress p { margin: 0; font-weight: 700; }
+.site3d-progress-track { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.site3d-progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.pad-float, .pad-float span { pointer-events: none; }
+.pad-float span {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: 700 12px/1.2 "Segoe UI", "Avenir Next", system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+.rover-float span { background: #ff8a3d; color: #1a0d00; border-color: #c2410c; }
+.site3d-attrib { bottom: 58px; left: auto; right: 8px; max-width: min(280px, 46%); text-align: right; }
+@media (max-width: 720px) {
+  .native-stage.site-3d { height: calc(100dvh - 320px); min-height: 380px; }
+  .site3d-attrib { max-width: 42%; font-size: 9px; }
+}
+.site3d-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.native-stage .map-actions { flex-wrap: wrap; max-width: calc(100% - 20px); }
+@media (min-width: 1100px) {
+  .project-stage.scene-3d { grid-template-columns: minmax(0, 1fr); }
+  .project-stage.scene-3d .map-frame { grid-column: 1; }
+}
 .inspect-stage { overflow: auto; max-height: 52vh; border-radius: 12px; background: #0b1220; display: grid; place-items: center; }
 .inspect-stage img { max-width: 100%; transform-origin: center; }
 .sheet-badge { color: var(--accent); font-style: normal; font-weight: 750; }

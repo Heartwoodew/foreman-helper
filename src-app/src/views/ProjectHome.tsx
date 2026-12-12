@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { LogRecord } from '../lib/state.ts';
 import {
   applySurvey,
@@ -23,7 +23,9 @@ import { loadLocalImports, type SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
 import { SiteVisuals } from './SiteVisuals.tsx';
 import { TrimbleImport } from './TrimbleImport.tsx';
+import { toMga } from '../lib/mga.ts';
 import { GREENBANK_PROJECT_ID, projectLabel } from '../lib/projects.ts';
+import type { SiteMarker } from '../lib/site3d.ts';
 import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
@@ -35,16 +37,41 @@ import { LinePage } from './LinePage.tsx';
 import { SatellitePlan } from './SatellitePlan.tsx';
 import { ArcosNotes, ArcosReadout, ARCOS_LAYERS } from './ArcosMap.tsx';
 import { AlignPad } from './AlignPad.tsx';
-import { SiteView3D } from './SiteView3D.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
-export function ProjectHome({ panel, photoId, lineId }: { panel: 'map' | 'levels' | 'photos' | 'line'; photoId: string | null; lineId: string | null }) {
+const SiteView3D = lazy(() => import('./SiteView3D.tsx').then((mod) => ({ default: mod.SiteView3D })));
+const NativeSiteMap = lazy(() => import('./NativeSiteMap.tsx').then((mod) => ({ default: mod.NativeSiteMap })));
+
+export function ProjectHome({
+  panel,
+  photoId,
+  lineId,
+  scene,
+}: {
+  panel: 'map' | 'levels' | 'photos' | 'line';
+  photoId: string | null;
+  lineId: string | null;
+  scene?: '3d';
+}) {
   const { state } = useAppState();
   const { project, select } = useCurrentProject();
   if (panel === 'photos') return <ProjectGallery logs={state.logs} photoMeta={state.photoMeta} projectId={project.id} />;
   if (panel === 'levels') return <LevelsLink />;
   if (panel === 'line' && lineId) return <LinePage lineId={lineId} />;
-  return <Folder projectId={project.id} select={select} stateLogs={state.logs.diary} edits={state.surveyEdits} photoId={photoId} />;
+  return <Folder projectId={project.id} select={select} stateLogs={state.logs.diary} edits={state.surveyEdits} photoId={photoId} scene={scene} />;
+}
+
+function ThreeFallback({ onFlat }: { onFlat: () => void }) {
+  return (
+    <div className="map-frame">
+      <div className="site-3d site3d-fallback">
+        <p>Loading the 3D view…</p>
+        <button type="button" className="btn small" onClick={onFlat}>
+          2D map
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function Folder({
@@ -53,12 +80,14 @@ function Folder({
   stateLogs,
   edits,
   photoId,
+  scene,
 }: {
   projectId: string;
   select: (id: string) => void;
   stateLogs: LogRecord[];
   edits: ReturnType<typeof useAppState>['state']['surveyEdits'];
   photoId: string | null;
+  scene?: '3d';
 }) {
   const { state } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
@@ -74,7 +103,12 @@ function Folder({
     [stateLogs, project.id],
   );
   const progress = useMemo(() => lineProgress(survey, logs), [survey, logs]);
-  const [mode, setMode] = useState<'2d' | '3d'>('2d');
+  const mode = scene === '3d' ? '3d' : '2d';
+  function chooseMode(next: '2d' | '3d') {
+    const hash = next === '3d' ? '#/project/3d' : '#/project';
+    if (window.location.hash !== hash) window.location.hash = hash;
+  }
+  const native3d = mode === '3d' && projectId === GREENBANK_PROJECT_ID;
   const [prefs, setPrefs] = useState<MapPrefs>(() => loadPrefs());
   const prefsRef = useRef(prefs);
   const [aligning, setAligning] = useState(false);
@@ -169,6 +203,17 @@ function Folder({
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
   const selectedPit = pick?.kind === 'pit' ? survey.structures.find((row) => row.id === pick.id) : undefined;
+  const marker: SiteMarker | null = (() => {
+    if (selectedPit?.e != null && selectedPit.n != null) {
+      const mga = toMga(selectedPit.e, selectedPit.n);
+      return { mgaE: mga.e, mgaN: mga.n, rl: selectedPit.surface, label: selectedPit.id };
+    }
+    if (selectedLevel) return { mgaE: selectedLevel.easting, mgaN: selectedLevel.northing, rl: selectedLevel.rl, label: 'Level pin' };
+    const photoPin = pins.find((item) => item.photoId === (openPhoto ?? photoId));
+    if (!photoPin) return null;
+    const mga = toMga(photoPin.e, photoPin.n);
+    return { mgaE: mga.e, mgaN: mga.n, rl: null, label: 'Photo pin' };
+  })();
 
   return (
     <div className="stack">
@@ -184,15 +229,8 @@ function Folder({
             .join(' · ')}
         </p>
       </header>
-      <div className="seg" role="group" aria-label="Map style">
-        <button type="button" aria-checked={mode === '2d'} onClick={() => setMode('2d')}>
-          2D
-        </button>
-        <button type="button" aria-checked={mode === '3d'} onClick={() => setMode('3d')}>
-          3D
-        </button>
-      </div>
-      <div className="project-stage">
+      <div className={native3d ? 'project-stage scene-3d' : 'project-stage'}>
+      {native3d ? null : (
       <OverlayPanel
         prefs={prefs}
         stormLines={stormLines.map((line) => line.id)}
@@ -208,6 +246,7 @@ function Folder({
         onScale={(factor) => editOffset((current) => scaleOffset(current, factor))}
         onReset={() => editOffset(() => ZERO_OFFSET)}
       />
+      )}
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
           structures={framed}
@@ -247,6 +286,8 @@ function Folder({
           onBackdrop={setBackdrop}
           onImport={() => setImportOpen(true)}
           onVisuals={() => setVisualsOpen(true)}
+          viewMode="2d"
+          onViewMode={chooseMode}
         />
       ) : null}
       {mode === '2d' && !showSatellite ? (
@@ -289,20 +330,30 @@ function Folder({
           onBackdrop={setBackdrop}
           onImport={() => setImportOpen(true)}
           onVisuals={() => setVisualsOpen(true)}
+          viewMode="2d"
+          onViewMode={chooseMode}
         />
+      ) : null}
+      {native3d ? (
+        <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
+          <NativeSiteMap onMode={chooseMode} pin={marker} onImport={() => setImportOpen(true)} onVisuals={() => setVisualsOpen(true)} />
+        </Suspense>
+      ) : null}
+      {mode === '3d' && !native3d ? (
+        <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
+          <SiteView3D
+            structures={framed}
+            pipes={survey.pipes}
+            visible={visible}
+            layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}|${JSON.stringify(prefs.arcos)}`}
+            arcos={prefs.arcos}
+            activeIds={active}
+            onPipe={(id) => setPick({ kind: 'pipe', id })}
+            onShowPlan={() => chooseMode('2d')}
+          />
+        </Suspense>
       ) : null}
       </div>
-      {mode === '3d' ? (
-        <SiteView3D
-          structures={framed}
-          pipes={survey.pipes}
-          visible={visible}
-          layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}|${JSON.stringify(prefs.arcos)}`}
-          arcos={prefs.arcos}
-          activeIds={active}
-          onPipe={(id) => setPick({ kind: 'pipe', id })}
-        />
-      ) : null}
       <p className={flagged.length > 0 ? 'callout warn' : 'fine'}>
         {flagged.length > 0
           ? `${flagged.length} pits are highlighted. The plan pixel and the long-section setout disagree by more than 4.5 m.`
@@ -407,7 +458,14 @@ function Folder({
       <a className="btn" href={`#/projects/${project.id}`}>
         Edit project details
       </a>
-      <SiteVisuals open={visualsOpen} onClose={() => setVisualsOpen(false)} />
+      <SiteVisuals
+        open={visualsOpen}
+        onClose={() => setVisualsOpen(false)}
+        onOpenLive={() => {
+          setVisualsOpen(false);
+          chooseMode('3d');
+        }}
+      />
       <TrimbleImport
         open={importOpen}
         onClose={() => {

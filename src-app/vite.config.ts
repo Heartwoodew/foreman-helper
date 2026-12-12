@@ -13,7 +13,9 @@ function fieldHelperServiceWorker(): Plugin {
       const files = await walk(root);
       const relative = files
         .map((file) => `./${path.relative(root, file).split(path.sep).join('/')}`)
-        .filter((file) => file !== './sw.js');
+        // The site model is about 2 MB. Leave it out of the install cache so a phone
+        // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
+        .filter((file) => file !== './sw.js' && !file.endsWith('/teviot_site_3d.glb'));
       const assets = Array.from(new Set(['./index.html', ...relative]));
       // The live site is still field-helper-mxepfpcc. PR 21 did not change this
       // generator, so phones kept that cache. The revision forces the next build

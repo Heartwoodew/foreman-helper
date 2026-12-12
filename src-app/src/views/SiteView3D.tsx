@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildingPads, controlStrings, designSamples, pavingRuns, retainingWalls, stormwaterGaps } from '../lib/arcos.ts';
+import { MapViewSwitch } from './MapChrome.tsx';
 import { groundYawRadians, pipeModelScale, pipeRadiusMetres, planToScene, SHEET_ORIGIN_E, SHEET_ORIGIN_N } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
@@ -47,6 +48,7 @@ export function SiteView3D({
   focusLine,
   onPipe,
   arcos = {},
+  onShowPlan,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -57,6 +59,7 @@ export function SiteView3D({
   focusLine?: string;
   onPipe?: (id: string) => void;
   arcos?: Record<string, boolean>;
+  onShowPlan?: () => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const pick = useRef(onPipe);
@@ -106,6 +109,11 @@ export function SiteView3D({
 
   return (
     <div className="map-frame">
+      {onShowPlan ? (
+        <div className="map-hud">
+          <MapViewSwitch mode="3d" onMode={(next) => { if (next === '2d') onShowPlan(); }} />
+        </div>
+      ) : null}
       <div ref={host} className="site-3d" />
       <div className="seg" role="group" aria-label="3D quality">
         <button

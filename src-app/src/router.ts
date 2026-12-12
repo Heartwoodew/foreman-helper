@@ -3,7 +3,7 @@ export type Route =
   | { page: 'guide'; topic: string | null }
   | { page: 'calcs'; calc: string | null }
   | { page: 'logs'; log: string | null; print: boolean; today: boolean; focus: 'photo' | 'work' | null; entry: string | null }
-  | { page: 'project'; panel: 'map' | 'levels' | 'photos' | 'line'; photoId: string | null; lineId: string | null }
+  | { page: 'project'; panel: 'map' | 'levels' | 'photos' | 'line'; photoId: string | null; lineId: string | null; scene?: '3d' }
   | { page: 'more' }
   | { page: 'quiz' }
   | { page: 'first-week' }
@@ -35,6 +35,7 @@ export function parseHash(hash: string): Route {
   if (head === 'project') {
     if (second === 'levels') return { page: 'project', panel: 'levels', photoId: null, lineId: null };
     if (second === 'photos') return { page: 'project', panel: 'photos', photoId: null, lineId: null };
+    if (second === '3d') return { page: 'project', panel: 'map', photoId: null, lineId: null, scene: '3d' };
     if (second === 'line' && third) return { page: 'project', panel: 'line', photoId: null, lineId: third };
     if (second === 'photo' && third) return { page: 'project', panel: 'map', photoId: third, lineId: null };
     return { page: 'project', panel: 'map', photoId: null, lineId: null };
