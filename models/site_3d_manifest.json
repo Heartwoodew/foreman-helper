@@ -1,0 +1,1862 @@
+{
+ "file": "teviot_site_3d.glb",
+ "bytes": 2151896,
+ "megabytes": 2.152,
+ "generator": "Blender 4.2.3 glTF exporter (export_apply=True, export_yup=True, export_extras=True)",
+ "source_script": "blender/export_site_glb.py (reuses render_homescreen_max.py data + pad grading logic)",
+ "units": "metres, 1 unit = 1 m",
+ "up_axis": "Y (glTF / Three.js standard)",
+ "coordinate_transform": {
+  "grids": {
+   "local": "Arcos LOCAL (e, n, z): e = MGA2020 E - 490000, n = MGA2020 N - 6900000, z = AHD RL",
+   "mga2020": "MGA2020 Zone 56 (EPSG:7856) E, N + AHD RL"
+  },
+  "origin_local": [
+   8642.352593231662,
+   32336.87635620036
+  ],
+  "origin_mga2020": [
+   498642.35259323166,
+   6932336.8763562
+  ],
+  "z_base_ahd": 60.0,
+  "blender_z_up": "X = e - 8642.352593232, Y = n - 32336.876356200, Z = RL - 60",
+  "local_to_threejs": {
+   "x": "e - 8642.352593232   (= MGA_E - 498642.352593232)",
+   "y": "RL - 60",
+   "z": "-(n - 32336.876356200)   (= -(MGA_N - 6932336.876356200))"
+  },
+  "threejs_to_local": {
+   "e": "x + 8642.352593232",
+   "n": "32336.876356200 - z",
+   "RL": "y + 60"
+  },
+  "threejs_to_mga2020": {
+   "E": "x + 498642.352593232",
+   "N": "6932336.876356200 - z",
+   "RL": "y + 60"
+  },
+  "mga2020_to_threejs": {
+   "x": "E - 498642.352593232",
+   "y": "RL - 60",
+   "z": "6932336.876356200 - N"
+  },
+  "js_example": "function mgaToThree(E, N, RL){ return new THREE.Vector3(E - 498642.352593, RL - 60, 6932336.876356 - N); }\nfunction threeToMga(v){ return { E: v.x + 498642.352593, N: 6932336.876356 - v.z, RL: v.y + 60 }; }\nfunction localToThree(e, n, z){ return mgaToThree(e + 490000, n + 6900000, z); }",
+  "handedness": "North (+N) maps to -Z, East (+E) to +X, up (+RL) to +Y: right-handed, no mirroring; bearings preserved.",
+  "verification": "Exported test empties (origin, +100 E/+50 N/+10 RL, pit 1/1A) matched this formula with 0.000 m error; in the final GLB pit node centres were checked against it: [{\"pit\": \"1/1A\", \"horiz_err_m\": 0.0}, {\"pit\": \"3/2A\", \"horiz_err_m\": 0.0}, {\"pit\": \"1/EX17\", \"horiz_err_m\": 0.0}, {\"pit\": \"1/1J\", \"horiz_err_m\": 0.0}]"
+ },
+ "scene_root": "Teviot_Site",
+ "nodes": {
+  "all": [
+   "Control_Strings",
+   "Lot_Boundary",
+   "Pad_CarWash",
+   "Pad_FastFood",
+   "Pad_Supermarket",
+   "Pad_T05_T15",
+   "Stormwater_Pipes",
+   "Pit_10_1A",
+   "Pit_11_1A",
+   "Pit_12_1A",
+   "Pit_13_1A",
+   "Pit_14_1A",
+   "Pit_1_1A",
+   "Pit_1_1B",
+   "Pit_1_1C",
+   "Pit_1_1D",
+   "Pit_1_1E",
+   "Pit_1_1F",
+   "Pit_1_1G",
+   "Pit_1_1H",
+   "Pit_1_1I",
+   "Pit_1_1J",
+   "Pit_1_1K",
+   "Pit_1_2A",
+   "Pit_1_EX17",
+   "Pit_1_TG4",
+   "Pit_1_TG6",
+   "Pit_1_TG9",
+   "Pit_2_1A",
+   "Pit_2_1B",
+   "Pit_2_1F",
+   "Pit_2_1J",
+   "Pit_2_2A",
+   "Pit_2_TG4",
+   "Pit_2_TG6",
+   "Pit_3_1A",
+   "Pit_3_1F",
+   "Pit_3_2A",
+   "Pit_4_1A",
+   "Pit_4_1F",
+   "Pit_5_1A",
+   "Pit_5_1F",
+   "Pit_6_1A",
+   "Pit_7_1A",
+   "Pit_8_1A",
+   "Pit_9_1A",
+   "Stormwater_Pits",
+   "Terrain_Ground",
+   "Teviot_Site"
+  ],
+  "groups": {
+   "Stormwater_Pits": [
+    "Pit_10_1A",
+    "Pit_11_1A",
+    "Pit_12_1A",
+    "Pit_13_1A",
+    "Pit_14_1A",
+    "Pit_1_1A",
+    "Pit_1_1B",
+    "Pit_1_1C",
+    "Pit_1_1D",
+    "Pit_1_1E",
+    "Pit_1_1F",
+    "Pit_1_1G",
+    "Pit_1_1H",
+    "Pit_1_1I",
+    "Pit_1_1J",
+    "Pit_1_1K",
+    "Pit_1_2A",
+    "Pit_1_EX17",
+    "Pit_1_TG4",
+    "Pit_1_TG6",
+    "Pit_1_TG9",
+    "Pit_2_1A",
+    "Pit_2_1B",
+    "Pit_2_1F",
+    "Pit_2_1J",
+    "Pit_2_2A",
+    "Pit_2_TG4",
+    "Pit_2_TG6",
+    "Pit_3_1A",
+    "Pit_3_1F",
+    "Pit_3_2A",
+    "Pit_4_1A",
+    "Pit_4_1F",
+    "Pit_5_1A",
+    "Pit_5_1F",
+    "Pit_6_1A",
+    "Pit_7_1A",
+    "Pit_8_1A",
+    "Pit_9_1A"
+   ]
+  },
+  "toggleable": [
+   "Terrain_Ground",
+   "Pad_Supermarket",
+   "Pad_T05_T15",
+   "Pad_FastFood",
+   "Pad_CarWash",
+   "Stormwater_Pipes",
+   "Stormwater_Pits",
+   "Control_Strings",
+   "Lot_Boundary"
+  ],
+  "stats": {
+   "Control_Strings": {
+    "tris": 6570,
+    "verts": 3350,
+    "min": [
+     -102.723,
+     6.885,
+     -81.441
+    ],
+    "max": [
+     94.253,
+     14.944,
+     80.55
+    ]
+   },
+   "Lot_Boundary": {
+    "tris": 6204,
+    "verts": 3102,
+    "min": [
+     -123.665,
+     3.041,
+     -99.108
+    ],
+    "max": [
+     123.507,
+     16.572,
+     100.801
+    ]
+   },
+   "Pad_CarWash": {
+    "tris": 83,
+    "verts": 235,
+    "min": [
+     36.653,
+     10.7,
+     42.878
+    ],
+    "max": [
+     94.638,
+     11.05,
+     90.871
+    ]
+   },
+   "Pad_FastFood": {
+    "tris": 100,
+    "verts": 278,
+    "min": [
+     -72.35,
+     10.15,
+     24.878
+    ],
+    "max": [
+     -29.358,
+     10.5,
+     66.873
+    ]
+   },
+   "Pad_Supermarket": {
+    "tris": 219,
+    "verts": 593,
+    "min": [
+     -89.849,
+     9.39,
+     -68.914
+    ],
+    "max": [
+     2.138,
+     9.74,
+     13.767
+    ]
+   },
+   "Pad_T05_T15": {
+    "tris": 185,
+    "verts": 493,
+    "min": [
+     8.147,
+     9.15,
+     -68.912
+    ],
+    "max": [
+     105.636,
+     9.5,
+     -14.635
+    ]
+   },
+   "Stormwater_Pipes": {
+    "tris": 544,
+    "verts": 544,
+    "min": [
+     -102.645,
+     6.065,
+     -86.355
+    ],
+    "max": [
+     86.237,
+     12.871,
+     89.181
+    ]
+   },
+   "Pit_10_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -100.955,
+     9.249,
+     -20.841
+    ],
+    "max": [
+     -98.322,
+     9.749,
+     -18.141
+    ]
+   },
+   "Pit_11_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -103.57,
+     9.376,
+     -33.34
+    ],
+    "max": [
+     -100.937,
+     9.876,
+     -30.64
+    ]
+   },
+   "Pit_12_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -98.891,
+     9.526,
+     -53.327
+    ],
+    "max": [
+     -96.258,
+     10.026,
+     -50.627
+    ]
+   },
+   "Pit_13_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -96.514,
+     9.329,
+     -66.862
+    ],
+    "max": [
+     -93.881,
+     9.829,
+     -64.162
+    ]
+   },
+   "Pit_14_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -81.012,
+     8.474,
+     -81.942
+    ],
+    "max": [
+     -78.379,
+     8.974,
+     -79.242
+    ]
+   },
+   "Pit_1_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     12.121,
+     11.192,
+     79.552
+    ],
+    "max": [
+     14.754,
+     11.692,
+     82.252
+    ]
+   },
+   "Pit_1_1B": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -85.051,
+     9.429,
+     -52.723
+    ],
+    "max": [
+     -82.418,
+     9.929,
+     -50.023
+    ]
+   },
+   "Pit_1_1C": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -92.591,
+     8.865,
+     26.799
+    ],
+    "max": [
+     -89.958,
+     9.365,
+     29.499
+    ]
+   },
+   "Pit_1_1D": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -60.974,
+     10.12,
+     27.528
+    ],
+    "max": [
+     -58.341,
+     10.62,
+     30.228
+    ]
+   },
+   "Pit_1_1E": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -38.982,
+     10.12,
+     32.372
+    ],
+    "max": [
+     -36.349,
+     10.62,
+     35.072
+    ]
+   },
+   "Pit_1_1F": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     30.058,
+     12.061,
+     75.385
+    ],
+    "max": [
+     32.691,
+     12.561,
+     78.085
+    ]
+   },
+   "Pit_1_1G": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -22.027,
+     10.293,
+     66.751
+    ],
+    "max": [
+     -19.394,
+     10.793,
+     69.451
+    ]
+   },
+   "Pit_1_1H": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -4.268,
+     10.852,
+     70.473
+    ],
+    "max": [
+     -1.635,
+     11.352,
+     73.173
+    ]
+   },
+   "Pit_1_1I": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     12.725,
+     11.416,
+     74.523
+    ],
+    "max": [
+     15.358,
+     11.916,
+     77.223
+    ]
+   },
+   "Pit_1_1J": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     62.517,
+     10.67,
+     87.744
+    ],
+    "max": [
+     65.15,
+     11.17,
+     90.444
+    ]
+   },
+   "Pit_1_1K": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     64.833,
+     10.67,
+     70.85
+    ],
+    "max": [
+     67.466,
+     11.17,
+     73.55
+    ]
+   },
+   "Pit_1_2A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     37.848,
+     10.471,
+     19.62
+    ],
+    "max": [
+     40.481,
+     10.971,
+     22.32
+    ]
+   },
+   "Pit_1_EX17": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -19.954,
+     6.054,
+     -87.307
+    ],
+    "max": [
+     -17.321,
+     6.554,
+     -84.607
+    ]
+   },
+   "Pit_1_TG4": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     0.321,
+     10.986,
+     42.437
+    ],
+    "max": [
+     2.954,
+     11.486,
+     45.137
+    ]
+   },
+   "Pit_1_TG6": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     17.485,
+     11.361,
+     45.299
+    ],
+    "max": [
+     20.118,
+     11.861,
+     47.999
+    ]
+   },
+   "Pit_1_TG9": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -26.541,
+     7.232,
+     -72.67
+    ],
+    "max": [
+     -23.908,
+     7.732,
+     -69.97
+    ]
+   },
+   "Pit_2_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     10.341,
+     11.048,
+     34.928
+    ],
+    "max": [
+     12.974,
+     11.548,
+     37.628
+    ]
+   },
+   "Pit_2_1B": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -80.687,
+     9.362,
+     -46.146
+    ],
+    "max": [
+     -78.054,
+     9.862,
+     -43.446
+    ]
+   },
+   "Pit_2_1F": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     33.459,
+     10.677,
+     55.003
+    ],
+    "max": [
+     36.092,
+     11.177,
+     57.703
+    ]
+   },
+   "Pit_2_1J": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     54.655,
+     10.67,
+     54.789
+    ],
+    "max": [
+     57.288,
+     11.17,
+     57.489
+    ]
+   },
+   "Pit_2_2A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     48.834,
+     10.395,
+     14.522
+    ],
+    "max": [
+     51.467,
+     10.895,
+     17.222
+    ]
+   },
+   "Pit_2_TG4": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -4.306,
+     10.884,
+     41.666
+    ],
+    "max": [
+     -1.673,
+     11.384,
+     44.366
+    ]
+   },
+   "Pit_2_TG6": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     12.929,
+     11.22,
+     44.539
+    ],
+    "max": [
+     15.562,
+     11.72,
+     47.239
+    ]
+   },
+   "Pit_3_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -8.331,
+     10.702,
+     31.815
+    ],
+    "max": [
+     -5.698,
+     11.202,
+     34.515
+    ]
+   },
+   "Pit_3_1F": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     16.342,
+     11.51,
+     52.31
+    ],
+    "max": [
+     18.975,
+     12.01,
+     55.01
+    ]
+   },
+   "Pit_3_2A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     84.891,
+     9.819,
+     17.207
+    ],
+    "max": [
+     87.524,
+     10.319,
+     19.907
+    ]
+   },
+   "Pit_4_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -29.024,
+     10.112,
+     28.392
+    ],
+    "max": [
+     -26.391,
+     10.612,
+     31.092
+    ]
+   },
+   "Pit_4_1F": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -0.82,
+     10.986,
+     49.268
+    ],
+    "max": [
+     1.813,
+     11.486,
+     51.968
+    ]
+   },
+   "Pit_5_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -41.484,
+     10.12,
+     26.285
+    ],
+    "max": [
+     -38.851,
+     10.62,
+     28.985
+    ]
+   },
+   "Pit_5_1F": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -18.47,
+     10.491,
+     47.377
+    ],
+    "max": [
+     -15.837,
+     10.991,
+     50.077
+    ]
+   },
+   "Pit_6_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -59.477,
+     9.626,
+     11.478
+    ],
+    "max": [
+     -56.844,
+     10.126,
+     14.178
+    ]
+   },
+   "Pit_7_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -73.49,
+     9.368,
+     8.587
+    ],
+    "max": [
+     -70.857,
+     9.868,
+     11.287
+    ]
+   },
+   "Pit_8_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -79.194,
+     9.337,
+     0.74
+    ],
+    "max": [
+     -76.561,
+     9.837,
+     3.44
+    ]
+   },
+   "Pit_9_1A": {
+    "tris": 52,
+    "verts": 56,
+    "min": [
+     -98.163,
+     9.097,
+     -4.963
+    ],
+    "max": [
+     -95.53,
+     9.597,
+     -2.263
+    ]
+   },
+   "Stormwater_Pits": {
+    "empty": true,
+    "pos": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "children": [
+     "Pit_10_1A",
+     "Pit_11_1A",
+     "Pit_12_1A",
+     "Pit_13_1A",
+     "Pit_14_1A",
+     "Pit_1_1A",
+     "Pit_1_1B",
+     "Pit_1_1C",
+     "Pit_1_1D",
+     "Pit_1_1E",
+     "Pit_1_1F",
+     "Pit_1_1G",
+     "Pit_1_1H",
+     "Pit_1_1I",
+     "Pit_1_1J",
+     "Pit_1_1K",
+     "Pit_1_2A",
+     "Pit_1_EX17",
+     "Pit_1_TG4",
+     "Pit_1_TG6",
+     "Pit_1_TG9",
+     "Pit_2_1A",
+     "Pit_2_1B",
+     "Pit_2_1F",
+     "Pit_2_1J",
+     "Pit_2_2A",
+     "Pit_2_TG4",
+     "Pit_2_TG6",
+     "Pit_3_1A",
+     "Pit_3_1F",
+     "Pit_3_2A",
+     "Pit_4_1A",
+     "Pit_4_1F",
+     "Pit_5_1A",
+     "Pit_5_1F",
+     "Pit_6_1A",
+     "Pit_7_1A",
+     "Pit_8_1A",
+     "Pit_9_1A"
+    ]
+   },
+   "Terrain_Ground": {
+    "tris": 42880,
+    "verts": 21735,
+    "min": [
+     -242.353,
+     -1.681,
+     -203.124
+    ],
+    "max": [
+     237.647,
+     24.948,
+     196.876
+    ]
+   },
+   "Teviot_Site": {
+    "empty": true,
+    "pos": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "children": [
+     "Control_Strings",
+     "Lot_Boundary",
+     "Pad_CarWash",
+     "Pad_FastFood",
+     "Pad_Supermarket",
+     "Pad_T05_T15",
+     "Stormwater_Pipes",
+     "Stormwater_Pits",
+     "Terrain_Ground"
+    ]
+   }
+  }
+ },
+ "bounding_box_threejs": {
+  "min": [
+   -242.353,
+   -1.681,
+   -203.124
+  ],
+  "max": [
+   237.647,
+   24.948,
+   196.876
+  ],
+  "min_local": [
+   8400.0,
+   32140.0,
+   58.319
+  ],
+  "max_local": [
+   8880.0,
+   32540.0,
+   84.948
+  ]
+ },
+ "terrain": {
+  "source": "QLD Spatial Logan_2023_LGA 1 m LiDAR DTM (AHD), 0.5 m grid",
+  "extent_local": {
+   "minE": 8400.0,
+   "maxE": 8880.0,
+   "minN": 32140.0,
+   "maxN": 32540.0
+  },
+  "grid_spacing_m": 3.0,
+  "grid": [
+   135,
+   161
+  ],
+  "triangles": 42880,
+  "normals": "smooth",
+  "texture": {
+   "source": "Esri World Imagery (Esri, Maxar, Earthstar Geographics) / QLD Spatial CC-BY 4.0",
+   "embedded": "JPEG",
+   "size": [
+    2048,
+    1707
+   ],
+   "bytes_in_glb": 821076,
+   "note": "pad footprints + 3.2 m bench baked as compacted hard-stand colour; UVs on TEXCOORD_0"
+  },
+  "pad_grading": "Inside each pad outline and a 3.2 m flat bench around it the LiDAR is set to the pad BEL (underside of slab); outside the bench a ~1:2.2 batter (3-22 m) blends back to existing ground. Slab occupies BEL..FFL, so the slab always sits on/above the graded ground."
+ },
+ "pads": [
+  {
+   "node": "Pad_Supermarket",
+   "name": "Supermarket (Coles)",
+   "ffl_m": 69.74,
+   "bel_m": 69.39,
+   "bel_source": "OPW-C-371 / C-304 / C-201 label",
+   "slab_thickness_m": 0.35,
+   "area_m2": 5358.0,
+   "centre": {
+    "local": [
+     8600.91,
+     32365.55
+    ],
+    "mga2020": [
+     498600.91,
+     6932365.55
+    ],
+    "threejs_at_ffl": [
+     -41.439,
+     9.74,
+     -28.672
+    ]
+   },
+   "polygon_local": [
+    [
+     8577.5,
+     32405.8
+    ],
+    [
+     8644.5,
+     32394.6
+    ],
+    [
+     8632.6,
+     32323.1
+    ],
+    [
+     8610.0,
+     32326.8
+    ],
+    [
+     8609.7,
+     32330.4
+    ],
+    [
+     8564.0,
+     32339.5
+    ],
+    [
+     8563.5,
+     32341.5
+    ],
+    [
+     8558.0,
+     32343.0
+    ],
+    [
+     8552.5,
+     32370.0
+    ],
+    [
+     8553.5,
+     32378.0
+    ],
+    [
+     8569.0,
+     32378.5
+    ],
+    [
+     8570.0,
+     32392.0
+    ],
+    [
+     8575.5,
+     32392.5
+    ]
+   ],
+   "polygon_mga2020": [
+    [
+     498577.5,
+     6932405.8
+    ],
+    [
+     498644.5,
+     6932394.6
+    ],
+    [
+     498632.6,
+     6932323.1
+    ],
+    [
+     498610.0,
+     6932326.8
+    ],
+    [
+     498609.7,
+     6932330.4
+    ],
+    [
+     498564.0,
+     6932339.5
+    ],
+    [
+     498563.5,
+     6932341.5
+    ],
+    [
+     498558.0,
+     6932343.0
+    ],
+    [
+     498552.5,
+     6932370.0
+    ],
+    [
+     498553.5,
+     6932378.0
+    ],
+    [
+     498569.0,
+     6932378.5
+    ],
+    [
+     498570.0,
+     6932392.0
+    ],
+    [
+     498575.5,
+     6932392.5
+    ]
+   ],
+   "polygon_threejs_at_ffl": [
+    [
+     -64.853,
+     9.74,
+     -68.924
+    ],
+    [
+     2.147,
+     9.74,
+     -57.724
+    ],
+    [
+     -9.753,
+     9.74,
+     13.776
+    ],
+    [
+     -32.353,
+     9.74,
+     10.076
+    ],
+    [
+     -32.653,
+     9.74,
+     6.476
+    ],
+    [
+     -78.353,
+     9.74,
+     -2.624
+    ],
+    [
+     -78.853,
+     9.74,
+     -4.624
+    ],
+    [
+     -84.353,
+     9.74,
+     -6.124
+    ],
+    [
+     -89.853,
+     9.74,
+     -33.124
+    ],
+    [
+     -88.853,
+     9.74,
+     -41.124
+    ],
+    [
+     -73.353,
+     9.74,
+     -41.624
+    ],
+    [
+     -72.353,
+     9.74,
+     -55.124
+    ],
+    [
+     -66.853,
+     9.74,
+     -55.624
+    ]
+   ],
+   "lidar_2023_existing": {
+    "mean": 69.31,
+    "min": 66.94,
+    "max": 70.64
+   },
+   "cut_fill_to_BEL_vs_2023_lidar": {
+    "mean_diff_m": 0.08,
+    "mean_diff_to_FFL_m": 0.43,
+    "fill_m3": 1613.0,
+    "cut_m3": 1208.0,
+    "pct_area_fill": 40.0,
+    "note": "positive mean = fill needed (design above 2023 LiDAR); volumes are neat in-situ to BEL, no bulking; outline digitised from rectified OPW-C-201, +-2-3 m"
+   },
+   "terrain_priority_check": {
+    "samples_inside": 85720,
+    "bel_y": 9.39,
+    "ffl_y": 9.74,
+    "terrain_max_y_inside": 9.39,
+    "terrain_min_y_inside": 9.33,
+    "max_terrain_above_slab_bottom": 0.0,
+    "nan": 0
+   }
+  },
+  {
+   "node": "Pad_T05_T15",
+   "name": "T05-T15 Tenancies",
+   "ffl_m": 69.5,
+   "bel_m": 69.15,
+   "bel_source": "OPW-C-371 (T06-T15) / C-303; T05 strip assumed same level",
+   "slab_thickness_m": 0.35,
+   "area_m2": 1737.0,
+   "centre": {
+    "local": [
+     8707.51,
+     32379.32
+    ],
+    "mga2020": [
+     498707.51,
+     6932379.32
+    ],
+    "threejs_at_ffl": [
+     65.16,
+     9.5,
+     -42.446
+    ]
+   },
+   "polygon_local": [
+    [
+     8650.5,
+     32405.8
+    ],
+    [
+     8660.0,
+     32403.0
+    ],
+    [
+     8700.0,
+     32392.5
+    ],
+    [
+     8748.0,
+     32380.0
+    ],
+    [
+     8741.5,
+     32351.5
+    ],
+    [
+     8721.0,
+     32355.5
+    ],
+    [
+     8712.0,
+     32358.5
+    ],
+    [
+     8711.5,
+     32371.0
+    ],
+    [
+     8712.0,
+     32380.0
+    ],
+    [
+     8678.0,
+     32387.0
+    ],
+    [
+     8650.5,
+     32390.0
+    ]
+   ],
+   "polygon_mga2020": [
+    [
+     498650.5,
+     6932405.8
+    ],
+    [
+     498660.0,
+     6932403.0
+    ],
+    [
+     498700.0,
+     6932392.5
+    ],
+    [
+     498748.0,
+     6932380.0
+    ],
+    [
+     498741.5,
+     6932351.5
+    ],
+    [
+     498721.0,
+     6932355.5
+    ],
+    [
+     498712.0,
+     6932358.5
+    ],
+    [
+     498711.5,
+     6932371.0
+    ],
+    [
+     498712.0,
+     6932380.0
+    ],
+    [
+     498678.0,
+     6932387.0
+    ],
+    [
+     498650.5,
+     6932390.0
+    ]
+   ],
+   "polygon_threejs_at_ffl": [
+    [
+     8.147,
+     9.5,
+     -68.924
+    ],
+    [
+     17.647,
+     9.5,
+     -66.124
+    ],
+    [
+     57.647,
+     9.5,
+     -55.624
+    ],
+    [
+     105.647,
+     9.5,
+     -43.124
+    ],
+    [
+     99.147,
+     9.5,
+     -14.624
+    ],
+    [
+     78.647,
+     9.5,
+     -18.624
+    ],
+    [
+     69.647,
+     9.5,
+     -21.624
+    ],
+    [
+     69.147,
+     9.5,
+     -34.124
+    ],
+    [
+     69.647,
+     9.5,
+     -43.124
+    ],
+    [
+     35.647,
+     9.5,
+     -50.124
+    ],
+    [
+     8.147,
+     9.5,
+     -53.124
+    ]
+   ],
+   "lidar_2023_existing": {
+    "mean": 65.69,
+    "min": 64.47,
+    "max": 66.99
+   },
+   "cut_fill_to_BEL_vs_2023_lidar": {
+    "mean_diff_m": 3.46,
+    "mean_diff_to_FFL_m": 3.81,
+    "fill_m3": 6029.0,
+    "cut_m3": 0.0,
+    "pct_area_fill": 100.0,
+    "note": "positive mean = fill needed (design above 2023 LiDAR); volumes are neat in-situ to BEL, no bulking; outline digitised from rectified OPW-C-201, +-2-3 m"
+   },
+   "terrain_priority_check": {
+    "samples_inside": 27768,
+    "bel_y": 9.15,
+    "ffl_y": 9.5,
+    "terrain_max_y_inside": 9.15,
+    "terrain_min_y_inside": 9.15,
+    "max_terrain_above_slab_bottom": 0.0,
+    "nan": 0
+   }
+  },
+  {
+   "node": "Pad_FastFood",
+   "name": "Fast Food",
+   "ffl_m": 70.5,
+   "bel_m": 70.15,
+   "bel_source": "ASSUMED FFL - 0.35 m (slab thickness as on the main pads); BEL not read from a drawing",
+   "slab_thickness_m": 0.35,
+   "area_m2": 1582.0,
+   "centre": {
+    "local": [
+     8590.6,
+     32291.22
+    ],
+    "mga2020": [
+     498590.6,
+     6932291.22
+    ],
+    "threejs_at_ffl": [
+     -51.756,
+     10.5,
+     45.655
+    ]
+   },
+   "polygon_local": [
+    [
+     8571,
+     32311
+    ],
+    [
+     8606,
+     32312
+    ],
+    [
+     8613,
+     32290
+    ],
+    [
+     8609,
+     32272
+    ],
+    [
+     8575,
+     32270
+    ],
+    [
+     8570,
+     32285
+    ]
+   ],
+   "polygon_mga2020": [
+    [
+     498571,
+     6932311
+    ],
+    [
+     498606,
+     6932312
+    ],
+    [
+     498613,
+     6932290
+    ],
+    [
+     498609,
+     6932272
+    ],
+    [
+     498575,
+     6932270
+    ],
+    [
+     498570,
+     6932285
+    ]
+   ],
+   "polygon_threejs_at_ffl": [
+    [
+     -71.353,
+     10.5,
+     25.876
+    ],
+    [
+     -36.353,
+     10.5,
+     24.876
+    ],
+    [
+     -29.353,
+     10.5,
+     46.876
+    ],
+    [
+     -33.353,
+     10.5,
+     64.876
+    ],
+    [
+     -67.353,
+     10.5,
+     66.876
+    ],
+    [
+     -72.353,
+     10.5,
+     51.876
+    ]
+   ],
+   "lidar_2023_existing": {
+    "mean": 69.6,
+    "min": 68.86,
+    "max": 70.21
+   },
+   "cut_fill_to_BEL_vs_2023_lidar": {
+    "mean_diff_m": 0.55,
+    "mean_diff_to_FFL_m": 0.9,
+    "fill_m3": 873.0,
+    "cut_m3": 0.0,
+    "pct_area_fill": 99.0,
+    "note": "positive mean = fill needed (design above 2023 LiDAR); volumes are neat in-situ to BEL, no bulking; outline digitised from rectified OPW-C-201, +-2-3 m"
+   },
+   "terrain_priority_check": {
+    "samples_inside": 25316,
+    "bel_y": 10.15,
+    "ffl_y": 10.5,
+    "terrain_max_y_inside": 10.15,
+    "terrain_min_y_inside": 10.15,
+    "max_terrain_above_slab_bottom": 0.0,
+    "nan": 0
+   }
+  },
+  {
+   "node": "Pad_CarWash",
+   "name": "Car Wash",
+   "ffl_m": 71.05,
+   "bel_m": 70.7,
+   "bel_source": "ASSUMED FFL - 0.35 m (slab thickness as on the main pads); BEL not read from a drawing",
+   "slab_thickness_m": 0.35,
+   "area_m2": 2288.0,
+   "centre": {
+    "local": [
+     8707.31,
+     32271.9
+    ],
+    "mga2020": [
+     498707.31,
+     6932271.9
+    ],
+    "threejs_at_ffl": [
+     64.956,
+     11.05,
+     64.974
+    ]
+   },
+   "polygon_local": [
+    [
+     8679,
+     32294
+    ],
+    [
+     8737,
+     32292
+    ],
+    [
+     8731,
+     32256
+    ],
+    [
+     8722,
+     32246
+    ],
+    [
+     8683,
+     32252
+    ]
+   ],
+   "polygon_mga2020": [
+    [
+     498679,
+     6932294
+    ],
+    [
+     498737,
+     6932292
+    ],
+    [
+     498731,
+     6932256
+    ],
+    [
+     498722,
+     6932246
+    ],
+    [
+     498683,
+     6932252
+    ]
+   ],
+   "polygon_threejs_at_ffl": [
+    [
+     36.647,
+     11.05,
+     42.876
+    ],
+    [
+     94.647,
+     11.05,
+     44.876
+    ],
+    [
+     88.647,
+     11.05,
+     80.876
+    ],
+    [
+     79.647,
+     11.05,
+     90.876
+    ],
+    [
+     40.647,
+     11.05,
+     84.876
+    ]
+   ],
+   "lidar_2023_existing": {
+    "mean": 73.97,
+    "min": 71.5,
+    "max": 80.32
+   },
+   "cut_fill_to_BEL_vs_2023_lidar": {
+    "mean_diff_m": -3.27,
+    "mean_diff_to_FFL_m": -2.92,
+    "fill_m3": 0.0,
+    "cut_m3": 7468.0,
+    "pct_area_fill": 0.0,
+    "note": "positive mean = fill needed (design above 2023 LiDAR); volumes are neat in-situ to BEL, no bulking; outline digitised from rectified OPW-C-201, +-2-3 m"
+   },
+   "terrain_priority_check": {
+    "samples_inside": 36596,
+    "bel_y": 10.7,
+    "ffl_y": 11.05,
+    "terrain_max_y_inside": 10.7,
+    "terrain_min_y_inside": 10.7,
+    "max_terrain_above_slab_bottom": 0.0,
+    "nan": 0
+   }
+  }
+ ],
+ "stormwater": {
+  "pipes_node": "Stormwater_Pipes",
+  "pipes_built": [
+   "1A-1",
+   "1A-2",
+   "1A-3",
+   "1A-4",
+   "1A-5",
+   "1A-6",
+   "1A-7",
+   "1A-8",
+   "1A-9",
+   "1A-10",
+   "1A-11",
+   "1A-12",
+   "1A-13",
+   "1A-14",
+   "1C-1",
+   "2A-1",
+   "2A-2",
+   "TG4-1",
+   "TG4-2",
+   "TG6-1",
+   "TG6-2",
+   "1B-1",
+   "1D-1",
+   "1E-1",
+   "1F-1",
+   "1F-2",
+   "1F-3",
+   "1F-4",
+   "1F-5",
+   "1G-1",
+   "1H-1",
+   "1I-1",
+   "1J-1",
+   "1J-2"
+  ],
+  "pipes_built_count": 34,
+  "pipes_skipped_no_coordinates": [
+   {
+    "id": "2A-3",
+    "from": "3/2A",
+    "to": "1/EX19"
+   },
+   {
+    "id": "2B-1",
+    "from": "1/2B",
+    "to": "2/2B"
+   },
+   {
+    "id": "2C-1",
+    "from": "1/2C",
+    "to": "2/2C"
+   },
+   {
+    "id": "2C-2",
+    "from": "2/2C",
+    "to": "3/2C"
+   },
+   {
+    "id": "2C-3",
+    "from": "3/2C",
+    "to": "4/2C"
+   },
+   {
+    "id": "2C-4",
+    "from": "4/2C",
+    "to": "5/2C"
+   },
+   {
+    "id": "2C-5",
+    "from": "5/2C",
+    "to": "6/2C"
+   },
+   {
+    "id": "2C-6",
+    "from": "6/2C",
+    "to": "7/2C"
+   },
+   {
+    "id": "2C-7",
+    "from": "7/2C",
+    "to": "1/EX11"
+   },
+   {
+    "id": "2E-1",
+    "from": "1/2E",
+    "to": "2/2E"
+   },
+   {
+    "id": "2E-2",
+    "from": "2/2E",
+    "to": "3/2E"
+   },
+   {
+    "id": "2E-3",
+    "from": "3/2E",
+    "to": "4/2E"
+   },
+   {
+    "id": "2E-4",
+    "from": "4/2E",
+    "to": "1/EX16"
+   },
+   {
+    "id": "2F-1",
+    "from": "1/2F",
+    "to": "2/2F"
+   },
+   {
+    "id": "2G-1",
+    "from": "1/2G",
+    "to": "2/2G"
+   },
+   {
+    "id": "TG1-1",
+    "from": "1/TG1",
+    "to": "2/TG1"
+   },
+   {
+    "id": "TG2-1",
+    "from": "1/TG2",
+    "to": "2/TG2"
+   },
+   {
+    "id": "TG3-1",
+    "from": "1/TG3",
+    "to": "2/TG3"
+   }
+  ],
+  "pipes_skipped_count": 18,
+  "pipe_geometry": "each pipe = one straight cylinder from pit centre to pit centre; endpoint height = graded ground at that pit + 0.38 m (visual lift, as in the homescreen render); straight linear grade between ends, never draped. No design invert levels exist in the data.",
+  "pits_group": "Stormwater_Pits",
+  "pit_count": 39,
+  "pits_without_coordinates": 34,
+  "pit_extras": "each Pit_* node carries extras: pit_id, line, type, size, mga2020_e, mga2020_n, flagged (+flag text). Flagged pits (plan vs setout disagree > 4.5 m) use the amber material Mat_Stormwater_Pit_Flagged."
+ },
+ "control_strings": {
+  "node": "Control_Strings",
+  "count": 13,
+  "ids": [
+   "MC001",
+   "MC101",
+   "MC102",
+   "MC103",
+   "MC104",
+   "MC201",
+   "MC202",
+   "MC203",
+   "MC204",
+   "MC205",
+   "MC303",
+   "MC401",
+   "MC402"
+  ],
+  "note": "Arcos MC control strings draped on graded ground + 0.20 m"
+ },
+ "lot_boundary": {
+  "node": "Lot_Boundary",
+  "lot": "Lot 9006 SP351253",
+  "note": "QLD cadastre ring draped on graded ground + 0.30 m"
+ },
+ "camera_presets": {
+  "Overview": {
+   "label": "Overview",
+   "position": [
+    118.26,
+    249.95,
+    305.49
+   ],
+   "target": [
+    -3.66,
+    9.5,
+    -29.5
+   ]
+  },
+  "Supermarket (Coles)": {
+   "label": "Supermarket (Coles)",
+   "node": "Pad_Supermarket",
+   "position": [
+    25.54,
+    114.4,
+    87.34
+   ],
+   "target": [
+    -41.44,
+    9.74,
+    -28.67
+   ]
+  },
+  "T05–T15 Tenancies": {
+   "label": "T05–T15 Tenancies",
+   "node": "Pad_T05_T15",
+   "position": [
+    24.73,
+    101.85,
+    68.63
+   ],
+   "target": [
+    65.16,
+    9.5,
+    -42.45
+   ]
+  },
+  "Fast Food": {
+   "label": "Fast Food",
+   "node": "Pad_FastFood",
+   "position": [
+    -22.94,
+    81.21,
+    124.84
+   ],
+   "target": [
+    -51.76,
+    10.5,
+    45.66
+   ]
+  },
+  "Car Wash": {
+   "label": "Car Wash",
+   "node": "Pad_CarWash",
+   "position": [
+    33.52,
+    88.18,
+    151.36
+   ],
+   "target": [
+    64.96,
+    11.05,
+    64.97
+   ]
+  },
+  "Stormwater Network": {
+   "label": "Stormwater Network",
+   "node": "Stormwater_Pipes",
+   "position": [
+    -19.85,
+    239.31,
+    212.6
+   ],
+   "target": [
+    -19.85,
+    9.5,
+    19.76
+   ],
+   "hint": "set Terrain_Ground material transparent/opacity ~0.35 (X-ray) to see buried runs"
+  },
+  "Top-Down": {
+   "label": "Top-Down",
+   "position": [
+    -3.663,
+    520.0,
+    -29.0
+   ],
+   "target": [
+    -3.663,
+    9.5,
+    -29.497
+   ],
+   "hint": "camera.up = (0, 0, -1) (screen up = north) while in top-down; offset target z by +0.5 so lookAt is not parallel to up"
+  }
+ },
+ "camera_preset_convention": "position/target in Three.js world coords (Y-up); azimuth given clockwise from north; use PerspectiveCamera fov ~45"
+}

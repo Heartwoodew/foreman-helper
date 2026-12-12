@@ -1,13 +1,13 @@
 {
-  "name": "Foreman Field Helper",
-  "short_name": "Field Helper",
+  "name": "Civcorp Field Helper",
+  "short_name": "Civcorp Field",
   "description": "Offline calculators, QA logs and SEQ civil notes for an industrial foreman.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f4f0e4",
-  "theme_color": "#1a1612",
+  "orientation": "any",
+  "background_color": "#e8edf2",
+  "theme_color": "#0c1222",
   "lang": "en-AU",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

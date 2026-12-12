@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FIRST_WEEK } from '../content/guide.ts';
 import { searchContent } from '../content/search.ts';
 import { brisbaneLong } from '../lib/dates.ts';
-import { projectLabel, projectSite } from '../lib/projects.ts';
+import { GREENBANK_PROJECT_ID, projectLabel, projectSite } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { RadarMap } from './RadarMap.tsx';
@@ -72,6 +72,12 @@ export function Home() {
         <strong>Project</strong>
         <span className="fine">{label}. Map, pits and daily logs.</span>
       </a>
+      {project.id === GREENBANK_PROJECT_ID ? (
+        <a className="card" href="#/project/3d">
+          <strong>3D site map</strong>
+          <p>Teviot Road in the live model. Orbit the pads, open a pit, and fly to the rover.</p>
+        </a>
+      ) : null}
 
       <WeatherCard site={projectSite(project)} />
       <details className="tuck">

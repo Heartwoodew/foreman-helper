@@ -21,7 +21,7 @@ const SITE_VISUALS = [
   },
 ] as const;
 
-export function SiteVisuals({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SiteVisuals({ open, onClose, onOpenLive }: { open: boolean; onClose: () => void; onOpenLive?: () => void }) {
   const [active, setActive] = useState<(typeof SITE_VISUALS)[number] | null>(null);
   const [zoom, setZoom] = useState(1);
   if (!open) return null;
@@ -37,7 +37,12 @@ export function SiteVisuals({ open, onClose }: { open: boolean; onClose: () => v
             Close
           </button>
         </div>
-        <p className="fine">Preview renders of 142 Teviot Road. Drop a sharper file in at the same path when the full render is ready.</p>
+        <p className="fine">Preview renders of 142 Teviot Road. The live model is the 3D map, with the same pads, pits and pipes.</p>
+        {onOpenLive ? (
+          <button type="button" className="btn primary" onClick={onOpenLive}>
+            Open live 3D map
+          </button>
+        ) : null}
         <div className="visual-grid">
           {SITE_VISUALS.map((item) => (
             <button
