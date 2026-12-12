@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flaggedPits } from './pits.ts';
 import {
   PLAN_TOLERANCE_M,
   STORMWATER_TO_METRES,
@@ -28,39 +29,53 @@ describe('plan frame', () => {
     expect(matrix).toBe('matrix(2 0 0 2 0 0)');
   });
 
-  it('keeps the control pits that already match the sheet within 1.5 m of chainage', () => {
+  it('keeps the control pits within 4 m of the registered sheet', () => {
     for (const id of ['10/1A', '5/1F', '4/1F', '3/1F', '2/1F', '1/1G', '1/1H', '1/1I', '1/1F']) {
       const plan = planMetres(id);
       const chain = chainage(id);
       expect(plan, id).not.toBeNull();
-      expect(Math.hypot(plan!.e - chain.e, plan!.n - chain.n), id).toBeLessThan(1.5);
+      expect(Math.hypot(plan!.e - chain.e, plan!.n - chain.n), id).toBeLessThan(4);
     }
   });
 
-  it('moves the pits the long sections had left outside the earthworks', () => {
-    for (const id of ['1/EX17', '1/1B', '2/1B', '14/1A']) {
-      const plan = planMetres(id)!;
-      const chain = chainage(id);
-      expect(Math.hypot(plan.e - chain.e, plan.n - chain.n), id).toBeGreaterThan(20);
+  it('names the 14 pits whose plan pixel and setout disagree', () => {
+    const flagged = flaggedPits();
+    expect(flagged).toHaveLength(14);
+    expect(flagged.map((pit) => pit.id)).toEqual([
+      '6/1A',
+      '7/1A',
+      '8/1A',
+      '11/1A',
+      '12/1A',
+      '13/1A',
+      '14/1A',
+      '1/EX17',
+      '1/1B',
+      '1/1C',
+      '1/1K',
+      '2/1B',
+      '1/1D',
+      '2/1J',
+    ]);
+    for (const pit of flagged) {
+      expect(pit.plan_vs_setout_m).toBeGreaterThan(4.5);
+      expect(pit.flag).toMatch(/disagree/);
     }
   });
 
-  it('draws every read pit on its stormwater-plan pixel', () => {
+  it('keeps a long-section setout instead of the plan pixel', () => {
     const framed = withPlanPositions(applySurvey({ structures: {}, pipes: {} }).structures);
-    const outside = pitsOutOfPlan(framed);
-    expect(outside).toEqual([]);
-    const read = framed.filter((row) => planMetres(row.id));
-    expect(read.length).toBeGreaterThan(20);
-    for (const row of read) {
-      const plan = planMetres(row.id)!;
-      expect(Math.hypot((row.e as number) - plan.e, (row.n as number) - plan.n)).toBeLessThan(1e-6);
-    }
+    const pit = framed.find((row) => row.id === '5/1F');
+    const chain = chainage('5/1F');
+    expect(pit?.e).toBeCloseTo(chain.e, 2);
+    expect(pit?.n).toBeCloseTo(chain.n, 2);
+    const pixel = planMetres('5/1F')!;
+    expect(Math.hypot(pixel.e - chain.e, pixel.n - chain.n)).toBeGreaterThan(0.2);
   });
 
   it('flags a pit that has been shifted more than a metre off the sheet', () => {
-    const framed = withPlanPositions(book.structures);
-    const moved = framed.map((row) => (row.id === '5/1F' ? { ...row, e: (row.e as number) + 1.4 } : row));
-    const outside = pitsOutOfPlan(moved);
+    const plan = planMetres('5/1F')!;
+    const outside = pitsOutOfPlan([{ id: '5/1F', e: plan.e + 1.4, n: plan.n }]);
     expect(outside.map((flag) => flag.id)).toEqual(['5/1F']);
     expect(outside[0]?.metres).toBeGreaterThan(PLAN_TOLERANCE_M);
   });
@@ -74,7 +89,7 @@ describe('plan frame', () => {
   it('uses the stormwater affine on a known pit pixel', () => {
     const point = applyAff(STORMWATER_TO_METRES, 790, 741);
     const chain = chainage('5/1F');
-    expect(Math.hypot(point.x - chain.e, point.y - chain.n)).toBeLessThan(1);
+    expect(Math.hypot(point.x - chain.e, point.y - chain.n)).toBeLessThan(2);
   });
 });
 

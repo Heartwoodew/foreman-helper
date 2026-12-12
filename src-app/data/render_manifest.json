@@ -1,0 +1,42 @@
+{
+ "frame_local_topdown": {
+  "minE": 8480.0,
+  "maxE": 8800.0,
+  "minN": 32200.0,
+  "maxN": 32470.0,
+  "mpp": 0.1
+ },
+ "north_up": true,
+ "renders": {
+  "hero": {
+   "file": "teviot_hero_preview.png",
+   "px": [
+    640,
+    360
+   ]
+  },
+  "xray": {
+   "file": "teviot_xray_preview.png",
+   "px": [
+    640,
+    360
+   ]
+  },
+  "cutfill": {
+   "file": "teviot_cutfill_preview.png",
+   "px": [
+    1024,
+    864
+   ],
+   "metres_per_px": 0.3125
+  },
+  "teviot": {
+   "file": "teviot_teviot_preview.png",
+   "px": [
+    640,
+    360
+   ]
+  }
+ },
+ "local_to_mga": "E+490000, N+6900000 (EPSG:7856)"
+}

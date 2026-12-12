@@ -17,8 +17,8 @@ export function pipeRadiusMetres(diameterMm: number | null): number {
 export const SHEET_ORIGIN_E = 8642.352593231662;
 export const SHEET_ORIGIN_N = 32336.87635620036;
 
-/** Sheet +N sits this far clockwise from true north. Negative is west of north. */
-export const GRID_ROTATION_DEG = -2.1701590558173045;
+/** Local +N is MGA grid north. Convergence at the site is 0.006°, which is ignored. */
+export const GRID_ROTATION_DEG = 0;
 
 /**
  * A Blender pipe is 1 m long along glTF +Y and about 1 m across.

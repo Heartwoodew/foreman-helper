@@ -1,3 +1,5 @@
+import { LOT_9006_LOCAL_RING } from './cadastre.ts';
+import { alignedPit } from './pits.ts';
 import type { StructureRow } from './survey.ts';
 
 /**
@@ -9,23 +11,50 @@ import type { StructureRow } from './survey.ts';
  */
 export type Aff = readonly [number, number, number, number, number, number];
 
-/** x' = a x + c y + e, y' = b x + d y + f */
+/** x' = a x + c y + e, y' = b x + d y + f. Affine fallback when a sheet is not the rectified frame. */
 export const STORMWATER_TO_METRES: Aff = [
-  0.25765229694830355, -0.023045515353692293, -0.036195796372670265, -0.24382986234284187, 8448.24122645911, 32487.222511834603,
+  0.25582563542889797, -0.02104302453948759, -0.03152820632283109, -0.24486145797941547, 8447.854974789174, 32486.55418655574,
 ];
 
-/** Sheet pixel to stormwater-layout pixel. Stormwater itself is the identity. */
-const TO_STORMWATER: Record<string, Aff> = {
-  'stormwater-layout': [1, 0, 0, 1, 0, 0],
-  'earthworks-plan': [0.96568116, -0.23337607, 0.23337607, 0.96568116, -89.10764533, 131.63533949],
-  'earthworks-bands': [0.96568116, -0.23337607, 0.23337607, 0.96568116, -89.10764533, 131.63533949],
-  'esc-plan': [0.910148763867596, 0.04769887553150576, -0.04769887553150576, 0.910148763867596, 282.47610800846235, 65.23860847544182],
-  'sewer-plan': [0.8467089295691113, -0.04437413469783852, 0.04437413469783852, 0.8467089295691113, 203.773411773774, 154.6605353184466],
-  'water-plan': [0.78973951094902, -0.041388493980913564, 0.041388493980913564, 0.78973951094902, 232.47307674984972, 149.17721683829149],
-  'catchment-major': [0.8696741308159868, -0.09140643444975612, 0.09140643444975612, 0.8696741308159868, 187.3353190371381, 167.19584876339934],
-  'catchment-minor': [0.8478489253092152, 0, 0, 0.8478489253092152, 245.28545328010102, 132.94898432628122],
-  'flow-spreader': [-0.8535416048391641, 1.0452869943053773e-16, -1.0452869943053773e-16, -0.8535416048391641, 1397.6683116483455, 1037.978201943953],
+/**
+ * Shared north-up frame. Every rectified sheet and the Blender top-down sit on these bounds.
+ * Pixel size of the source frame is 3200 × 2700 at 0.1 m. Web copies keep that aspect.
+ */
+export const FRAME_LOCAL = {
+  minE: 8480,
+  maxE: 8800,
+  minN: 32200,
+  maxN: 32470,
+} as const;
+
+/** Sheet pixel to local metres. Used only as a fallback. The map draws the rectified images on FRAME_LOCAL. */
+const SHEET_AFFINE: Record<string, Aff> = {
+  'stormwater-layout': STORMWATER_TO_METRES,
+  'earthworks-plan': [0.25310432097090224, -0.0409719229863403, -0.031386634277460176, -0.21619209058665273, 8456.799677104136, 32502.30328713775],
+  'earthworks-bands': [0.25310432097090224, -0.0409719229863403, -0.031386634277460176, -0.21619209058665273, 8456.799677104136, 32502.30328713775],
+  'esc-plan': [0.33572528241946614, -0.07402603618956585, -0.08468236958524403, -0.3214523942882553, 8498.616567252508, 32532.92853093287],
+  'catchment-major': [0.34385599888539875, -0.043369416560919395, -0.05078527464700893, -0.3291058145881165, 8448.775823779908, 32523.42745212193],
+  'catchment-minor': [0.30866609184595917, -0.06127029479042976, -0.052348553935869534, -0.2992858123523221, 8486.400864331747, 32512.39590703137],
+  'sewer-plan': [0.11789145552472274, -0.009581617749362647, -0.016283331947357385, -0.1120713114847387, 8653.845511894662, 32414.87658043756],
+  'water-plan': [0.11836600430066115, -0.01973547634802408, -0.019735476394426462, -0.11836600434102994, 8639.13392999462, 32390.40134530908],
 };
+
+/** SVG placement of a north-up image on the local grid. y is −northing. */
+export function frameImageSvg(): { x: number; y: number; width: number; height: number } {
+  return {
+    x: FRAME_LOCAL.minE,
+    y: -FRAME_LOCAL.maxN,
+    width: FRAME_LOCAL.maxE - FRAME_LOCAL.minE,
+    height: FRAME_LOCAL.maxN - FRAME_LOCAL.minN,
+  };
+}
+
+/** Same frame in an overlay that is already in screen pixels. */
+export function frameOverlay(project: (e: number, n: number) => { x: number; y: number }): { x: number; y: number; width: number; height: number } {
+  const nw = project(FRAME_LOCAL.minE, FRAME_LOCAL.maxN);
+  const se = project(FRAME_LOCAL.maxE, FRAME_LOCAL.minN);
+  return { x: nw.x, y: nw.y, width: se.x - nw.x, height: se.y - nw.y };
+}
 
 export const PLAN_IMAGE = { width: 1400, height: 1050 };
 
@@ -68,19 +97,16 @@ export const PLAN_PIXELS: Record<string, readonly [number, number]> = {
  * Site boundary corners on the stormwater photo, matched to lot 9006 on SP351253.
  * Order: south-west, north-west, north-east, south-east.
  */
+/**
+ * Old photo corners. They sat 21–35 m off the true lot corners and are not used for the boundary.
+ * The boundary is LOT_9006_LOCAL_RING.
+ */
 export const SITE_CORNER_PIXELS = {
   SW: [504, 774],
   NW: [440, 251],
   NE: [1190, 316],
   SE: [1182, 812],
 } as const;
-
-const SITE_PIXELS: readonly (readonly [number, number])[] = [
-  SITE_CORNER_PIXELS.SW,
-  SITE_CORNER_PIXELS.NW,
-  SITE_CORNER_PIXELS.NE,
-  SITE_CORNER_PIXELS.SE,
-];
 
 export const PLAN_TOLERANCE_M = 1;
 
@@ -95,8 +121,7 @@ export function composeAff(outer: Aff, inner: Aff): Aff {
 }
 
 export function sheetToMetres(sheetId: string): Aff {
-  const toPhoto = TO_STORMWATER[sheetId] ?? TO_STORMWATER['stormwater-layout'];
-  return composeAff(STORMWATER_TO_METRES, toPhoto);
+  return SHEET_AFFINE[sheetId] ?? STORMWATER_TO_METRES;
 }
 
 export function planMetres(id: string): { e: number; n: number } | null {
@@ -106,11 +131,17 @@ export function planMetres(id: string): { e: number; n: number } | null {
   return { e: point.x, n: point.y };
 }
 
-/** Drawn position. A coordinate typed over e or n in the table wins. Otherwise the plan pixel wins. */
+/**
+ * Drawn position. A coordinate typed over e or n wins.
+ * Otherwise the aligned setout (or the registered plan pixel, when that is all there is) wins.
+ */
 export function withPlanPositions(rows: StructureRow[], edits?: Record<string, Record<string, string>>): StructureRow[] {
   return rows.map((row) => {
     const edited = edits?.[row.id];
     if (edited && ('e' in edited || 'n' in edited)) return row;
+    const aligned = alignedPit(row.id);
+    if (aligned) return { ...row, e: aligned.e, n: aligned.n };
+    if (row.e != null && row.n != null) return row;
     const plan = planMetres(row.id);
     if (!plan) return row;
     return { ...row, e: plan.e, n: plan.n };
@@ -118,10 +149,7 @@ export function withPlanPositions(rows: StructureRow[], edits?: Record<string, R
 }
 
 export function siteRing(): { e: number; n: number }[] {
-  return SITE_PIXELS.map(([x, y]) => {
-    const point = applyAff(STORMWATER_TO_METRES, x, y);
-    return { e: point.x, n: point.y };
-  });
+  return LOT_9006_LOCAL_RING.map(([e, n]) => ({ e, n }));
 }
 
 export type PlanFlag = { id: string; metres: number; read: boolean };

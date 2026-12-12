@@ -63,6 +63,7 @@ function mergeLog(local: LogRecord, cloud: LogRecord): LogRecord {
     prestartPhotoIds: [...new Set([...(cloud.prestartPhotoIds ?? []), ...(local.prestartPhotoIds ?? [])])],
     costingPhotoIds: [...new Set([...(cloud.costingPhotoIds ?? []), ...(local.costingPhotoIds ?? [])])],
     pins: mergePins(local.pins, cloud.pins),
+    heights: mergeHeights(local.heights, cloud.heights),
     work: mergeWork(local.work, cloud.work),
     attendance: mergeAttendance(local.attendance, cloud.attendance),
     deliveryLines: mergeDeliveries(local.deliveryLines, cloud.deliveryLines),
@@ -83,6 +84,14 @@ function mergeDeliveries(local: LogRecord['deliveryLines'], cloud: LogRecord['de
   for (const row of cloud ?? []) byId.set(row.id, row);
   for (const row of local ?? []) byId.set(row.id, row);
   return [...byId.values()];
+}
+
+function mergeHeights(local: LogRecord['heights'], cloud: LogRecord['heights']): LogRecord['heights'] {
+  const byId = new Map<string, NonNullable<LogRecord['heights']>[number]>();
+  for (const pin of cloud ?? []) byId.set(pin.id, pin);
+  for (const pin of local ?? []) byId.set(pin.id, pin);
+  const pins = [...byId.values()];
+  return pins.length > 0 ? pins : undefined;
 }
 
 function mergePins(local: LogRecord['pins'], cloud: LogRecord['pins']): LogRecord['pins'] {

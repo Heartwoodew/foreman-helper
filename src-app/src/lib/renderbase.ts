@@ -1,22 +1,34 @@
 import { planMetres } from './planframe.ts';
+import { FRAME_LOCAL } from './planframe.ts';
 import { GRID_ROTATION_DEG, SHEET_ORIGIN_E, SHEET_ORIGIN_N } from './scene.ts';
 
 /**
- * North-up orthographic render of the site.
- * The image is a square in true north. In the sheet grid it is rotated by the
- * same angle as the lot-fit, so the corners below are the registration.
+ * North-up Blender preview of the site.
+ * The image covers the shared frame E 8480–8800, N 32200–32470. Grid rotation is zero.
  */
 export const RENDER_BASE = {
-  href: './maps/site-map-4096-base.webp',
-  pixels: 4096,
-  metresPerPixel: 0.0830078125,
-  scene: { xmin: -175, xmax: 165, ymin: -180, ymax: 160 },
-  corners: {
-    NW: [8473.537, 32503.388] as const,
-    NE: [8813.293, 32490.513] as const,
-    SE: [8800.418, 32150.757] as const,
-    SW: [8460.662, 32163.632] as const,
+  href: './maps/site-topdown.webp',
+  widthPx: 1024,
+  heightPx: 864,
+  metresPerPixel: 320 / 1024,
+  scene: {
+    xmin: FRAME_LOCAL.minE - SHEET_ORIGIN_E,
+    xmax: FRAME_LOCAL.maxE - SHEET_ORIGIN_E,
+    ymin: FRAME_LOCAL.minN - SHEET_ORIGIN_N,
+    ymax: FRAME_LOCAL.maxN - SHEET_ORIGIN_N,
   },
+  corners: {
+    NW: [FRAME_LOCAL.minE, FRAME_LOCAL.maxN] as const,
+    NE: [FRAME_LOCAL.maxE, FRAME_LOCAL.maxN] as const,
+    SE: [FRAME_LOCAL.maxE, FRAME_LOCAL.minN] as const,
+    SW: [FRAME_LOCAL.minE, FRAME_LOCAL.minN] as const,
+  },
+};
+
+export const CUTFILL_BASE = {
+  href: './maps/site-cutfill.webp',
+  widthPx: 1024,
+  heightPx: 864,
 };
 
 export type ImagePixel = { x: number; y: number };
@@ -30,10 +42,11 @@ export function sheetToImagePixel(e: number, n: number): ImagePixel {
   const ay = ne[1] - nw[1];
   const bx = sw[0] - nw[0];
   const by = sw[1] - nw[1];
-  const span = ax * ax + ay * ay || 1;
-  const u = ((e - nw[0]) * ax + (n - nw[1]) * ay) / span;
-  const v = ((e - nw[0]) * bx + (n - nw[1]) * by) / span;
-  return { x: u * RENDER_BASE.pixels, y: v * RENDER_BASE.pixels };
+  const spanU = ax * ax + ay * ay || 1;
+  const spanV = bx * bx + by * by || 1;
+  const u = ((e - nw[0]) * ax + (n - nw[1]) * ay) / spanU;
+  const v = ((e - nw[0]) * bx + (n - nw[1]) * by) / spanV;
+  return { x: u * RENDER_BASE.widthPx, y: v * RENDER_BASE.heightPx };
 }
 
 /** Same point via the true-north scene bounds, to check the corner registration. */
@@ -47,8 +60,8 @@ export function sheetToScenePixel(e: number, n: number): ImagePixel {
   const width = xmax - xmin;
   const height = ymax - ymin;
   return {
-    x: ((east - xmin) / width) * RENDER_BASE.pixels,
-    y: ((ymax - north) / height) * RENDER_BASE.pixels,
+    x: ((east - xmin) / width) * RENDER_BASE.widthPx,
+    y: ((ymax - north) / height) * RENDER_BASE.heightPx,
   };
 }
 
@@ -56,9 +69,11 @@ export function sheetToScenePixel(e: number, n: number): ImagePixel {
 export function renderBaseSvg() {
   const [e, n] = RENDER_BASE.corners.NW;
   const ne = RENDER_BASE.corners.NE;
+  const sw = RENDER_BASE.corners.SW;
   const width = Math.hypot(ne[0] - e, ne[1] - n);
+  const height = Math.hypot(sw[0] - e, sw[1] - n);
   const angle = (Math.atan2(-(ne[1] - n), ne[0] - e) * 180) / Math.PI;
-  return { x: e, y: -n, width, height: width, angle };
+  return { x: e, y: -n, width, height, angle };
 }
 
 /** Pits read off the stormwater sheet, and where they fall on the render. */

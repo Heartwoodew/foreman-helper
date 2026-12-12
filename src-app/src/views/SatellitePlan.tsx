@@ -2,16 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { latLngToLocal, localToLatLng, type Alignment } from '../lib/align.ts';
-import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
-import { arcosSvgMatrix, labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
+import { arcosSvgMatrix, frameOverlay, labelsAtThisZoom, layoutLabels, pitScreenSize, siteRing } from '../lib/planframe.ts';
 import { ArcosSvg, ARCOS_LAYERS } from './ArcosMap.tsx';
-import { PLAN_SHEETS } from '../lib/mapprefs.ts';
+import { MAP_SHEETS } from '../lib/mapprefs.ts';
+import { pitIsFlagged } from '../lib/pits.ts';
+import type { SiteDataset } from '../lib/import-store.ts';
+import type { HeightPin } from '../lib/state.ts';
 import { pitKind, placedStructures, tightBounds, type PipeRow, type StructureRow, type WorkBox } from '../lib/survey.ts';
 import { PitGlyph, type MapPin } from './SiteMap.tsx';
+import { MapChrome } from './MapChrome.tsx';
+import type { BackdropId } from '../lib/mapprefs.ts';
 
 /** Esri World Imagery. Google satellite tiles need an API key, so they are not used. */
 export const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 export const IMAGERY_NAME = 'Esri World Imagery';
+export const IMAGERY_ATTRIBUTION = 'Tiles © Esri — Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Elevation: QLD Spatial / Logan LiDAR © State of Queensland (CC-BY 4.0).';
 
 export function SatellitePlan({
   structures,
@@ -33,6 +38,14 @@ export function SatellitePlan({
   onPin,
   onArea,
   onNudge,
+  levels = [],
+  imports = [],
+  showLevels = true,
+  showImports = true,
+  onLevel,
+  onBackdrop,
+  onImport,
+  onVisuals,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -53,6 +66,14 @@ export function SatellitePlan({
   onPin?: (photoId: string) => void;
   onArea?: (id: string) => void;
   onNudge?: (east: number, north: number) => void;
+  levels?: HeightPin[];
+  imports?: SiteDataset[];
+  showLevels?: boolean;
+  showImports?: boolean;
+  onLevel?: (id: string) => void;
+  onBackdrop?: (id: BackdropId) => void;
+  onImport?: () => void;
+  onVisuals?: () => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -60,8 +81,8 @@ export function SatellitePlan({
   const [imagery, setImagery] = useState<'loading' | 'ok' | 'offline'>('loading');
   const alignRef = useRef(alignment);
   alignRef.current = alignment;
-  const live = useRef({ onStructure, onPipe, onPin, onArea, visible, aligning, geoPins });
-  live.current = { onStructure, onPipe, onPin, onArea, visible, aligning, geoPins };
+  const live = useRef({ onStructure, onPipe, onPin, onArea, onLevel, visible, aligning, geoPins, levels, showLevels });
+  live.current = { onStructure, onPipe, onPin, onArea, onLevel, visible, aligning, geoPins, levels, showLevels };
 
   useEffect(() => {
     const el = host.current;
@@ -69,7 +90,7 @@ export function SatellitePlan({
     const tight = tightBounds(structures);
     if (!tight) return;
     const map = L.map(el, { zoomControl: false, attributionControl: true });
-    const tiles = L.tileLayer(IMAGERY_URL, { attribution: 'Tiles © Esri', maxZoom: 20 });
+    const tiles = L.tileLayer(IMAGERY_URL, { attribution: IMAGERY_ATTRIBUTION, maxZoom: 20 });
     let failures = 0;
     tiles.on('tileerror', () => {
       failures += 1;
@@ -97,6 +118,13 @@ export function SatellitePlan({
         }
       }
       const local = latLngToLocal(event.latlng.lat, event.latlng.lng, alignRef.current);
+      if (live.current.showLevels) {
+        const level = live.current.levels.find((pin) => Math.hypot(pin.localE - local.e, pin.localN - local.n) < 8);
+        if (level) {
+          live.current.onLevel?.(level.id);
+          return;
+        }
+      }
       const hit = hitLocal(local, structures, pipes, pins, areas, live.current.visible);
       if (!hit) return;
       if (hit.kind === 'pit') live.current.onStructure?.(hit.id);
@@ -176,6 +204,7 @@ export function SatellitePlan({
 
   return (
     <div className="map-frame">
+    {onBackdrop && onImport && onVisuals ? <MapChrome backdrop="satellite" onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} /> : null}
     <div className={`map-stage${aligning ? ' aligning' : ''}`}>
       <div ref={host} className="basemap" />
       <div className="north-arrow" aria-label="True north">
@@ -184,26 +213,31 @@ export function SatellitePlan({
       </div>
       <svg className="plan-overlay" aria-label="Plan on the satellite image" onPointerDown={onPointerDown}>
         {frame >= 0 && map
-          ? PLAN_SHEETS.filter((sheet) => sheets[sheet.id]).map((sheet) => (
-              <image
-                key={sheet.id}
-                href={sheet.href}
-                width={PLAN_IMAGE.width}
-                height={PLAN_IMAGE.height}
-                opacity={opacity}
-                preserveAspectRatio="none"
-                transform={sheetSvgMatrix(sheet.id, project)}
-              />
-            ))
+          ? MAP_SHEETS.filter((sheet) => sheets[sheet.id] && sheet.rectified).map((sheet) => {
+              const placed = frameOverlay(project);
+              return (
+                <image
+                  key={sheet.id}
+                  href={sheet.rectified}
+                  x={placed.x}
+                  y={placed.y}
+                  width={placed.width}
+                  height={placed.height}
+                  opacity={opacity}
+                  preserveAspectRatio="none"
+                />
+              );
+            })
           : null}
         {frame >= 0 && map && visible('earthworks') ? (
           <image
-            href={EARTHWORKS_SHEET.bandsHref}
-            width={PLAN_IMAGE.width}
-            height={PLAN_IMAGE.height}
+            href="./maps/plans-rectified/earthworks-bands.webp"
+            x={frameOverlay(project).x}
+            y={frameOverlay(project).y}
+            width={frameOverlay(project).width}
+            height={frameOverlay(project).height}
             opacity={0.82}
             preserveAspectRatio="none"
-            transform={sheetSvgMatrix('earthworks-bands', project)}
           />
         ) : null}
         {frame >= 0 && map && visible('site') ? <SiteOutline project={project} /> : null}
@@ -240,6 +274,7 @@ export function SatellitePlan({
                   label={row.id}
                   labelSize={11}
                   on={activeIds.includes(row.id)}
+                  flagged={pitIsFlagged(row.id)}
                   showLabel={Boolean(place?.shown)}
                   labelDx={place?.dx ?? pitSize}
                   labelDy={place?.dy ?? -pitSize * 0.3}
@@ -260,6 +295,43 @@ export function SatellitePlan({
                   width={Math.abs(b.x - a.x)}
                   height={Math.abs(b.y - a.y)}
                   className={area.latest ? 'work-latest' : 'work-old'}
+                />
+              );
+            })
+          : null}
+        {frame >= 0 && map && showImports
+          ? imports
+              .filter((dataset) => dataset.visible)
+              .map((dataset) => (
+                <g key={dataset.id} className="import-layer">
+                  {dataset.lines.slice(0, 400).map((line, index) => (
+                    <polyline
+                      key={`${dataset.id}-${index}`}
+                      className={`import-${line.kind}`}
+                      points={line.points
+                        .slice(0, 160)
+                        .map((point) => {
+                          const placed = project(point.e, point.n);
+                          return `${placed.x},${placed.y}`;
+                        })
+                        .join(' ')}
+                    />
+                  ))}
+                  {dataset.points.slice(0, 800).map((point, index) => {
+                    const placed = project(point.e, point.n);
+                    return <circle key={`${dataset.id}-p-${index}`} className="import-point" cx={placed.x} cy={placed.y} r={4} />;
+                  })}
+                </g>
+              ))
+          : null}
+        {frame >= 0 && map && showLevels
+          ? levels.map((pin) => {
+              const point = project(pin.localE, pin.localN);
+              return (
+                <path
+                  key={pin.id}
+                  className="level-pin"
+                  d={`M ${point.x} ${point.y - 14} l 8 14 l -8 14 l -8 -14 z`}
                 />
               );
             })

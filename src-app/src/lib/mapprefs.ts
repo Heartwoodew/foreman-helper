@@ -20,19 +20,25 @@ export const OVERLAY_GROUPS = [
   { id: 'earthworks', label: 'Earthworks' },
   { id: 'site', label: 'Site' },
   { id: 'diary', label: 'Diary' },
+  { id: 'levels', label: 'Height pins' },
+  { id: 'imports', label: 'Imported' },
   { id: 'photos', label: 'Photo locations' },
 ] as const;
 
+export type BackdropId = 'topdown' | 'cutfill' | 'satellite' | 'none';
+
 export const PLAN_SHEETS = [
-  { id: 'stormwater-layout', label: 'Stormwater plan', href: './plans/stormwater-layout.jpg' },
-  { id: 'esc-plan', label: 'ESC plan', href: './plans/esc-plan.jpg' },
-  { id: 'sewer-plan', label: 'Sewer plan', href: './plans/sewer-plan.jpg' },
-  { id: 'water-plan', label: 'Water plan', href: './plans/water-plan.jpg' },
-  { id: 'catchment-major', label: 'Catchment major', href: './plans/catchment-major.jpg' },
-  { id: 'catchment-minor', label: 'Catchment minor', href: './plans/catchment-minor.jpg' },
-  { id: 'flow-spreader', label: 'Flow spreader', href: './plans/flow-spreader.jpg' },
-  { id: 'earthworks-plan', label: 'Earthworks plan', href: './plans/earthworks-plan.jpg' },
+  { id: 'stormwater-layout', label: 'Stormwater plan', href: './plans/stormwater-layout.jpg', rectified: './maps/plans-rectified/stormwater-layout.webp', map: true, badge: '' },
+  { id: 'esc-plan', label: 'ESC plan', href: './plans/esc-plan.jpg', rectified: './maps/plans-rectified/esc-plan.webp', map: true, badge: '' },
+  { id: 'sewer-plan', label: 'Sewer plan', href: './plans/sewer-plan.jpg', rectified: './maps/plans-rectified/sewer-plan.webp', map: true, badge: '±3–5 m' },
+  { id: 'water-plan', label: 'Water plan', href: './plans/water-plan.jpg', rectified: './maps/plans-rectified/water-plan.webp', map: true, badge: '±3–5 m' },
+  { id: 'catchment-major', label: 'Catchment major', href: './plans/catchment-major.jpg', rectified: './maps/plans-rectified/catchment-major.webp', map: true, badge: '' },
+  { id: 'catchment-minor', label: 'Catchment minor', href: './plans/catchment-minor.jpg', rectified: './maps/plans-rectified/catchment-minor.webp', map: true, badge: '' },
+  { id: 'earthworks-plan', label: 'Earthworks plan', href: './plans/earthworks-plan.jpg', rectified: './maps/plans-rectified/earthworks-plan.webp', map: true, badge: '' },
+  { id: 'flow-spreader', label: 'Flow spreader', href: './plans/flow-spreader.jpg', rectified: '', map: false, badge: 'Detail' },
 ] as const;
+
+export const MAP_SHEETS = PLAN_SHEETS.filter((sheet) => sheet.map);
 
 export const DRAWINGS = [
   { id: 'earthworks-plan', number: 'OPW-C-201', title: 'Earthworks plan', revision: 'C1', updated: '8 Dec 2026' },
@@ -53,6 +59,8 @@ export type MapPrefs = {
   satellite: boolean;
   /** North-up render under the pipes. The plan drawings are a separate toggle. */
   renderBase: boolean;
+  /** Blender top-down, cut/fill, Esri imagery, or the plain ground. */
+  backdrop: BackdropId;
   showPlan: boolean;
   /** Arcos design layers. Missing keys stay off. */
   arcos: Record<string, boolean>;
@@ -60,17 +68,18 @@ export type MapPrefs = {
   offsets: Record<string, OverlayOffset>;
 };
 
-/** Bumped so a saved corner nudge is left behind and the cadastral similarity is used. */
-const KEY = 'ffh-map-overlays-5';
+/** Bumped so nudges made against the old similarity fit are dropped. */
+const KEY = 'ffh-map-overlays-6';
 
 export function defaultPrefs(): MapPrefs {
   return {
     groups: Object.fromEntries(OVERLAY_GROUPS.map((item) => [item.id, item.id !== 'earthworks'])),
     lines: {},
     sheets: {},
-    opacity: 0.45,
+    opacity: 0.5,
     satellite: false,
     renderBase: true,
+    backdrop: 'topdown',
     showPlan: false,
     arcos: {},
     offsets: {},
@@ -78,6 +87,13 @@ export function defaultPrefs(): MapPrefs {
 }
 
 type StoredPrefs = Partial<MapPrefs> & { alignment?: Alignment | null };
+
+function asBackdrop(value: unknown, satellite: boolean, renderBase: boolean): BackdropId {
+  if (value === 'topdown' || value === 'cutfill' || value === 'satellite' || value === 'none') return value;
+  if (satellite) return 'satellite';
+  if (renderBase) return 'topdown';
+  return 'none';
+}
 
 function asOffset(value: unknown): OverlayOffset | null {
   if (!value || typeof value !== 'object') return null;
@@ -119,6 +135,7 @@ export function parsePrefs(raw: string | null): MapPrefs {
       opacity: typeof parsed.opacity === 'number' ? Math.min(1, Math.max(0, parsed.opacity)) : base.opacity,
       satellite: parsed.satellite === true,
       renderBase: parsed.renderBase !== false,
+      backdrop: asBackdrop(parsed.backdrop, parsed.satellite === true, parsed.renderBase !== false),
       showPlan: parsed.showPlan === true,
       arcos: { ...base.arcos, ...(parsed.arcos ?? {}) },
       offsets: offsetsFromStored(parsed),

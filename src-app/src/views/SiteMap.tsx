@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { EARTHWORKS_SHEET } from '../lib/earthworks.ts';
-import { RENDER_BASE, renderBaseSvg } from '../lib/renderbase.ts';
+import { CUTFILL_BASE, RENDER_BASE, renderBaseSvg } from '../lib/renderbase.ts';
 import { ArcosSvg } from './ArcosMap.tsx';
-import { labelsAtThisZoom, layoutLabels, pitScreenSize, PLAN_IMAGE, sheetSvgMatrix, siteRing } from '../lib/planframe.ts';
-import { PLAN_SHEETS } from '../lib/mapprefs.ts';
+import { frameImageSvg, labelsAtThisZoom, layoutLabels, pitScreenSize, siteRing } from '../lib/planframe.ts';
+import { MAP_SHEETS, type BackdropId } from '../lib/mapprefs.ts';
+import { pitIsFlagged } from '../lib/pits.ts';
+import type { SiteDataset } from '../lib/import-store.ts';
+import type { HeightPin } from '../lib/state.ts';
+import { MapChrome } from './MapChrome.tsx';
 import { hitMetres, nearestWorkTarget } from '../lib/workpick.ts';
 import {
   pitKind,
@@ -48,6 +51,15 @@ export function SiteMap({
   onPin,
   onBox,
   onPoint,
+  backdrop = 'topdown',
+  levels = [],
+  imports = [],
+  showLevels = true,
+  showImports = true,
+  onLevel,
+  onBackdrop,
+  onImport,
+  onVisuals,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -72,6 +84,15 @@ export function SiteMap({
   onPin?: (photoId: string) => void;
   onBox?: (box: WorkBox) => void;
   onPoint?: (point: { e: number; n: number }) => void;
+  backdrop?: BackdropId;
+  levels?: HeightPin[];
+  imports?: SiteDataset[];
+  showLevels?: boolean;
+  showImports?: boolean;
+  onLevel?: (id: string) => void;
+  onBackdrop?: (id: BackdropId) => void;
+  onImport?: () => void;
+  onVisuals?: () => void;
 }) {
   const bounds = surveyBounds(structures);
   const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
@@ -128,6 +149,18 @@ export function SiteMap({
 
   function hit(point: { e: number; n: number }, current: View) {
     const slop = screenSlop(current);
+    if (showLevels) {
+      let level: HeightPin | null = null;
+      let levelDist = slop;
+      for (const item of levels) {
+        const dist = Math.hypot(item.localE - point.e, item.localN - point.n);
+        if (dist < levelDist) {
+          level = item;
+          levelDist = dist;
+        }
+      }
+      if (level) return { kind: 'level' as const, level };
+    }
     let pin: MapPin | null = null;
     let pinDist = slop;
     for (const item of pins) {
@@ -247,7 +280,8 @@ export function SiteMap({
       if (mode === 'mark') onPoint?.(point);
       return;
     }
-    if (target.kind === 'pin') onPin?.(target.pin.photoId);
+    if (target.kind === 'level') onLevel?.(target.level.id);
+    else if (target.kind === 'pin') onPin?.(target.pin.photoId);
     else if (target.kind === 'pit') onStructure?.(target.pit.id);
     else if (target.kind === 'pipe') onPipe?.(target.pipe.id);
     else onArea?.(target.area.id);
@@ -269,6 +303,7 @@ export function SiteMap({
 
   return (
     <div className="map-frame">
+      {onBackdrop && onImport && onVisuals ? <MapChrome backdrop={backdrop} onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} /> : null}
       <svg
         ref={svgRef}
         className="site-map"
@@ -281,8 +316,9 @@ export function SiteMap({
         onPointerCancel={onPointerUp}
       >
         <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
-        {renderBase ? <RenderBase /> : null}
-        {showPlan || visible('earthworks') ? <SheetUnderlay sheets={showPlan ? sheets : {}} opacity={opacity ?? 0.45} bands={visible('earthworks')} /> : null}
+        {(backdrop === 'topdown' || backdrop === 'cutfill') && renderBase ? <RenderBase href={backdrop === 'cutfill' ? CUTFILL_BASE.href : RENDER_BASE.href} /> : null}
+        {showPlan || visible('earthworks') ? <SheetUnderlay sheets={showPlan ? sheets : {}} opacity={opacity ?? 0.5} bands={visible('earthworks')} /> : null}
+        {showImports ? <ImportLayer datasets={imports} /> : null}
         {visible('site') ? <SiteFrame /> : null}
         {visible('site') ? (
           <g className="map-site">
@@ -353,6 +389,7 @@ export function SiteMap({
               labelSize={Math.max(11, 13) * metresPerPx}
               on={on}
               mark={done ? 'done' : progress || on ? 'progress' : ''}
+              flagged={pitIsFlagged(row.id)}
               showLabel={Boolean(place?.shown) || on}
               labelDx={(place?.dx ?? sizePx) * metresPerPx}
               labelDy={(place?.dy ?? -sizePx * 0.3) * metresPerPx}
@@ -361,6 +398,15 @@ export function SiteMap({
           );
         })}
         <ArcosSvg layers={arcos} onString={onControl} />
+        {showLevels
+          ? levels.map((pin) => (
+              <g key={pin.id} className="level-pin">
+                <path
+                  d={`M ${pin.localE} ${-pin.localN - Math.max(2.2, view.w / 80)} l ${Math.max(1.6, view.w / 110)} ${Math.max(2.2, view.w / 80)} l ${-Math.max(1.6, view.w / 110)} ${Math.max(2.2, view.w / 80)} l ${-Math.max(1.6, view.w / 110)} ${-Math.max(2.2, view.w / 80)} z`}
+                />
+              </g>
+            ))
+          : null}
         {visible('diary') ? pins.map((pin) => (
           <g key={pin.id} className="photo-pin">
             <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
@@ -417,11 +463,11 @@ export function LayerBar({
   );
 }
 
-function RenderBase() {
+function RenderBase({ href }: { href: string }) {
   const placed = renderBaseSvg();
   return (
     <image
-      href={RENDER_BASE.href}
+      href={href}
       x={placed.x}
       y={placed.y}
       width={placed.width}
@@ -433,6 +479,8 @@ function RenderBase() {
   );
 }
 
+const RECTIFIED_BANDS = './maps/plans-rectified/earthworks-bands.webp';
+
 function SheetUnderlay({
   sheets,
   opacity,
@@ -442,30 +490,53 @@ function SheetUnderlay({
   opacity: number;
   bands?: boolean;
 }) {
-  const toOverlay = (e: number, n: number) => ({ x: e, y: -n });
+  const frame = frameImageSvg();
   return (
     <g>
-      {PLAN_SHEETS.filter((sheet) => sheets?.[sheet.id]).map((sheet) => (
+      {MAP_SHEETS.filter((sheet) => sheets?.[sheet.id] && sheet.rectified).map((sheet) => (
         <image
           key={sheet.id}
-          href={sheet.href}
-          width={PLAN_IMAGE.width}
-          height={PLAN_IMAGE.height}
+          href={sheet.rectified}
+          x={frame.x}
+          y={frame.y}
+          width={frame.width}
+          height={frame.height}
           opacity={opacity}
           preserveAspectRatio="none"
-          transform={sheetSvgMatrix(sheet.id, toOverlay)}
+          pointerEvents="none"
         />
       ))}
       {bands ? (
         <image
-          href={EARTHWORKS_SHEET.bandsHref}
-          width={PLAN_IMAGE.width}
-          height={PLAN_IMAGE.height}
+          href={RECTIFIED_BANDS}
+          x={frame.x}
+          y={frame.y}
+          width={frame.width}
+          height={frame.height}
           opacity={0.82}
           preserveAspectRatio="none"
-          transform={sheetSvgMatrix('earthworks-bands', toOverlay)}
+          pointerEvents="none"
         />
       ) : null}
+    </g>
+  );
+}
+
+function ImportLayer({ datasets }: { datasets: SiteDataset[] }) {
+  return (
+    <g className="import-layer" pointerEvents="none">
+      {datasets
+        .filter((dataset) => dataset.visible)
+        .map((dataset) => (
+          <g key={dataset.id}>
+            {dataset.lines.slice(0, 600).map((line, index) => (
+              <polyline key={`${dataset.id}-l-${index}`} className={`import-${line.kind}`} points={line.points.slice(0, 240).map((point) => `${point.e},${-point.n}`).join(' ')} />
+            ))}
+            {dataset.points.slice(0, 1200).map((point, index) => (
+              <circle key={`${dataset.id}-p-${index}`} className="import-point" cx={point.e} cy={-point.n} r={1.1} />
+            ))}
+          </g>
+        ))}
     </g>
   );
 }
@@ -486,6 +557,7 @@ export function PitGlyph({
   labelSize,
   on,
   mark = '',
+  flagged = false,
   showLabel = true,
   labelDx,
   labelDy = 0,
@@ -499,6 +571,7 @@ export function PitGlyph({
   labelSize: number;
   on: boolean;
   mark?: '' | 'progress' | 'done';
+  flagged?: boolean;
   showLabel?: boolean;
   labelDx?: number;
   labelDy?: number;
@@ -508,7 +581,8 @@ export function PitGlyph({
   const textDy = labelDy ?? -size * 0.35;
   const s = size;
   return (
-    <g className={`pit pit-${kind}${on ? ' on' : ''}${mark ? ` ${mark}` : ''}`} transform={`translate(${x} ${y})`}>
+    <g className={`pit pit-${kind}${on ? ' on' : ''}${mark ? ` ${mark}` : ''}${flagged ? ' flagged' : ''}`} transform={`translate(${x} ${y})`}>
+      {flagged ? <circle r={size * 1.7} className="pit-flag" /> : null}
       {kind === 'manhole' ? (
         <>
           <circle r={s * 0.55} />
