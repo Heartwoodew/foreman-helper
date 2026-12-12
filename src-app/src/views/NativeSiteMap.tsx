@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CAMERA_PRESET_ORDER,
   DEFAULT_LAYERS,
@@ -21,8 +22,7 @@ import {
   type SitePick,
 } from '../lib/site3d.ts';
 import { useRover } from '../rover-context.tsx';
-import { MapViewSwitch } from './MapChrome.tsx';
-import { RoverPill } from './RoverPill.tsx';
+import { MAP_ATTRIBUTION, MapHud } from './MapChrome.tsx';
 import { type SceneHandle, loadSiteModel, mountSiteScene } from './site3d-engine.ts';
 
 const LAYER_PILLS: { key: keyof SiteLayers; label: string }[] = [
@@ -38,13 +38,15 @@ const LAYER_PILLS: { key: keyof SiteLayers; label: string }[] = [
 export function NativeSiteMap({
   onMode,
   pin,
-  onImport,
-  onVisuals,
+  optionsOpen,
+  onOptions,
+  onSearch,
 }: {
   onMode: (mode: '2d' | '3d') => void;
   pin: SiteMarker | null;
-  onImport: () => void;
-  onVisuals: () => void;
+  optionsOpen: boolean;
+  onOptions: () => void;
+  onSearch: () => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const api = useRef<SceneHandle | null>(null);
@@ -54,8 +56,9 @@ export function NativeSiteMap({
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState('Loading the 3D view');
   const [layers, setLayers] = useState<SiteLayers>(DEFAULT_LAYERS);
-  const [layersOpen, setLayersOpen] = useState(false);
   const [preset, setPreset] = useState('Overview');
+  const [viewsOpen, setViewsOpen] = useState(false);
+  const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
   const [tour, setTour] = useState(false);
   const [selection, setSelection] = useState<SitePick | null>(null);
   const [error, setError] = useState('');
@@ -143,6 +146,10 @@ export function NativeSiteMap({
     api.current?.setMarker(beacon ? { position: beacon.position, label: beacon.label } : null);
   }, [beacon, status]);
 
+  useLayoutEffect(() => {
+    setLayerSlot(optionsOpen ? document.getElementById('map-options-slot') : null);
+  }, [optionsOpen]);
+
   function choosePreset(key: string) {
     setPreset(key);
     setTour(false);
@@ -153,58 +160,72 @@ export function NativeSiteMap({
   }
 
   const percent = Math.round(progress * 100);
+  const layerCount = LAYER_PILLS.filter((item) => layers[item.key]).length;
+  const locateLabel = beacon?.kind === 'pin' ? 'Pin' : fix.kind === 'off' ? 'Locate' : 'Rover';
+
+  function locate() {
+    setTour(false);
+    setViewsOpen(false);
+    if (beacon) {
+      api.current?.flyToPoint(beacon.position);
+      return;
+    }
+    choosePreset('Overview');
+  }
 
   return (
     <div className="map-frame">
       <div className="native-stage site-3d">
         <div ref={host} className="native-host" />
         <div className="native-ui">
-          <div className="map-hud">
-            <div className="hud-cluster">
-              <MapViewSwitch mode="3d" onMode={onMode} />
-              <button type="button" className="hud-text" aria-expanded={layersOpen} onClick={() => setLayersOpen((open) => !open)}>
-                Layers
-              </button>
-            </div>
-            <div className="hud-cluster hud-end">
-              <button
-                type="button"
-                className="hud-text"
-                disabled={!beacon || status !== 'ready'}
-                onClick={() => {
-                  if (!beacon) return;
-                  setTour(false);
-                  api.current?.flyToPoint(beacon.position);
-                }}
-              >
-                {beacon?.kind === 'pin' ? 'Fly to pin' : 'Fly to Rover'}
-              </button>
-              <RoverPill compact />
-            </div>
-          </div>
-          <div className="map-actions">
-            <button type="button" className="btn small" onClick={onImport}>
-              Import Trimble folder
-            </button>
-            <button type="button" className="btn small" onClick={onVisuals}>
-              3D gallery
-            </button>
-          </div>
-          {layersOpen ? (
-            <div className="site3d-layers" role="group" aria-label="3D layers">
-              {LAYER_PILLS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={layers[item.key] ? 'on' : ''}
-                  aria-pressed={layers[item.key]}
-                  onClick={() => setLayers((current) => ({ ...current, [item.key]: !current[item.key] }))}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <MapHud
+            mode="3d"
+            onMode={onMode}
+            onSearch={onSearch}
+            layerCount={layerCount}
+            optionsOpen={optionsOpen}
+            onOptions={onOptions}
+            onLocate={locate}
+            locateLabel={locateLabel}
+            onZoomIn={() => api.current?.nudgeZoom(1)}
+            onZoomOut={() => api.current?.nudgeZoom(-1)}
+            onReset={() => choosePreset('Overview')}
+            views={{
+              open: viewsOpen,
+              onToggle: () => setViewsOpen((open) => !open),
+              presets: CAMERA_PRESET_ORDER.map((key) => ({
+                key,
+                label: presetShortLabel(key),
+                active: preset === key,
+                onSelect: () => {
+                  choosePreset(key);
+                  setViewsOpen(false);
+                },
+              })),
+              tourOn: tour,
+              tourDisabled: status !== 'ready',
+              onTour: () => setTour((playing) => !playing),
+            }}
+            attribution={MAP_ATTRIBUTION}
+          />
+          {layerSlot
+            ? createPortal(
+                <div className="sheet-layers" role="group" aria-label="3D layers">
+                  {LAYER_PILLS.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={layers[item.key] ? 'on' : ''}
+                      aria-pressed={layers[item.key]}
+                      onClick={() => setLayers((current) => ({ ...current, [item.key]: !current[item.key] }))}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>,
+                layerSlot,
+              )
+            : null}
           {status === 'loading' ? (
             <div className="site3d-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={phase}>
               <p>{phase}</p>
@@ -222,25 +243,6 @@ export function NativeSiteMap({
             </div>
           ) : null}
           {selection ? <PickCard pick={selection} onClose={() => { setSelection(null); api.current?.clearPick(); }} /> : null}
-          <div className="site3d-presets" role="group" aria-label="Camera presets">
-            {CAMERA_PRESET_ORDER.map((key) => (
-              <button key={key} type="button" className={preset === key ? 'on' : ''} aria-pressed={preset === key} onClick={() => choosePreset(key)}>
-                {presetShortLabel(key)}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={tour ? 'on' : ''}
-              aria-pressed={tour}
-              disabled={status !== 'ready'}
-              onClick={() => setTour((playing) => !playing)}
-            >
-              {tour ? 'Pause tour' : 'Orbit tour'}
-            </button>
-          </div>
-          <p className="map-attrib site3d-attrib">
-            Imagery © Esri — Sources: Esri, Maxar, Earthstar Geographics. Elevation: QLD Spatial / Logan LiDAR © State of Queensland (CC-BY 4.0).
-          </p>
         </div>
       </div>
     </div>

@@ -28,6 +28,7 @@ export type SceneHooks = {
 export type SceneHandle = {
   flyToPreset: (key: string) => void;
   flyToPoint: (position: Vec3) => void;
+  nudgeZoom: (direction: 1 | -1) => void;
   setLayers: (layers: SiteLayers) => void;
   setMarker: (marker: { position: Vec3; label: string } | null) => void;
   setTour: (playing: boolean) => void;
@@ -573,6 +574,20 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
 
   return {
     flyToPreset,
+    nudgeZoom(direction) {
+      touringWanted = false;
+      touring = false;
+      if (controls) controls.autoRotate = false;
+      const offset = camera.position.clone().sub(lookTarget);
+      const dist = Math.max(offset.length(), 0.1);
+      const next = THREE.MathUtils.clamp(dist * (direction > 0 ? 0.78 : 1.28), 6, 900);
+      offset.setLength(next);
+      beginFly(
+        { x: lookTarget.x + offset.x, y: lookTarget.y + offset.y, z: lookTarget.z + offset.z },
+        { x: lookTarget.x, y: lookTarget.y, z: lookTarget.z },
+        { x: camera.up.x, y: camera.up.y, z: camera.up.z },
+      );
+    },
     flyToPoint(position) {
       touringWanted = false;
       touring = false;

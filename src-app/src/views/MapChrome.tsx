@@ -1,15 +1,8 @@
-import type { BackdropId } from '../lib/mapprefs.ts';
-import { RoverPill } from './RoverPill.tsx';
+import type { ReactNode } from 'react';
+import { ModalFrame } from '../components/ui.tsx';
 
 export const MAP_ATTRIBUTION =
   'Imagery © Esri — Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Elevation: QLD Spatial / Logan LiDAR © State of Queensland (CC-BY 4.0).';
-
-const BACKDROPS: { id: BackdropId; label: string }[] = [
-  { id: 'satellite', label: 'Imagery' },
-  { id: 'topdown', label: 'Top-down' },
-  { id: 'cutfill', label: 'Cut/fill' },
-  { id: 'none', label: 'Grid' },
-];
 
 export function MapViewSwitch({ mode, onMode }: { mode: '2d' | '3d'; onMode: (mode: '2d' | '3d') => void }) {
   return (
@@ -24,45 +17,164 @@ export function MapViewSwitch({ mode, onMode }: { mode: '2d' | '3d'; onMode: (mo
   );
 }
 
-export function MapChrome({
-  backdrop,
-  onBackdrop,
-  onImport,
-  onVisuals,
-  viewMode,
-  onViewMode,
+export type MapViewPreset = {
+  key: string;
+  label: string;
+  active: boolean;
+  onSelect: () => void;
+};
+
+export type MapViews = {
+  open: boolean;
+  onToggle: () => void;
+  presets: MapViewPreset[];
+  tourOn?: boolean;
+  tourDisabled?: boolean;
+  onTour?: () => void;
+};
+
+export function MapHud({
+  mode,
+  onMode,
+  onSearch,
+  layerCount,
+  optionsOpen,
+  onOptions,
+  onLocate,
+  locateLabel = 'Locate',
+  onZoomIn,
+  onZoomOut,
+  onReset,
+  onRecord,
+  views,
+  attribution,
 }: {
-  backdrop: BackdropId;
-  onBackdrop: (id: BackdropId) => void;
-  onImport: () => void;
-  onVisuals: () => void;
-  viewMode?: '2d' | '3d';
-  onViewMode?: (mode: '2d' | '3d') => void;
+  mode?: '2d' | '3d';
+  onMode?: (mode: '2d' | '3d') => void;
+  onSearch?: () => void;
+  layerCount: number;
+  optionsOpen: boolean;
+  onOptions: () => void;
+  onLocate: () => void;
+  locateLabel?: string;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onReset: () => void;
+  onRecord?: () => void;
+  views?: MapViews;
+  attribution?: string;
 }) {
+  const locateName = locateLabel === 'Rover' ? 'Fly to Rover' : locateLabel === 'Pin' ? 'Fly to pin' : 'Locate';
   return (
     <>
       <div className="map-hud">
-        <div className="hud-cluster">
-          {viewMode && onViewMode ? <MapViewSwitch mode={viewMode} onMode={onViewMode} /> : null}
-          <div className="hud-switch backdrop-switch" role="group" aria-label="Map backdrop">
-            {BACKDROPS.map((item) => (
-              <button key={item.id} type="button" className={backdrop === item.id ? 'on' : ''} aria-pressed={backdrop === item.id} onClick={() => onBackdrop(item.id)}>
-                {item.label}
-              </button>
-            ))}
-          </div>
+        <div className="hud-pill">
+          {mode && onMode ? <MapViewSwitch mode={mode} onMode={onMode} /> : null}
+          {onSearch ? (
+            <button type="button" className="hud-icon" aria-label="Search layers" onClick={onSearch}>
+              <SearchGlyph />
+            </button>
+          ) : null}
         </div>
-        <RoverPill compact />
-      </div>
-      <div className="map-actions">
-        <button type="button" className="btn small" onClick={onImport}>
-          Import Trimble folder
-        </button>
-        <button type="button" className="btn small" onClick={onVisuals}>
-          3D gallery
+        <button type="button" className="hud-options" aria-expanded={optionsOpen} onClick={onOptions}>
+          <LayersGlyph />
+          <span>Options</span>
+          <span className="hud-badge">{layerCount}</span>
         </button>
       </div>
-      <p className="map-attrib">{MAP_ATTRIBUTION}</p>
+      <div className="map-fab">
+        {views ? <ViewsControl views={views} /> : null}
+        <button type="button" className="hud-chip" aria-label={locateName} onClick={onLocate}>
+          <LocateGlyph />
+          <span>{locateLabel}</span>
+        </button>
+        <div className="fab-zoom" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Zoom in" onClick={onZoomIn}>
+            +
+          </button>
+          <button type="button" aria-label="Reset view" onClick={onReset}>
+            Fit
+          </button>
+          <button type="button" aria-label="Zoom out" onClick={onZoomOut}>
+            −
+          </button>
+        </div>
+        <button type="button" className="hud-chip hud-pin" onClick={onRecord ?? recordPin}>
+          + Pin
+        </button>
+      </div>
+      {attribution ? <p className="map-attrib">{attribution}</p> : null}
     </>
+  );
+}
+
+export function MapOptionsSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  if (!open) return null;
+  return (
+    <ModalFrame className="map-sheet" labelledBy="map-options-title" onClose={onClose}>
+      <div className="modal-head row spread">
+        <h2 id="map-options-title">Map options</h2>
+        <button type="button" className="btn small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <div className="modal-body stack">{children}</div>
+    </ModalFrame>
+  );
+}
+
+function recordPin() {
+  window.location.hash = '#/logs/diary/today';
+}
+
+function ViewsControl({ views }: { views: MapViews }) {
+  return (
+    <div className="views-dock">
+      {views.open ? (
+        <div className="views-menu" role="group" aria-label="Camera presets">
+          {views.presets.map((item) => (
+            <button key={item.key} type="button" className={item.active ? 'on' : ''} aria-pressed={item.active} onClick={item.onSelect}>
+              {item.label}
+            </button>
+          ))}
+          {views.onTour ? (
+            <button type="button" className={views.tourOn ? 'on' : ''} aria-pressed={Boolean(views.tourOn)} disabled={views.tourDisabled} onClick={views.onTour}>
+              {views.tourOn ? 'Pause tour' : 'Orbit tour'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <button type="button" className={`hud-chip ${views.open ? 'on' : ''}`} aria-expanded={views.open} onClick={views.onToggle}>
+        Views
+      </button>
+    </div>
+  );
+}
+
+function SearchGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M15.2 15.2 L20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function LayersGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M12 3.5 L21 8 L12 12.5 L3 8 Z" />
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M3 12 L12 16.5 L21 12" />
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M3 16 L12 20.5 L21 16" />
+    </svg>
+  );
+}
+
+function LocateGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M12 2.5 V6 M12 18 V21.5 M2.5 12 H6 M18 12 H21.5" />
+    </svg>
   );
 }

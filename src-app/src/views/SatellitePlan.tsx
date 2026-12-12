@@ -10,8 +10,9 @@ import type { SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
 import { pitKind, placedStructures, tightBounds, type PipeRow, type StructureRow, type WorkBox } from '../lib/survey.ts';
 import { PitGlyph, type MapPin } from './SiteMap.tsx';
-import { MapChrome } from './MapChrome.tsx';
+import { MapHud } from './MapChrome.tsx';
 import type { BackdropId } from '../lib/mapprefs.ts';
+import { useRover } from '../rover-context.tsx';
 
 /** Esri World Imagery. Google satellite tiles need an API key, so they are not used. */
 export const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -43,11 +44,12 @@ export function SatellitePlan({
   showLevels = true,
   showImports = true,
   onLevel,
-  onBackdrop,
-  onImport,
-  onVisuals,
   viewMode,
   onViewMode,
+  optionsOpen = false,
+  onOptions,
+  onSearch,
+  layerCount = 0,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -78,9 +80,14 @@ export function SatellitePlan({
   onVisuals?: () => void;
   viewMode?: '2d' | '3d';
   onViewMode?: (mode: '2d' | '3d') => void;
+  optionsOpen?: boolean;
+  onOptions?: () => void;
+  onSearch?: () => void;
+  layerCount?: number;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const { fix } = useRover();
   const [frame, setFrame] = useState(0);
   const [imagery, setImagery] = useState<'loading' | 'ok' | 'offline'>('loading');
   const alignRef = useRef(alignment);
@@ -93,7 +100,8 @@ export function SatellitePlan({
     if (!el) return;
     const tight = tightBounds(structures);
     if (!tight) return;
-    const map = L.map(el, { zoomControl: false, attributionControl: true });
+    const map = L.map(el, { zoomControl: false, attributionControl: false });
+    L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
     const tiles = L.tileLayer(IMAGERY_URL, { attribution: IMAGERY_ATTRIBUTION, maxZoom: 20 });
     let failures = 0;
     tiles.on('tileerror', () => {
@@ -206,10 +214,40 @@ export function SatellitePlan({
     window.addEventListener('pointerup', up);
   }
 
+  function fitSite() {
+    const map = mapRef.current;
+    const box = tightBounds(structures);
+    if (!map || !box) return;
+    const sw = localToLatLng(box.minE, box.minN, alignRef.current);
+    const ne = localToLatLng(box.maxE, box.maxN, alignRef.current);
+    map.fitBounds(L.latLngBounds([sw.latitude, sw.longitude], [ne.latitude, ne.longitude]), { padding: [28, 28] });
+  }
+  function locate() {
+    const map = mapRef.current;
+    if (!map) return;
+    if (fix.latitude != null && fix.longitude != null) {
+      map.setView([fix.latitude, fix.longitude], Math.max(map.getZoom(), 18));
+      return;
+    }
+    fitSite();
+  }
+
   return (
     <div className="map-frame">
-    {onBackdrop && onImport && onVisuals ? (
-      <MapChrome backdrop="satellite" onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} viewMode={viewMode} onViewMode={onViewMode} />
+    {onOptions && onViewMode && viewMode ? (
+      <MapHud
+        mode={viewMode}
+        onMode={onViewMode}
+        onSearch={onSearch}
+        layerCount={layerCount}
+        optionsOpen={optionsOpen}
+        onOptions={onOptions}
+        onLocate={locate}
+        locateLabel={fix.kind === 'off' ? 'Locate' : 'Rover'}
+        onZoomIn={() => mapRef.current?.zoomIn()}
+        onZoomOut={() => mapRef.current?.zoomOut()}
+        onReset={fitSite}
+      />
     ) : null}
     <div className={`map-stage${aligning ? ' aligning' : ''}`}>
       <div ref={host} className="basemap" />
@@ -357,15 +395,6 @@ export function SatellitePlan({
           : null}
       </svg>
       {imagery === 'offline' ? <p className="map-offline">No imagery. The plan still works on this phone.</p> : null}
-      <div className="row map-tools">
-        <button type="button" className="btn small" onClick={() => mapRef.current?.zoomIn()}>
-          Closer
-        </button>
-        <button type="button" className="btn small" onClick={() => mapRef.current?.zoomOut()}>
-          Wider
-        </button>
-        <span className="fine">{IMAGERY_NAME}. Sheets, pits, the boundary and Arcos layers share one frame.</span>
-      </div>
     </div>
     </div>
   );

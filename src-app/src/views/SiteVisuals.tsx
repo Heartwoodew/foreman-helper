@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModalFrame } from '../components/ui.tsx';
 
 const SITE_VISUALS = [
   {
@@ -26,9 +27,8 @@ export function SiteVisuals({ open, onClose, onOpenLive }: { open: boolean; onCl
   const [zoom, setZoom] = useState(1);
   if (!open) return null;
   return (
-    <div className="modal-back" role="presentation" onClick={onClose}>
-      <div className="modal visuals" role="dialog" aria-label="3D site visuals" onClick={(event) => event.stopPropagation()}>
-        <div className="row spread">
+    <ModalFrame className="visuals" label="3D site visuals" onClose={onClose}>
+        <div className="modal-head row spread">
           <div>
             <p className="kicker">Blender</p>
             <h2>3D site visuals</h2>
@@ -37,6 +37,7 @@ export function SiteVisuals({ open, onClose, onOpenLive }: { open: boolean; onCl
             Close
           </button>
         </div>
+        <div className="modal-body">
         <p className="fine">Renders of 142 Teviot Road. The aerial is the photoreal surround. The live model is the 3D map, with the same pads, pits and pipes.</p>
         {onOpenLive ? (
           <button type="button" className="btn primary" onClick={onOpenLive}>
@@ -83,7 +84,7 @@ export function SiteVisuals({ open, onClose, onOpenLive }: { open: boolean; onCl
             <p className="fine">{active.caption}</p>
           </div>
         ) : null}
-      </div>
-    </div>
+        </div>
+    </ModalFrame>
   );
 }

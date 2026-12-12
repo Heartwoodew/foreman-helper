@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildingPads, controlStrings, designSamples, pavingRuns, retainingWalls, stormwaterGaps } from '../lib/arcos.ts';
-import { MapViewSwitch } from './MapChrome.tsx';
+import { MAP_ATTRIBUTION, MapHud } from './MapChrome.tsx';
+import { useRover } from '../rover-context.tsx';
 import { groundYawRadians, pipeModelScale, pipeRadiusMetres, planToScene, SHEET_ORIGIN_E, SHEET_ORIGIN_N } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
@@ -24,6 +26,11 @@ const MODEL_NAMES = {
 } as const;
 
 type SceneQuality = 'high' | 'phone';
+type SceneRig = {
+  zoom: (direction: 1 | -1) => void;
+  reset: () => void;
+  focus: (e: number, n: number) => void;
+};
 const QUALITY_KEY = 'ffh-scene-quality';
 
 function readQuality(): SceneQuality {
@@ -49,6 +56,10 @@ export function SiteView3D({
   onPipe,
   arcos = {},
   onShowPlan,
+  optionsOpen = false,
+  onOptions,
+  onSearch,
+  layerCount = 0,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -60,6 +71,10 @@ export function SiteView3D({
   onPipe?: (id: string) => void;
   arcos?: Record<string, boolean>;
   onShowPlan?: () => void;
+  optionsOpen?: boolean;
+  onOptions?: () => void;
+  onSearch?: () => void;
+  layerCount?: number;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const pick = useRef(onPipe);
@@ -67,7 +82,10 @@ export function SiteView3D({
   const activeKey = activeIds.join(',');
   const drapeMat = useRef<THREE.MeshStandardMaterial | null>(null);
   const kick = useRef<(() => void) | null>(null);
+  const rig = useRef<SceneRig | null>(null);
+  const { fix } = useRover();
   const [quality, setQuality] = useState<SceneQuality>(readQuality);
+  const [qualitySlot, setQualitySlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const parent = host.current;
@@ -96,6 +114,7 @@ export function SiteView3D({
         drapeMat,
         kick,
         pick,
+        rig,
       });
     })();
 
@@ -107,14 +126,20 @@ export function SiteView3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structures, pipes, layerKey, activeKey, focusLine, quality]);
 
-  return (
-    <div className="map-frame">
-      {onShowPlan ? (
-        <div className="map-hud">
-          <MapViewSwitch mode="3d" onMode={(next) => { if (next === '2d') onShowPlan(); }} />
-        </div>
-      ) : null}
-      <div ref={host} className="site-3d" />
+  useLayoutEffect(() => {
+    setQualitySlot(onShowPlan && optionsOpen ? document.getElementById('map-options-extra') : null);
+  }, [onShowPlan, optionsOpen]);
+
+  function locate() {
+    if (fix.localE != null && fix.localN != null) {
+      rig.current?.focus(fix.localE, fix.localN);
+      return;
+    }
+    rig.current?.reset();
+  }
+
+  const qualityControl = (
+    <div className="stack">
       <div className="seg" role="group" aria-label="3D quality">
         <button
           type="button"
@@ -137,7 +162,33 @@ export function SiteView3D({
           Phone
         </button>
       </div>
-      <p className="fine">Drag to orbit. Pinch to zoom. High adds sky light and soft shadows. Phone keeps the baked look.</p>
+      <p className="fine">High adds sky light and soft shadows. Phone keeps the baked look. Drag to orbit. Pinch to zoom.</p>
+    </div>
+  );
+
+  return (
+    <div className="map-frame">
+      {onShowPlan && onOptions ? (
+        <MapHud
+          mode="3d"
+          onMode={(next) => {
+            if (next === '2d') onShowPlan();
+          }}
+          onSearch={onSearch}
+          layerCount={layerCount}
+          optionsOpen={optionsOpen}
+          onOptions={onOptions}
+          onLocate={locate}
+          locateLabel={fix.kind === 'off' ? 'Locate' : 'Rover'}
+          onZoomIn={() => rig.current?.zoom(1)}
+          onZoomOut={() => rig.current?.zoom(-1)}
+          onReset={() => rig.current?.reset()}
+          attribution={MAP_ATTRIBUTION}
+        />
+      ) : null}
+      <div ref={host} className="site-3d" />
+      {qualitySlot ? createPortal(qualityControl, qualitySlot) : null}
+      {onShowPlan ? null : qualityControl}
     </div>
   );
 }
@@ -159,6 +210,7 @@ function mountScene(
     drapeMat: { current: THREE.MeshStandardMaterial | null };
     kick: { current: (() => void) | null };
     pick: { current: ((id: string) => void) | undefined };
+    rig: { current: SceneRig | null };
   },
 ) {
   const { structures, pipes, visible, placed, models, activeKey, focusLine, quality } = input;
@@ -475,10 +527,35 @@ function mountScene(
     if (intro || moving) kickFrame();
   }
   input.kick.current = kickFrame;
+  input.rig.current = {
+    zoom(direction) {
+      intro = false;
+      const offset = camera.position.clone().sub(controls.target);
+      const next = THREE.MathUtils.clamp(offset.length() * (direction > 0 ? 0.78 : 1.28), controls.minDistance, controls.maxDistance);
+      if (offset.length() < 0.01) return;
+      offset.setLength(next);
+      camera.position.copy(controls.target).add(offset);
+      kickFrame();
+    },
+    reset() {
+      intro = false;
+      camera.position.copy(goal);
+      controls.target.copy(mid);
+      kickFrame();
+    },
+    focus(e, n) {
+      intro = false;
+      const spot = place(e, n);
+      controls.target.set(spot.x, 0.6, spot.z);
+      camera.position.set(spot.x + 14, 12, spot.z + 16);
+      kickFrame();
+    },
+  };
   kickFrame();
 
   return () => {
     input.kick.current = null;
+    input.rig.current = null;
     input.drapeMat.current = null;
     cancelAnimationFrame(raf);
     renderer.domElement.removeEventListener('pointerup', tap);
