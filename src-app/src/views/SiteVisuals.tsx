@@ -5,7 +5,7 @@ const SITE_VISUALS = [
     id: 'hero',
     title: 'Aerial',
     href: './visuals/teviot-hero.webp',
-    caption: 'Oblique aerial of the Greenbank pad. This is the preview render. Replace the file with the full GPU pass and the gallery picks it up.',
+    caption: 'Oblique aerial of the Greenbank pad on the real surround.',
   },
   {
     id: 'xray',
@@ -37,7 +37,7 @@ export function SiteVisuals({ open, onClose, onOpenLive }: { open: boolean; onCl
             Close
           </button>
         </div>
-        <p className="fine">Preview renders of 142 Teviot Road. The live model is the 3D map, with the same pads, pits and pipes.</p>
+        <p className="fine">Renders of 142 Teviot Road. The aerial is the photoreal surround. The live model is the 3D map, with the same pads, pits and pipes.</p>
         {onOpenLive ? (
           <button type="button" className="btn primary" onClick={onOpenLive}>
             Open live 3D map
