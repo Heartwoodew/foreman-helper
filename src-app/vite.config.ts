@@ -17,17 +17,24 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => file !== './sw.js' && !file.endsWith('/teviot_site_3d.glb'));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // The live site is still field-helper-mxepfpcc. PR 21 did not change this
-      // generator, so phones kept that cache. The revision forces the next build
-      // onto a new cache even when the timestamp would otherwise collide.
-      const cacheRevision = 2;
+      // Revision 3 is the photoreal Greenbank aerials. Phones still on
+      // field-helper-r2-mxjyvhpa drop that cache when the name changes.
+      // Install bypasses the HTTP cache so the old pictures cannot be stored again.
+      const cacheRevision = 3;
       const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;
       const source = `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(assets)};
 function abs(file) { return new URL(file, self.location).href; }
 const ASSETS = FILES.map(abs);
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cacheStore) => cacheStore.addAll(ASSETS)));
+  event.waitUntil((async () => {
+    const cacheStore = await caches.open(CACHE);
+    await Promise.all(ASSETS.map(async (asset) => {
+      const response = await fetch(asset, { cache: 'reload' });
+      if (!response.ok) throw new Error('Cache install failed for ' + asset);
+      await cacheStore.put(asset, response);
+    }));
+  })());
   self.skipWaiting();
 });
 self.addEventListener('activate', (event) => {
