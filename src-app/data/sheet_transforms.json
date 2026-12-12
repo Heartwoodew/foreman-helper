@@ -1,0 +1,407 @@
+{
+ "frame_local": {
+  "minE": 8480.0,
+  "maxE": 8800.0,
+  "minN": 32200.0,
+  "maxN": 32470.0,
+  "mpp": 0.1
+ },
+ "frame_px": [
+  3200,
+  2700
+ ],
+ "sheets": {
+  "stormwater-layout": {
+   "quality": "good",
+   "method": "chamfer on DCDB lot + Arcos MC strings, plus 13 long-section pit setouts; pit residual mean 1.35 m max 3.53 m",
+   "homography_sheetpx_to_local": [
+    [
+     0.111229981938,
+     0.270974707211,
+     8445.87168687022
+    ],
+    [
+     -0.570474000216,
+     0.890514646087,
+     32486.616622947306
+    ],
+    [
+     -1.6982843e-05,
+     3.5152529e-05,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     -0.991468582701,
+     0.102189929419,
+     5054.011371286802
+    ],
+    [
+     0.073959910816,
+     1.0040567636,
+     -33243.063063486145
+    ],
+    [
+     -1.9437833e-05,
+     -3.3559659e-05,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.25582563542889797,
+    -0.02104302453948759,
+    -0.03152820632283109,
+    -0.24486145797941547,
+    8447.854974789174,
+    32486.55418655574
+   ],
+   "affine_max_error_m_over_sheet": 5.71,
+   "affine_rms_error_m": 1.8,
+   "rectified_png": "plans-rectified/stormwater-layout.png"
+  },
+  "earthworks-plan": {
+   "quality": "good",
+   "method": "SIFT seed + chamfer on DCDB lot + MC strings, median edge distance 1.9 px (0.49 m)",
+   "homography_sheetpx_to_local": [
+    [
+     0.466094308077,
+     1.217044891594,
+     8443.034331198383
+    ],
+    [
+     0.670109413178,
+     4.463574101999,
+     32511.444654280192
+    ],
+    [
+     2.208522e-05,
+     0.00014521559,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     -0.203649217862,
+     0.007127337789,
+     1487.697289858174
+    ],
+    [
+     0.037879081302,
+     0.221068488384,
+     -7507.070308784703
+    ],
+    [
+     -1.002995e-06,
+     -3.226e-05,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.25310432097090224,
+    -0.0409719229863403,
+    -0.031386634277460176,
+    -0.21619209058665273,
+    8456.799677104136,
+    32502.30328713775
+   ],
+   "affine_max_error_m_over_sheet": 16.52,
+   "affine_rms_error_m": 5.72,
+   "rectified_png": "plans-rectified/earthworks-plan.png"
+  },
+  "esc-plan": {
+   "quality": "good",
+   "method": "SIFT seed + chamfer on DCDB lot + MC strings, median edge distance 0.6 px (0.21 m)",
+   "homography_sheetpx_to_local": [
+    [
+     0.067506901632,
+     0.6171673712,
+     8492.10962309019
+    ],
+    [
+     -1.097265511046,
+     2.287763315221,
+     32534.94465260612
+    ],
+    [
+     -3.1619701e-05,
+     8.0946194e-05,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     -0.415826773607,
+     0.084455891161,
+     783.478801193064
+    ],
+    [
+     0.082392136748,
+     0.404052678878,
+     -13845.514601392051
+    ],
+    [
+     -1.9817648e-05,
+     -3.0036057e-05,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.33572528241946614,
+    -0.07402603618956585,
+    -0.08468236958524403,
+    -0.3214523942882553,
+    8498.616567252508,
+    32532.92853093287
+   ],
+   "affine_max_error_m_over_sheet": 16.57,
+   "affine_rms_error_m": 5.23,
+   "rectified_png": "plans-rectified/esc-plan.png"
+  },
+  "catchment-major": {
+   "quality": "good",
+   "method": "SIFT seed + chamfer on DCDB lot + MC strings, median edge distance 1.0 px (0.36 m)",
+   "homography_sheetpx_to_local": [
+    [
+     1.006958948017,
+     -0.113279201614,
+     8443.349413022677
+    ],
+    [
+     2.367183843305,
+     -0.569036689601,
+     32532.764185172942
+    ],
+    [
+     7.4648003e-05,
+     -6.938575e-06,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     1.126168749968,
+     -0.179417694046,
+     -3671.682722955519
+    ],
+    [
+     -0.20115876885,
+     -1.235648116756,
+     41897.50257115666
+    ],
+    [
+     -8.5462003e-05,
+     4.819535e-06,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.34385599888539875,
+    -0.043369416560919395,
+    -0.05078527464700893,
+    -0.3291058145881165,
+    8448.775823779908,
+    32523.42745212193
+   ],
+   "affine_max_error_m_over_sheet": 12.91,
+   "affine_rms_error_m": 5.33,
+   "rectified_png": "plans-rectified/catchment-major.png"
+  },
+  "catchment-minor": {
+   "quality": "good",
+   "method": "SIFT seed + chamfer on DCDB lot + MC strings, median edge distance 1.2 px (0.38 m)",
+   "homography_sheetpx_to_local": [
+    [
+     0.613456999162,
+     2.112585393329,
+     8459.298897647419
+    ],
+    [
+     0.896791824889,
+     7.750692045734,
+     32533.205066067767
+    ],
+    [
+     2.9921011e-05,
+     0.000250495162,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     -0.139403899643,
+     0.002247440463,
+     1106.142813121516
+    ],
+    [
+     0.026793731611,
+     0.125987829081,
+     -4325.444063602948
+    ],
+    [
+     -2.540595e-06,
+     -3.1626587e-05,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.30866609184595917,
+    -0.06127029479042976,
+    -0.052348553935869534,
+    -0.2992858123523221,
+    8486.400864331747,
+    32512.39590703137
+   ],
+   "affine_max_error_m_over_sheet": 34.17,
+   "affine_rms_error_m": 11.85,
+   "rectified_png": "plans-rectified/catchment-minor.png"
+  },
+  "earthworks-bands": {
+   "quality": "good",
+   "method": "same pixels as earthworks-plan",
+   "homography_sheetpx_to_local": [
+    [
+     0.466094308077,
+     1.217044891594,
+     8443.034331198383
+    ],
+    [
+     0.670109413178,
+     4.463574101999,
+     32511.444654280192
+    ],
+    [
+     2.208522e-05,
+     0.00014521559,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     -0.203649217862,
+     0.007127337789,
+     1487.697289858174
+    ],
+    [
+     0.037879081302,
+     0.221068488384,
+     -7507.070308784703
+    ],
+    [
+     -1.002995e-06,
+     -3.226e-05,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.25310432097090224,
+    -0.0409719229863403,
+    -0.031386634277460176,
+    -0.21619209058665273,
+    8456.799677104136,
+    32502.30328713775
+   ],
+   "affine_max_error_m_over_sheet": 16.52,
+   "affine_rms_error_m": 5.72,
+   "rectified_png": "plans-rectified/earthworks-bands.png"
+  },
+  "sewer-plan": {
+   "quality": "approximate",
+   "method": "partial detail sheet; similarity from visual tie points, expect +/-3-5 m",
+   "homography_sheetpx_to_local": [
+    [
+     0.050690473707,
+     0.123490411773,
+     8653.426938097682
+    ],
+    [
+     -0.259980239181,
+     0.405831309746,
+     32414.890631038983
+    ],
+    [
+     -7.739535e-06,
+     1.6019946e-05,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     -2.153763953144,
+     0.287356275182,
+     9322.816778258357
+    ],
+    [
+     0.17282837732,
+     2.233694302825,
+     -73900.51426519858
+    ],
+    [
+     -1.9437833e-05,
+     -3.3559659e-05,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.11789145552472274,
+    -0.009581617749362647,
+    -0.016283331947357385,
+    -0.1120713114847387,
+    8653.845511894662,
+    32414.87658043756
+   ],
+   "affine_max_error_m_over_sheet": 1.2,
+   "affine_rms_error_m": 0.38,
+   "rectified_png": "plans-rectified/sewer-plan.png"
+  },
+  "water-plan": {
+   "quality": "approximate",
+   "method": "partial detail sheet; similarity from visual tie points, expect +/-3-5 m",
+   "homography_sheetpx_to_local": [
+    [
+     0.118366004292,
+     -0.019735476381,
+     8639.133929994618
+    ],
+    [
+     -0.019735476381,
+     -0.118366004292,
+     32390.401345309074
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "homography_local_to_sheetpx": [
+    [
+     8.219861409152,
+     -1.370519193146,
+     -26620.816882219726
+    ],
+    [
+     -1.370519193146,
+     -8.219861409152,
+     278084.70890845975
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "affine_sheetpx_to_local_app_format": [
+    0.11836600430066115,
+    -0.01973547634802408,
+    -0.019735476394426462,
+    -0.11836600434102994,
+    8639.13392999462,
+    32390.40134530908
+   ],
+   "affine_max_error_m_over_sheet": 0.0,
+   "affine_rms_error_m": 0.0,
+   "rectified_png": "plans-rectified/water-plan.png"
+  }
+ }
+}

@@ -15,6 +15,7 @@ import { hoursWithAttendance, predictAttendance, previousDiary, settlePrediction
 import { applyFormExtract, emptyGuard, undoFormFill, type FormChange, type FormKind, type FormSnapshot, type RosterHit } from '../lib/formfill.ts';
 import { formReadMessage, readFormPhoto } from '../lib/formread.ts';
 import { DiarySheet } from './DiarySheet.tsx';
+import { HeightCapture } from './HeightCapture.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
@@ -548,6 +549,7 @@ function Editor({
           <input id="entry-date" type="date" value={draft.date} onChange={(event) => updateDraft({ ...draft, date: event.target.value })} required />
         </div>
       )}
+      {config.id === 'diary' ? <HeightCapture record={draft} onChange={(next) => updateDraft(next)} /> : null}
       {config.id !== 'diary' && config.ticks.length > 0 ? (
         <fieldset className="stack">
           <legend>Checklist</legend>

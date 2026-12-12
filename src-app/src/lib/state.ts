@@ -13,6 +13,24 @@ export type Theme = 'site' | 'dark' | 'earth';
 
 export type LogId = 'prestart' | 'dewatering' | 'ass' | 'pipe' | 'compaction' | 'traffic' | 'diary';
 
+export type HeightPin = {
+  id: string;
+  at: string;
+  latitude: number;
+  longitude: number;
+  /** MGA2020 zone 56. */
+  easting: number;
+  northing: number;
+  localE: number;
+  localN: number;
+  /** GNSS ellipsoidal height minus pole height. Not an AHD level. */
+  rl: number | null;
+  poleHeight: number;
+  accuracy: number | null;
+  verticalAccuracy: number | null;
+  note: string;
+};
+
 export type LogRecord = {
   id: string;
   date: string;
@@ -21,6 +39,8 @@ export type LogRecord = {
   prestartPhotoIds?: string[];
   costingPhotoIds?: string[];
   pins?: { photoId: string; structureId?: string; lineId?: string; e?: number; n?: number }[];
+  /** One-tap height and location shots on a daily log. */
+  heights?: HeightPin[];
   work?: {
     lineIds: string[];
     structureIds: string[];
@@ -164,6 +184,7 @@ function asLog(value: unknown): LogRecord[] {
       prestartPhotoIds: asIds(item.prestartPhotoIds),
       costingPhotoIds: asIds(item.costingPhotoIds),
       pins: asPins(item.pins),
+      heights: asHeights(item.heights),
       work: asWork(item.work),
       ticks: asStringBoolMap(item.ticks),
       fields: asFields(item.fields),
@@ -206,6 +227,35 @@ function asDeliveries(value: unknown): DeliveryLine[] | undefined {
     rows.push({ id: row.id, text: typeof row.text === 'string' ? row.text : '' });
   }
   return rows;
+}
+
+function asHeights(value: unknown): HeightPin[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const rows: HeightPin[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Partial<HeightPin>;
+    if (typeof row.id !== 'string' || !row.id || typeof row.at !== 'string') continue;
+    if (typeof row.latitude !== 'number' || typeof row.longitude !== 'number') continue;
+    if (typeof row.easting !== 'number' || typeof row.northing !== 'number') continue;
+    if (typeof row.localE !== 'number' || typeof row.localN !== 'number') continue;
+    rows.push({
+      id: row.id,
+      at: row.at,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      easting: row.easting,
+      northing: row.northing,
+      localE: row.localE,
+      localN: row.localN,
+      rl: typeof row.rl === 'number' && Number.isFinite(row.rl) ? row.rl : null,
+      poleHeight: typeof row.poleHeight === 'number' && Number.isFinite(row.poleHeight) ? row.poleHeight : 2,
+      accuracy: typeof row.accuracy === 'number' && Number.isFinite(row.accuracy) ? row.accuracy : null,
+      verticalAccuracy: typeof row.verticalAccuracy === 'number' && Number.isFinite(row.verticalAccuracy) ? row.verticalAccuracy : null,
+      note: typeof row.note === 'string' ? row.note : '',
+    });
+  }
+  return rows.length > 0 ? rows : undefined;
 }
 
 function asFields(value: unknown): Record<string, string> {
@@ -379,6 +429,7 @@ function combineDay(target: LogRecord, source: LogRecord): LogRecord {
     prestartPhotoIds: unionIds(target.prestartPhotoIds ?? [], source.prestartPhotoIds ?? []),
     costingPhotoIds: unionIds(target.costingPhotoIds ?? [], source.costingPhotoIds ?? []),
     pins: unionPins(target.pins, source.pins),
+    heights: unionHeights(target.heights, source.heights),
     work: unionWork(target.work, source.work),
     ticks: orChecklist(target.ticks, source.ticks),
     fields,
@@ -408,6 +459,14 @@ function unionPins(left: LogRecord['pins'], right: LogRecord['pins']): LogRecord
   const byId = new Map<string, NonNullable<LogRecord['pins']>[number]>();
   for (const pin of left ?? []) byId.set(pin.photoId, pin);
   for (const pin of right ?? []) if (!byId.has(pin.photoId)) byId.set(pin.photoId, pin);
+  const pins = [...byId.values()];
+  return pins.length > 0 ? pins : undefined;
+}
+
+function unionHeights(left: LogRecord['heights'], right: LogRecord['heights']): LogRecord['heights'] {
+  const byId = new Map<string, HeightPin>();
+  for (const pin of left ?? []) byId.set(pin.id, pin);
+  for (const pin of right ?? []) if (!byId.has(pin.id)) byId.set(pin.id, pin);
   const pins = [...byId.values()];
   return pins.length > 0 ? pins : undefined;
 }

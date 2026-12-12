@@ -14,10 +14,15 @@ import {
 } from '../lib/survey.ts';
 import { nudgeOffset, offsetIsMoved, offsetSummary, rotateOffset, scaleOffset, ZERO_OFFSET, type OverlayOffset } from '../lib/align.ts';
 import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_SHEET } from '../lib/earthworks.ts';
-import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, projectOffset, resolvedAlignment, savePrefs, withProjectOffset, type MapPrefs } from '../lib/mapprefs.ts';
+import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, projectOffset, resolvedAlignment, savePrefs, withProjectOffset, type BackdropId, type MapPrefs } from '../lib/mapprefs.ts';
 import { collectGallery } from '../lib/gallery.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
-import { pitsOutOfPlan, withPlanPositions } from '../lib/planframe.ts';
+import { withPlanPositions } from '../lib/planframe.ts';
+import { flaggedPits, pitIsFlagged } from '../lib/pits.ts';
+import { loadLocalImports, type SiteDataset } from '../lib/import-store.ts';
+import type { HeightPin } from '../lib/state.ts';
+import { SiteVisuals } from './SiteVisuals.tsx';
+import { TrimbleImport } from './TrimbleImport.tsx';
 import { GREENBANK_PROJECT_ID, projectLabel } from '../lib/projects.ts';
 import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
@@ -59,7 +64,7 @@ function Folder({
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
   const survey = useMemo(() => applySurvey(edits), [edits]);
   const framed = useMemo(() => withPlanPositions(survey.structures, edits.structures), [survey.structures, edits.structures]);
-  const outside = useMemo(() => pitsOutOfPlan(framed), [framed]);
+  const flagged = useMemo(() => flaggedPits(), []);
   const logs = useMemo(
     () =>
       stateLogs
@@ -77,6 +82,26 @@ function Folder({
   const [selectedLine, setSelectedLine] = useState<string | null>(null);
   const [openPhoto, setOpenPhoto] = useState<string | null>(null);
   const [controlId, setControlId] = useState<string | null>(null);
+  const [visualsOpen, setVisualsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem('ffh-open-import') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [imports, setImports] = useState<SiteDataset[]>(() => loadLocalImports());
+  const [levelId, setLevelId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('ffh-open-import');
+    } catch {
+      // The flag is only a hint to open the importer.
+    }
+    const open = () => setImportOpen(true);
+    window.addEventListener('ffh-import', open);
+    return () => window.removeEventListener('ffh-import', open);
+  }, []);
   useEffect(() => {
     if (!photoId) return;
     document.querySelector('.map-stage, .site-map')?.scrollIntoView({ block: 'center' });
@@ -133,7 +158,13 @@ function Folder({
     [gallery],
   );
   const active = [...(pick ? [pick.id] : []), ...(photoId ? [photoId] : [])];
-  const showSatellite = prefs.satellite || focus != null;
+  const showSatellite = prefs.backdrop === 'satellite' || focus != null;
+  const levels = useMemo(() => logs.flatMap((record) => record.heights ?? []), [logs]);
+  const projectImports = imports.filter((item) => item.projectId === project.id);
+  const selectedLevel = levels.find((pin) => pin.id === levelId) ?? null;
+  function setBackdrop(id: BackdropId) {
+    updatePrefs({ ...prefsRef.current, backdrop: id, satellite: id === 'satellite', renderBase: id === 'topdown' || id === 'cutfill' });
+  }
   const stormLines = survey.lines.filter((line) => line.group === 'stormwater');
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
@@ -152,29 +183,7 @@ function Folder({
             .filter(Boolean)
             .join(' · ')}
         </p>
-        <p className={outside.length > 0 ? 'callout warn' : 'fine'}>
-          {outside.length > 0
-            ? `Plan check: ${outside.map((flag) => `${flag.id} is ${flag.metres.toFixed(1)} m off the stormwater sheet`).join('. ')}.`
-            : 'Plan check: every pit read on the stormwater layout is within 1 m of that sheet.'}
-        </p>
-        {project.id === GREENBANK_PROJECT_ID ? <p className="fine">{lotFitLabel()}</p> : null}
       </header>
-      <div className="row">
-        <label className="field grow">
-          <span className="sr">Switch project</span>
-          <select value={project.id} onChange={(event) => select(event.target.value)}>
-            {state.projects.map((item) => (
-              <option key={item.id} value={item.id}>
-                {projectLabel(item)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <a className="btn" href="#/projects/new">
-          New
-        </a>
-      </div>
-      <MergeProject sourceId={project.id} />
       <div className="seg" role="group" aria-label="Map style">
         <button type="button" aria-checked={mode === '2d'} onClick={() => setMode('2d')}>
           2D
@@ -230,6 +239,14 @@ function Folder({
             window.location.hash = `#/logs/diary/${id}`;
           }}
           onNudge={(east, north) => editOffset((current) => nudgeOffset(current, east, north))}
+          levels={levels}
+          imports={projectImports}
+          showLevels={visible('levels')}
+          showImports={visible('imports')}
+          onLevel={setLevelId}
+          onBackdrop={setBackdrop}
+          onImport={() => setImportOpen(true)}
+          onVisuals={() => setVisualsOpen(true)}
         />
       ) : null}
       {mode === '2d' && !showSatellite ? (
@@ -263,6 +280,15 @@ function Folder({
             window.location.hash = `#/logs/diary/${id}`;
           }}
           onPin={setOpenPhoto}
+          backdrop={prefs.backdrop === 'satellite' ? 'topdown' : prefs.backdrop}
+          levels={levels}
+          imports={projectImports}
+          showLevels={visible('levels')}
+          showImports={visible('imports')}
+          onLevel={setLevelId}
+          onBackdrop={setBackdrop}
+          onImport={() => setImportOpen(true)}
+          onVisuals={() => setVisualsOpen(true)}
         />
       ) : null}
       </div>
@@ -277,11 +303,52 @@ function Folder({
           onPipe={(id) => setPick({ kind: 'pipe', id })}
         />
       ) : null}
+      <p className={flagged.length > 0 ? 'callout warn' : 'fine'}>
+        {flagged.length > 0
+          ? `${flagged.length} pits are highlighted. The plan pixel and the long-section setout disagree by more than 4.5 m.`
+          : 'Plan check: every read pit agrees with its long-section setout.'}
+      </p>
+      {flagged.length > 0 ? (
+        <details className="tuck">
+          <summary>Flagged pits</summary>
+          <div className="stack">
+            {flagged.map((pit) => (
+              <p key={pit.id} className="fine">
+                <strong>{pit.id}</strong> · {pit.plan_vs_setout_m?.toFixed(1)} m · {pit.flag}
+              </p>
+            ))}
+          </div>
+        </details>
+      ) : null}
+      {project.id === GREENBANK_PROJECT_ID ? <p className="fine">{lotFitLabel()}</p> : null}
+      <div className="row">
+        <label className="field grow">
+          <span className="sr">Switch project</span>
+          <select value={project.id} onChange={(event) => select(event.target.value)}>
+            {state.projects.map((item) => (
+              <option key={item.id} value={item.id}>
+                {projectLabel(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <a className="btn" href="#/projects/new">
+          New
+        </a>
+      </div>
+      <MergeProject sourceId={project.id} />
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}
       {controlId ? <ArcosReadout stringId={controlId} onClose={() => setControlId(null)} /> : null}
       <ArcosNotes layers={prefs.arcos} />
+      {selectedLevel ? (
+        <LevelCard
+          pin={selectedLevel}
+          href={`#/logs/diary/${logs.find((record) => record.heights?.some((pin) => pin.id === selectedLevel.id))?.id ?? 'today'}`}
+          onClose={() => setLevelId(null)}
+        />
+      ) : null}
       {selectedPit ? <StructureCard row={selectedPit} logs={logsForStructure(logs, selectedPit.id)} /> : null}
       {selectedPipe ? <PipeCard pipe={selectedPipe} byId={byId} logs={logsForLine(logs, selectedPipe.line)} /> : null}
       {visible('photos') && !showSatellite ? <p className="fine">Photo locations sit on the satellite view.</p> : null}
@@ -340,7 +407,42 @@ function Folder({
       <a className="btn" href={`#/projects/${project.id}`}>
         Edit project details
       </a>
+      <SiteVisuals open={visualsOpen} onClose={() => setVisualsOpen(false)} />
+      <TrimbleImport
+        open={importOpen}
+        onClose={() => {
+          setImportOpen(false);
+          setImports(loadLocalImports());
+        }}
+      />
     </div>
+  );
+}
+
+function LevelCard({ pin, href, onClose }: { pin: HeightPin; href: string; onClose: () => void }) {
+  const when = new Date(pin.at);
+  const time = Number.isNaN(when.getTime()) ? pin.at : when.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <article className="card stack">
+      <div className="row spread">
+        <h2>{pin.note || 'Height pin'}</h2>
+        <button type="button" className="btn small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <p>
+        RL {pin.rl == null ? '—' : `${pin.rl.toFixed(3)} m`}
+        <br />
+        E {pin.easting.toFixed(3)} · N {pin.northing.toFixed(3)}
+      </p>
+      <p className="fine">
+        MGA2020 zone 56. Horizontal {pin.accuracy == null ? '—' : `±${pin.accuracy.toFixed(2)} m`}. Vertical{' '}
+        {pin.verticalAccuracy == null ? '—' : `±${pin.verticalAccuracy.toFixed(2)} m`}. Pole {pin.poleHeight.toFixed(2)} m. {time}.
+      </p>
+      <a className="btn" href={href}>
+        Open daily log
+      </a>
+    </article>
   );
 }
 
@@ -361,7 +463,11 @@ function Mark({ ids, label }: { ids: string[] | undefined; label: string }) {
 function StructureCard({ row, logs }: { row: StructureRow; logs: LogRecord[] }) {
   return (
     <article className="card stack">
-      <h2>{row.id}</h2>
+      <h2>
+        {row.id}
+        {pitIsFlagged(row.id) ? <span className="pill due"> Check setout</span> : null}
+      </h2>
+      {pitIsFlagged(row.id) ? <p className="fine">{flaggedPits().find((pit) => pit.id === row.id)?.flag}</p> : null}
       <p>
         {row.type || 'Structure'}
         {row.size ? ` ${row.size}` : ''} · {row.line}
@@ -596,14 +702,17 @@ function OverlayPanel({
         <button type="button" className="btn small" onClick={() => all(false)}>
           All off
         </button>
-        <button type="button" className={`btn small ${prefs.renderBase ? 'primary' : ''}`} aria-pressed={prefs.renderBase} onClick={() => onChange({ ...prefs, renderBase: !prefs.renderBase, satellite: prefs.renderBase ? prefs.satellite : false })}>
-          Render
+        <button type="button" className={`btn small ${prefs.backdrop === 'topdown' ? 'primary' : ''}`} aria-pressed={prefs.backdrop === 'topdown'} onClick={() => onChange({ ...prefs, backdrop: 'topdown', renderBase: true, satellite: false })}>
+          Top-down
         </button>
-        <button type="button" className={`btn small ${prefs.showPlan ? 'primary' : ''}`} aria-pressed={prefs.showPlan} onClick={() => onChange({ ...prefs, showPlan: !prefs.showPlan, satellite: false })}>
+        <button type="button" className={`btn small ${prefs.backdrop === 'cutfill' ? 'primary' : ''}`} aria-pressed={prefs.backdrop === 'cutfill'} onClick={() => onChange({ ...prefs, backdrop: 'cutfill', renderBase: true, satellite: false })}>
+          Cut / fill
+        </button>
+        <button type="button" className={`btn small ${prefs.showPlan ? 'primary' : ''}`} aria-pressed={prefs.showPlan} onClick={() => onChange({ ...prefs, showPlan: !prefs.showPlan })}>
           Plan
         </button>
-        <button type="button" className={`btn small ${prefs.satellite ? 'primary' : ''}`} aria-pressed={prefs.satellite} onClick={() => onChange({ ...prefs, satellite: !prefs.satellite })}>
-          Satellite
+        <button type="button" className={`btn small ${prefs.backdrop === 'satellite' ? 'primary' : ''}`} aria-pressed={prefs.backdrop === 'satellite'} onClick={() => onChange({ ...prefs, backdrop: 'satellite', satellite: true })}>
+          Imagery
         </button>
       </div>
       <div className="layer-bar" aria-label="Arcos layers">
@@ -738,9 +847,12 @@ function PipeSelector({
           <span className="fine">{sheets.length}</span>
         </summary>
         {sheets.map((sheet) => (
-          <button key={sheet.id} type="button" className={`key-line ${prefs.sheets[sheet.id] ? 'on' : ''}`} aria-pressed={Boolean(prefs.sheets[sheet.id])} onClick={() => onToggleSheet(sheet.id)}>
-            <span>{sheet.label}</span>
-            <span>{prefs.sheets[sheet.id] ? 'On' : 'Off'}</span>
+          <button key={sheet.id} type="button" className={`key-line ${prefs.sheets[sheet.id] ? 'on' : ''}`} aria-pressed={Boolean(prefs.sheets[sheet.id])} onClick={() => (sheet.map ? onToggleSheet(sheet.id) : undefined)} disabled={!sheet.map}>
+            <span>
+              {sheet.label}
+              {sheet.badge ? <em className="sheet-badge"> {sheet.badge}</em> : null}
+            </span>
+            <span>{sheet.map ? (prefs.sheets[sheet.id] ? 'On' : 'Off') : 'Drawing only'}</span>
           </button>
         ))}
         <label className="field">

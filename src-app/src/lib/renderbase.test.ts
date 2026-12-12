@@ -10,12 +10,12 @@ describe('rendered site base', () => {
     const se = sheetToImagePixel(...RENDER_BASE.corners.SE);
     expect(nw.x).toBeCloseTo(0, 4);
     expect(nw.y).toBeCloseTo(0, 4);
-    expect(ne.x).toBeCloseTo(4096, 3);
+    expect(ne.x).toBeCloseTo(RENDER_BASE.widthPx, 3);
     expect(ne.y).toBeCloseTo(0, 3);
     expect(sw.x).toBeCloseTo(0, 3);
-    expect(sw.y).toBeCloseTo(4096, 3);
-    expect(se.x).toBeCloseTo(4096, 3);
-    expect(se.y).toBeCloseTo(4096, 3);
+    expect(sw.y).toBeCloseTo(RENDER_BASE.heightPx, 3);
+    expect(se.x).toBeCloseTo(RENDER_BASE.widthPx, 3);
+    expect(se.y).toBeCloseTo(RENDER_BASE.heightPx, 3);
   });
 
   it('matches the true-north scene bounds used to render the image', () => {
@@ -34,19 +34,20 @@ describe('rendered site base', () => {
       expect(pixel, id).not.toBeNull();
       expect(plan, id).not.toBeNull();
       expect(pixel!.x).toBeGreaterThan(0);
-      expect(pixel!.x).toBeLessThan(RENDER_BASE.pixels);
+      expect(pixel!.x).toBeLessThan(RENDER_BASE.widthPx);
       expect(pixel!.y).toBeGreaterThan(0);
-      expect(pixel!.y).toBeLessThan(RENDER_BASE.pixels);
+      expect(pixel!.y).toBeLessThan(RENDER_BASE.heightPx);
       const scene = sheetToScenePixel(plan!.e, plan!.n);
       expect(pixel!.x).toBeCloseTo(scene.x, 0);
       expect(pixel!.y).toBeCloseTo(scene.y, 0);
     }
   });
 
-  it('rotates the SVG image by the lot-fit angle', () => {
+  it('places the SVG image north-up on the shared frame', () => {
     const placed = renderBaseSvg();
-    expect(placed.width).toBeCloseTo(4096 * RENDER_BASE.metresPerPixel, 1);
-    expect(placed.angle).toBeCloseTo(2.17, 1);
+    expect(placed.width).toBeCloseTo(320, 2);
+    expect(placed.height).toBeCloseTo(270, 2);
+    expect(placed.angle).toBeCloseTo(0, 2);
     expect(placed.x).toBeCloseTo(RENDER_BASE.corners.NW[0], 2);
     expect(placed.y).toBeCloseTo(-RENDER_BASE.corners.NW[1], 2);
   });

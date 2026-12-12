@@ -16,6 +16,9 @@ import { Logs } from './views/Logs.tsx';
 import { ProjectHome } from './views/ProjectHome.tsx';
 import { Projects } from './views/Projects.tsx';
 import { Quiz } from './views/Quiz.tsx';
+import { RoverProvider } from './rover-context.tsx';
+import { RoverPill } from './views/RoverPill.tsx';
+import { RoverWizard } from './views/RoverWizard.tsx';
 
 function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
@@ -127,7 +130,7 @@ function deskCurrent(route: Route, href: string): boolean {
 function DesktopNav({ route }: { route: Route }) {
   return (
     <nav className="desktop-nav no-print" aria-label="Desktop">
-      <p className="brand">Field Helper</p>
+      <p className="brand">Civcorp Field</p>
       {DESK_LINKS.map((item) => (
         <a key={item.href} href={item.href} aria-current={deskCurrent(route, item.href) ? 'page' : undefined}>
           {item.label}
@@ -166,9 +169,10 @@ function Shell() {
           <a className="kicker kicker-link" href="#/project">
             {projectLabel(project)}
           </a>
-          <a className="brand" href="#/">Field Helper</a>
+          <a className="brand" href="#/">Civcorp Field</a>
         </div>
         <div className="row">
+          <RoverPill compact />
           <a className="btn small" href="#/more">
             More
           </a>
@@ -244,5 +248,10 @@ function Shell() {
 }
 
 export default function App() {
-  return <Shell />;
+  return (
+    <RoverProvider>
+      <Shell />
+      <RoverWizard />
+    </RoverProvider>
+  );
 }

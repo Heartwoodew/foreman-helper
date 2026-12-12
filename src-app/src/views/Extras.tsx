@@ -11,8 +11,11 @@ import { buildBackup } from '../lib/storage.ts';
 import { convert, UNIT_GROUPS, gradeToPercent, percentToGrade } from '../lib/units.ts';
 import { parseLooseNumber, formatNumber } from '../lib/number.ts';
 import { useAppState, restoreIntoApp } from '../state-context.tsx';
+import { useRover } from '../rover-context.tsx';
+import { requestTrimbleImport } from '../lib/import-store.ts';
 
 export function MoreHome() {
+  const { openWizard } = useRover();
   const links = [
     ['#/projects', 'Projects', 'The site you are on. Logs, the diary and the forecast follow it.'],
     ['#/account', 'Account', 'Sign in to keep records with you. The phone still works without an account.'],
@@ -33,7 +36,15 @@ export function MoreHome() {
       <div>
         <p className="kicker">More</p>
         <h1>Site office</h1>
-        <p>Checklists, a units converter, hours, and a backup you can email to yourself.</p>
+        <p>Checklists, the rover, a Trimble import, hours, and a backup you can email to yourself.</p>
+      </div>
+      <div className="row">
+        <button type="button" className="btn primary" onClick={openWizard}>
+          SPS985 setup
+        </button>
+        <button type="button" className="btn" onClick={requestTrimbleImport}>
+          Import Trimble folder
+        </button>
       </div>
       {links.map(([href, title, blurb]) => (
         <a key={href} className="list-link" href={href}>

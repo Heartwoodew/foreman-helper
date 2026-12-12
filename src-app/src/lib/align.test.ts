@@ -16,7 +16,8 @@ import {
   shiftAlignment,
   TEVIOT_SITE,
 } from './align.ts';
-import { lotFit } from './cadastre.ts';
+import { LOT_9006_LOCAL_RING, LOT_9006_WGS84 } from './cadastre.ts';
+import { horizontalMetres } from './mga.ts';
 import { pitKind } from './survey.ts';
 
 describe('plan alignment', () => {
@@ -34,22 +35,18 @@ describe('plan alignment', () => {
     expect(east.longitude).toBeGreaterThan(align.longitude);
   });
 
-  it('fits lot 9006 with one similarity and reports each corner', () => {
-    const fit = lotFit();
-    expect(fit.similarity.scale).toBeGreaterThan(1.1);
-    expect(fit.similarity.scale).toBeLessThan(1.4);
-    expect(fit.rms).toBeGreaterThan(4);
-    expect(fit.rms).toBeLessThan(8);
-    const byName = Object.fromEntries(fit.corners.map((corner) => [corner.name, corner.metres]));
-    expect(byName.SW).toBeGreaterThan(6);
-    expect(byName.SW).toBeLessThan(12);
-    expect(byName.NE).toBeLessThan(4);
+  it('uses the MGA2020 zone 56 grid with no scale or rotation', () => {
     const align = defaultAlignment(bounds);
-    expect(align.metresPerUnit).toBeCloseTo(fit.similarity.scale, 6);
-    expect(align.rotation).toBeCloseTo(fit.similarity.rotation, 4);
-    const north = localToLatLng(align.anchorE, align.anchorN + 100, align);
-    expect(north.latitude).toBeGreaterThan(align.latitude);
-    expect(TEVIOT_SITE.latitude).toBeCloseTo(-27.733068, 5);
+    expect(align.metresPerUnit).toBe(1);
+    expect(align.rotation).toBe(0);
+    expect(TEVIOT_SITE.latitude).toBeCloseTo(-27.7332992, 5);
+    expect(TEVIOT_SITE.longitude).toBeCloseTo(152.9862474, 5);
+    for (let index = 0; index < LOT_9006_LOCAL_RING.length; index += 1) {
+      const [e, n] = LOT_9006_LOCAL_RING[index];
+      const wgs = localToLatLng(e, n, align);
+      const [lon, lat] = LOT_9006_WGS84[index];
+      expect(horizontalMetres(wgs.latitude, wgs.longitude, lat, lon)).toBeLessThan(0.2);
+    }
   });
 
   it('nudges the drawing east on the imagery', () => {

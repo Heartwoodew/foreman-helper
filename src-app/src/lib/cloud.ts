@@ -39,6 +39,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { dataUrlToBlob, blobToDataUrl } from './blob.ts';
+import { joinChunks } from './chunks.ts';
 import { googleSignInUsesRedirect, LOCAL_PHOTO_NOTE, photoFitsInCloud } from './merge.ts';
 import { healStoredState } from './projects.ts';
 import { emptyState, normaliseState, type AppState } from './state.ts';
@@ -159,6 +160,41 @@ function ensureFirestore(): Firestore {
     }
   }
   return firestore;
+}
+
+export async function saveImportChunks(uid: string, id: string, meta: Record<string, unknown>, chunks: string[]): Promise<void> {
+  const database = ensureFirestore();
+  await setDoc(doc(database, 'users', uid, 'imports', id), { ...meta, chunkCount: chunks.length, updatedAt: new Date().toISOString() });
+  for (let index = 0; index < chunks.length; index += 1) {
+    await setDoc(doc(database, 'users', uid, 'imports', id, 'parts', String(index)), { text: chunks[index] });
+  }
+}
+
+export async function loadImportChunks(uid: string): Promise<{ id: string; chunks: string[] }[]> {
+  const database = ensureFirestore();
+  const snaps = await getDocs(collection(database, 'users', uid, 'imports'));
+  const datasets: { id: string; chunks: string[] }[] = [];
+  for (const item of snaps.docs) {
+    const count = Number((item.data() as { chunkCount?: unknown }).chunkCount ?? 0);
+    const chunks: string[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const part = await getDoc(doc(database, 'users', uid, 'imports', item.id, 'parts', String(index)));
+      const text = part.exists() ? (part.data() as { text?: unknown }).text : '';
+      chunks.push(typeof text === 'string' ? text : '');
+    }
+    if (joinChunks(chunks)) datasets.push({ id: item.id, chunks });
+  }
+  return datasets;
+}
+
+export async function deleteImportChunks(uid: string, id: string): Promise<void> {
+  const database = ensureFirestore();
+  const parent = await getDoc(doc(database, 'users', uid, 'imports', id));
+  const count = parent.exists() ? Number((parent.data() as { chunkCount?: unknown }).chunkCount ?? 0) : 0;
+  for (let index = 0; index < count; index += 1) {
+    await deleteDoc(doc(database, 'users', uid, 'imports', id, 'parts', String(index)));
+  }
+  if (parent.exists()) await deleteDoc(parent.ref);
 }
 
 export function watchAuth(onChange: (user: AccountUser | null) => void): () => void {
@@ -397,6 +433,13 @@ export function openUserCloud(
       await deleteUidPhoto(uid, id);
     },
     async deleteAll() {
+      const imports = await getDocs(collection(database, 'users', uid, 'imports'));
+      for (const item of imports.docs) {
+        const count = Number((item.data() as { chunkCount?: unknown }).chunkCount ?? 0);
+        for (let index = 0; index < count; index += 1) {
+          await deleteDoc(doc(database, 'users', uid, 'imports', item.id, 'parts', String(index))).catch(() => undefined);
+        }
+      }
       const photos = await getDocs(collection(database, 'users', uid, 'photos'));
       const contractors = await getDocs(collection(database, 'users', uid, 'contractors'));
       const jobs = await getDocs(collection(database, 'users', uid, 'jobs'));
@@ -405,6 +448,7 @@ export function openUserCloud(
       const refs = [
         stateRef,
         placeRef,
+        ...imports.docs.map((item) => item.ref),
         ...photos.docs.map((item) => item.ref),
         ...contractors.docs.map((item) => item.ref),
         ...jobs.docs.map((item) => item.ref),

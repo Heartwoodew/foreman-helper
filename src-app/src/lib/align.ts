@@ -1,4 +1,4 @@
-import { lotFit } from './cadastre.ts';
+import { localToWgs, mgaToWgs, wgsToMga, LOCAL_OFFSET_E, LOCAL_OFFSET_N } from './mga.ts';
 import type { Bounds } from './survey.ts';
 
 /** How the local setout (metres, +N north, +E east) sits on the ground. */
@@ -14,43 +14,60 @@ export type Alignment = {
 
 const METRES_PER_DEGREE = 111_320;
 
-/** Centre of lot 9006, the project pin. */
+/** DCDB centroid of lot 9006, the project pin. */
 export const TEVIOT_SITE = {
-  latitude: -27.733068,
-  longitude: 152.986189,
+  latitude: -27.7332992,
+  longitude: 152.9862474,
 };
 
+/** Sheet origin shared with the Blender ground. The grid itself does not depend on it. */
+export const GRID_ANCHOR_E = 8642.352593231662;
+export const GRID_ANCHOR_N = 32336.87635620036;
+
 export function defaultAlignment(_bounds: Bounds): Alignment {
-  const fit = lotFit();
+  const wgs = localToWgs(GRID_ANCHOR_E, GRID_ANCHOR_N);
   return {
-    anchorE: fit.similarity.anchorE,
-    anchorN: fit.similarity.anchorN,
-    latitude: fit.similarity.latitude,
-    longitude: fit.similarity.longitude,
-    rotation: fit.similarity.rotation,
-    metresPerUnit: fit.similarity.scale,
+    anchorE: GRID_ANCHOR_E,
+    anchorN: GRID_ANCHOR_N,
+    latitude: wgs.latitude,
+    longitude: wgs.longitude,
+    rotation: 0,
+    metresPerUnit: 1,
   };
 }
 
+/**
+ * Local metres to WGS84 through MGA2020 zone 56.
+ * A saved nudge still scales and rotates around the anchor, then shifts the
+ * anchor's latitude and longitude. With the default alignment that nudge is zero.
+ */
 export function localToLatLng(e: number, n: number, align: Alignment): { latitude: number; longitude: number } {
   const dx = (e - align.anchorE) * align.metresPerUnit;
   const dy = (n - align.anchorN) * align.metresPerUnit;
   const rot = (align.rotation * Math.PI) / 180;
   const north = dy * Math.cos(rot) - dx * Math.sin(rot);
   const east = dy * Math.sin(rot) + dx * Math.cos(rot);
-  const latitude = align.latitude + north / METRES_PER_DEGREE;
-  const longitude = align.longitude + east / (METRES_PER_DEGREE * Math.cos((align.latitude * Math.PI) / 180));
-  return { latitude, longitude };
+  const nudge = anchorNudgeMetres(align);
+  return mgaToWgs(align.anchorE + LOCAL_OFFSET_E + east + nudge.east, align.anchorN + LOCAL_OFFSET_N + north + nudge.north);
 }
 
 export function latLngToLocal(latitude: number, longitude: number, align: Alignment): { e: number; n: number } {
-  const north = (latitude - align.latitude) * METRES_PER_DEGREE;
-  const east = (longitude - align.longitude) * METRES_PER_DEGREE * Math.cos((align.latitude * Math.PI) / 180);
+  const mga = wgsToMga(latitude, longitude);
+  const nudge = anchorNudgeMetres(align);
+  const east = mga.e - (align.anchorE + LOCAL_OFFSET_E) - nudge.east;
+  const north = mga.n - (align.anchorN + LOCAL_OFFSET_N) - nudge.north;
   const rot = (align.rotation * Math.PI) / 180;
-  const dy = north * Math.cos(rot) + east * Math.sin(rot);
   const dx = east * Math.cos(rot) - north * Math.sin(rot);
+  const dy = north * Math.cos(rot) + east * Math.sin(rot);
   const scale = align.metresPerUnit || 1;
   return { e: align.anchorE + dx / scale, n: align.anchorN + dy / scale };
+}
+
+function anchorNudgeMetres(align: Alignment): { east: number; north: number } {
+  const exact = localToWgs(align.anchorE, align.anchorN);
+  const north = (align.latitude - exact.latitude) * METRES_PER_DEGREE;
+  const east = (align.longitude - exact.longitude) * METRES_PER_DEGREE * Math.cos((exact.latitude * Math.PI) / 180);
+  return { east, north };
 }
 
 export function shiftAlignment(align: Alignment, eastMetres: number, northMetres: number): Alignment {
