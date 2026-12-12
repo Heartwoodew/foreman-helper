@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export function TextField({
   label,
@@ -145,6 +146,44 @@ export function Icon({ name }: { name: 'home' | 'diary' | 'map' | 'work' | 'phot
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path fill="currentColor" d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z" />
     </svg>
+  );
+}
+
+export function ModalFrame({
+  onClose,
+  label,
+  labelledBy,
+  className = '',
+  children,
+}: {
+  onClose: () => void;
+  label?: string;
+  labelledBy?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div className="modal-back" role="presentation" onClick={onClose}>
+      <div
+        className={`modal ${className}`.trim()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        aria-labelledby={labelledBy}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body,
   );
 }
 

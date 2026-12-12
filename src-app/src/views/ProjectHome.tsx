@@ -15,6 +15,7 @@ import {
 import { nudgeOffset, offsetIsMoved, offsetSummary, rotateOffset, scaleOffset, ZERO_OFFSET, type OverlayOffset } from '../lib/align.ts';
 import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_SHEET } from '../lib/earthworks.ts';
 import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, projectOffset, resolvedAlignment, savePrefs, withProjectOffset, type BackdropId, type MapPrefs } from '../lib/mapprefs.ts';
+import { MapOptionsSheet } from './MapChrome.tsx';
 import { collectGallery } from '../lib/gallery.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
 import { withPlanPositions } from '../lib/planframe.ts';
@@ -117,6 +118,8 @@ function Folder({
   const [openPhoto, setOpenPhoto] = useState<string | null>(null);
   const [controlId, setControlId] = useState<string | null>(null);
   const [visualsOpen, setVisualsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [searchFocus, setSearchFocus] = useState(false);
   const [importOpen, setImportOpen] = useState(() => {
     try {
       return sessionStorage.getItem('ffh-open-import') === '1';
@@ -199,6 +202,25 @@ function Folder({
   function setBackdrop(id: BackdropId) {
     updatePrefs({ ...prefsRef.current, backdrop: id, satellite: id === 'satellite', renderBase: id === 'topdown' || id === 'cutfill' });
   }
+  function openOptions(search = false) {
+    setSearchFocus(search);
+    setOptionsOpen(true);
+  }
+  function closeOptions() {
+    setOptionsOpen(false);
+    setSearchFocus(false);
+  }
+  const layerCount =
+    OVERLAY_GROUPS.filter((group) => visible(group.id)).length +
+    PLAN_SHEETS.filter((sheet) => prefs.sheets[sheet.id]).length +
+    ARCOS_LAYERS.filter((layer) => prefs.arcos[layer.id]).length +
+    (prefs.showPlan ? 1 : 0);
+  const mapActions = {
+    optionsOpen,
+    onOptions: () => openOptions(false),
+    onSearch: () => openOptions(true),
+    layerCount,
+  };
   const stormLines = survey.lines.filter((line) => line.group === 'stormwater');
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
@@ -215,38 +237,29 @@ function Folder({
     return { mgaE: mga.e, mgaN: mga.n, rl: null, label: 'Photo pin' };
   })();
 
+  const overlay = (
+    <OverlayPanel
+      prefs={prefs}
+      stormLines={stormLines.map((line) => line.id)}
+      selectedLine={selectedLine}
+      onSelectLine={setSelectedLine}
+      visible={visible}
+      onChange={updatePrefs}
+      aligning={aligning}
+      offset={offset}
+      onAlign={() => setAligning((value) => !value)}
+      onNudge={(east, north) => editOffset((current) => nudgeOffset(current, east, north))}
+      onRotate={(delta) => editOffset((current) => rotateOffset(current, delta))}
+      onScale={(factor) => editOffset((current) => scaleOffset(current, factor))}
+      onReset={() => editOffset(() => ZERO_OFFSET)}
+      focusSearch={searchFocus}
+    />
+  );
+
   return (
-    <div className="stack">
-      <a className="back" href="#/">
-        Home
-      </a>
-      <header>
-        <p className="kicker">Project</p>
-        <h1>{project.name}</h1>
-        <p>
-          {[project.client, project.place || 'No site address', project.number ? `No. ${project.number}` : '']
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </header>
-      <div className={native3d ? 'project-stage scene-3d' : 'project-stage'}>
-      {native3d ? null : (
-      <OverlayPanel
-        prefs={prefs}
-        stormLines={stormLines.map((line) => line.id)}
-        selectedLine={selectedLine}
-        onSelectLine={setSelectedLine}
-        visible={visible}
-        onChange={updatePrefs}
-        aligning={aligning}
-        offset={offset}
-        onAlign={() => setAligning((value) => !value)}
-        onNudge={(east, north) => editOffset((current) => nudgeOffset(current, east, north))}
-        onRotate={(delta) => editOffset((current) => rotateOffset(current, delta))}
-        onScale={(factor) => editOffset((current) => scaleOffset(current, factor))}
-        onReset={() => editOffset(() => ZERO_OFFSET)}
-      />
-      )}
+    <div className="map-shell">
+      <div className="map-page">
+      <div className={native3d ? 'project-stage map-bleed scene-3d' : 'project-stage map-bleed'}>
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
           structures={framed}
@@ -288,6 +301,7 @@ function Folder({
           onVisuals={() => setVisualsOpen(true)}
           viewMode="2d"
           onViewMode={chooseMode}
+          {...mapActions}
         />
       ) : null}
       {mode === '2d' && !showSatellite ? (
@@ -332,11 +346,12 @@ function Folder({
           onVisuals={() => setVisualsOpen(true)}
           viewMode="2d"
           onViewMode={chooseMode}
+          {...mapActions}
         />
       ) : null}
       {native3d ? (
         <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
-          <NativeSiteMap onMode={chooseMode} pin={marker} onImport={() => setImportOpen(true)} onVisuals={() => setVisualsOpen(true)} />
+          <NativeSiteMap onMode={chooseMode} pin={marker} optionsOpen={optionsOpen} onOptions={() => openOptions(false)} onSearch={() => openOptions(true)} />
         </Suspense>
       ) : null}
       {mode === '3d' && !native3d ? (
@@ -350,10 +365,54 @@ function Folder({
             activeIds={active}
             onPipe={(id) => setPick({ kind: 'pipe', id })}
             onShowPlan={() => chooseMode('2d')}
+            {...mapActions}
           />
         </Suspense>
       ) : null}
+      {controlId || selectedLevel || selectedPit || selectedPipe || photoId ? (
+        <div className="map-inspect">
+          {controlId ? <ArcosReadout stringId={controlId} onClose={() => setControlId(null)} /> : null}
+          {selectedLevel ? (
+            <LevelCard
+              pin={selectedLevel}
+              href={`#/logs/diary/${logs.find((record) => record.heights?.some((pin) => pin.id === selectedLevel.id))?.id ?? 'today'}`}
+              onClose={() => setLevelId(null)}
+            />
+          ) : null}
+          {selectedPit ? <StructureCard row={selectedPit} logs={logsForStructure(logs, selectedPit.id)} /> : null}
+          {selectedPipe ? <PipeCard pipe={selectedPipe} byId={byId} logs={logsForLine(logs, selectedPipe.line)} /> : null}
+          {photoId ? <PhotoSpot id={photoId} /> : null}
+        </div>
+      ) : null}
       </div>
+      </div>
+      <MapOptionsSheet open={optionsOpen} onClose={closeOptions}>
+        <div id="map-options-slot" />
+        <div id="map-options-extra" />
+        {overlay}
+        <div className="row">
+          <button type="button" className="btn" onClick={() => { closeOptions(); setImportOpen(true); }}>
+            Import Trimble folder
+          </button>
+          <button type="button" className="btn" onClick={() => { closeOptions(); setVisualsOpen(true); }}>
+            3D site visuals
+          </button>
+        </div>
+        <ArcosNotes layers={prefs.arcos} />
+      </MapOptionsSheet>
+      <section className="map-dossier">
+      <a className="back" href="#/">
+        Home
+      </a>
+      <header>
+        <p className="kicker">Project</p>
+        <h1>{project.name}</h1>
+        <p>
+          {[project.client, project.place || 'No site address', project.number ? `No. ${project.number}` : '']
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </header>
       <p className={flagged.length > 0 ? 'callout warn' : 'fine'}>
         {flagged.length > 0
           ? `${flagged.length} pits are highlighted. The plan pixel and the long-section setout disagree by more than 4.5 m.`
@@ -391,19 +450,7 @@ function Folder({
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}
-      {controlId ? <ArcosReadout stringId={controlId} onClose={() => setControlId(null)} /> : null}
-      <ArcosNotes layers={prefs.arcos} />
-      {selectedLevel ? (
-        <LevelCard
-          pin={selectedLevel}
-          href={`#/logs/diary/${logs.find((record) => record.heights?.some((pin) => pin.id === selectedLevel.id))?.id ?? 'today'}`}
-          onClose={() => setLevelId(null)}
-        />
-      ) : null}
-      {selectedPit ? <StructureCard row={selectedPit} logs={logsForStructure(logs, selectedPit.id)} /> : null}
-      {selectedPipe ? <PipeCard pipe={selectedPipe} byId={byId} logs={logsForLine(logs, selectedPipe.line)} /> : null}
       {visible('photos') && !showSatellite ? <p className="fine">Photo locations sit on the satellite view.</p> : null}
-      {photoId ? <PhotoSpot id={photoId} /> : null}
       {openPhoto ? <OpenedPhoto id={openPhoto} onClose={() => setOpenPhoto(null)} /> : null}
       <section className="stack">
         <h2>Overall plan</h2>
@@ -458,6 +505,7 @@ function Folder({
       <a className="btn" href={`#/projects/${project.id}`}>
         Edit project details
       </a>
+      </section>
       <SiteVisuals
         open={visualsOpen}
         onClose={() => setVisualsOpen(false)}
@@ -721,6 +769,7 @@ function OverlayPanel({
   onRotate,
   onScale,
   onReset,
+  focusSearch = false,
 }: {
   prefs: MapPrefs;
   stormLines: string[];
@@ -735,6 +784,7 @@ function OverlayPanel({
   onRotate: (delta: number) => void;
   onScale: (factor: number) => void;
   onReset: () => void;
+  focusSearch?: boolean;
 }) {
   function toggleGroup(id: string) {
     onChange({ ...prefs, groups: { ...prefs.groups, [id]: !visible(id) } });
@@ -772,7 +822,22 @@ function OverlayPanel({
         <button type="button" className={`btn small ${prefs.backdrop === 'satellite' ? 'primary' : ''}`} aria-pressed={prefs.backdrop === 'satellite'} onClick={() => onChange({ ...prefs, backdrop: 'satellite', satellite: true })}>
           Imagery
         </button>
+        <button type="button" className={`btn small ${prefs.backdrop === 'none' ? 'primary' : ''}`} aria-pressed={prefs.backdrop === 'none'} onClick={() => onChange({ ...prefs, backdrop: 'none', renderBase: false, satellite: false })}>
+          Grid
+        </button>
       </div>
+      <label className="field">
+        <span>Sheet opacity {Math.round(prefs.opacity * 100)}%</span>
+        <input
+          className="opacity"
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(prefs.opacity * 100)}
+          aria-label="Sheet opacity"
+          onChange={(event) => onChange({ ...prefs, opacity: Number(event.target.value) / 100 })}
+        />
+      </label>
       <div className="layer-bar" aria-label="Arcos layers">
         {ARCOS_LAYERS.map((layer) => (
           <button
@@ -802,7 +867,7 @@ function OverlayPanel({
           {aligning ? <AlignPad offset={offset} onNudge={onNudge} onRotate={onRotate} onScale={onScale} onReset={onReset} /> : null}
         </div>
       ) : null}
-      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} onToggleSheet={toggleSheet} />
+      <PipeSelector lines={stormLines} prefs={prefs} selectedLine={selectedLine} visible={visible} onChange={onChange} onSelectLine={onSelectLine} onToggleSheet={toggleSheet} focusSearch={focusSearch} />
       {visible('earthworks') ? <EarthworksLegend /> : null}
     </section>
   );
@@ -830,6 +895,7 @@ function PipeSelector({
   onChange,
   onSelectLine,
   onToggleSheet,
+  focusSearch = false,
 }: {
   lines: string[];
   prefs: MapPrefs;
@@ -838,8 +904,17 @@ function PipeSelector({
   onChange: (next: MapPrefs) => void;
   onSelectLine: (id: string | null) => void;
   onToggleSheet: (id: string) => void;
+  focusSearch?: boolean;
 }) {
   const [query, setQuery] = useState('');
+  const [keyOpen, setKeyOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!focusSearch) return;
+    setKeyOpen(true);
+    const timer = window.setTimeout(() => searchRef.current?.focus(), 40);
+    return () => window.clearTimeout(timer);
+  }, [focusSearch]);
   const needle = query.trim().toLowerCase();
   const shown = lines.filter((id) => !needle || id.toLowerCase().includes(needle));
   const sheets = PLAN_SHEETS.filter((sheet) => !needle || sheet.label.toLowerCase().includes(needle) || sheet.id.toLowerCase().includes(needle));
@@ -850,12 +925,12 @@ function PipeSelector({
     onChange({ ...prefs, lines: next });
   }
   return (
-    <details className="tuck">
+    <details className="tuck" open={keyOpen} onToggle={(event) => setKeyOpen(event.currentTarget.open)}>
       <summary>
         Site key
         <span className="fine">{lineCount + sheets.length}</span>
       </summary>
-      <input value={query} placeholder="Search lines and sheets" aria-label="Search pipe lines and drawing sheets" onChange={(event) => setQuery(event.target.value)} />
+      <input ref={searchRef} value={query} placeholder="Search lines and sheets" aria-label="Search pipe lines and drawing sheets" onChange={(event) => setQuery(event.target.value)} />
       {selectedLine ? (
         <p className="fine">
           {selectedLine} is selected. Other runs are dimmed.{' '}

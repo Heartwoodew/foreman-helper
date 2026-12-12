@@ -6,7 +6,8 @@ import { MAP_SHEETS, type BackdropId } from '../lib/mapprefs.ts';
 import { pitIsFlagged } from '../lib/pits.ts';
 import type { SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
-import { MapChrome } from './MapChrome.tsx';
+import { useRover } from '../rover-context.tsx';
+import { MAP_ATTRIBUTION, MapHud } from './MapChrome.tsx';
 import { hitMetres, nearestWorkTarget } from '../lib/workpick.ts';
 import {
   pitKind,
@@ -57,11 +58,12 @@ export function SiteMap({
   showLevels = true,
   showImports = true,
   onLevel,
-  onBackdrop,
-  onImport,
-  onVisuals,
   viewMode,
   onViewMode,
+  optionsOpen = false,
+  onOptions,
+  onSearch,
+  layerCount = 0,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -97,11 +99,16 @@ export function SiteMap({
   onVisuals?: () => void;
   viewMode?: '2d' | '3d';
   onViewMode?: (mode: '2d' | '3d') => void;
+  optionsOpen?: boolean;
+  onOptions?: () => void;
+  onSearch?: () => void;
+  layerCount?: number;
 }) {
   const bounds = surveyBounds(structures);
   const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
   const [tool, setTool] = useState<'move' | 'box'>('move');
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const { fix } = useRover();
   const viewRef = useRef(view);
   viewRef.current = view;
   const drag = useRef<{
@@ -305,10 +312,46 @@ export function SiteMap({
       )
     : [];
 
+  function zoomBy(factor: number) {
+    setView((prev) => {
+      if (!prev) return prev;
+      const cx = prev.minE + prev.w / 2;
+      const cy = prev.minN + prev.h / 2;
+      const w = Math.max(20, prev.w * factor);
+      const h = Math.max(20, prev.h * factor);
+      return { minE: cx - w / 2, minN: cy - h / 2, w, h };
+    });
+  }
+  function resetView() {
+    if (bounds) setView(viewFrom(bounds));
+  }
+  function locate() {
+    if (fix.localE == null || fix.localN == null || !view) {
+      resetView();
+      return;
+    }
+    const w = Math.max(36, view.w * 0.28);
+    const h = Math.max(36, view.h * 0.28);
+    setView({ minE: fix.localE - w / 2, minN: fix.localN - h / 2, w, h });
+  }
+
   return (
     <div className="map-frame">
-      {onBackdrop && onImport && onVisuals ? (
-        <MapChrome backdrop={backdrop} onBackdrop={onBackdrop} onImport={onImport} onVisuals={onVisuals} viewMode={viewMode} onViewMode={onViewMode} />
+      {onOptions && onViewMode && viewMode ? (
+        <MapHud
+          mode={viewMode}
+          onMode={onViewMode}
+          onSearch={onSearch}
+          layerCount={layerCount}
+          optionsOpen={optionsOpen}
+          onOptions={onOptions}
+          onLocate={locate}
+          locateLabel={fix.kind === 'off' ? 'Locate' : 'Rover'}
+          onZoomIn={() => zoomBy(0.72)}
+          onZoomOut={() => zoomBy(1.4)}
+          onReset={resetView}
+          attribution={MAP_ATTRIBUTION}
+        />
       ) : null}
       <svg
         ref={svgRef}
@@ -419,18 +462,16 @@ export function SiteMap({
           </g>
         )) : null}
       </svg>
-      <div className="row map-tools">
-        <button type="button" className="btn small" onClick={() => bounds && setView(viewFrom(bounds))}>
-          Whole site
-        </button>
-        {mode === 'mark' ? (
+      {mode === 'browse' ? null : (
+        <div className="row map-tools">
+          <button type="button" className="btn small" onClick={() => setView(viewFrom(bounds))}>
+            Whole site
+          </button>
           <button type="button" className={`btn small ${tool === 'box' ? 'primary' : ''}`} onClick={() => setTool(tool === 'box' ? 'move' : 'box')}>
             {tool === 'box' ? 'Drawing a box' : 'Draw a box'}
           </button>
-        ) : (
-          <span className="fine">Pinch to zoom. Drag to move. Tap a pit or pipe.</span>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

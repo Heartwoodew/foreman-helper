@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ModalFrame } from '../components/ui.tsx';
 import { buildDataset, dropImport, loadLocalImports, publishImport, pullSharedImports, type SiteDataset } from '../lib/import-store.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
@@ -72,9 +73,8 @@ export function TrimbleImport({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
-    <div className="modal-back" role="presentation" onClick={onClose}>
-      <div className="modal sheet" role="dialog" aria-labelledby="import-title" onClick={(event) => event.stopPropagation()}>
-        <div className="row spread">
+    <ModalFrame className="sheet" labelledBy="import-title" onClose={onClose}>
+        <div className="modal-head row spread">
           <div>
             <p className="kicker">Siteworks / SCS900</p>
             <h2 id="import-title">Import Trimble folder</h2>
@@ -83,6 +83,7 @@ export function TrimbleImport({ open, onClose }: { open: boolean; onClose: () =>
             Close
           </button>
         </div>
+        <div className="modal-body">
         <p className="fine">Choose a project folder on this Samsung tablet or on a desktop. CSV, DXF, LandXML, JXL and CAL are read on the device. Nothing is uploaded until you save.</p>
         <div className="row">
           <button type="button" className="btn primary" onClick={() => void pickFolder()}>
@@ -159,8 +160,8 @@ export function TrimbleImport({ open, onClose }: { open: boolean; onClose: () =>
             ))}
           </div>
         ) : null}
-      </div>
-    </div>
+        </div>
+    </ModalFrame>
   );
 }
 

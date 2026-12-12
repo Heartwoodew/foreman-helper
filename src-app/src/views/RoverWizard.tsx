@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ModalFrame } from '../components/ui.tsx';
 import { DEFAULT_POLE_M, LEFEBURE_PLAY, SPS_PAGE, SPS_PASSWORD, SPS_USER, SPS_WIFI_KEY, SPS_WIFI_SSID, fixLabel } from '../lib/rover.ts';
 import { useRover } from '../rover-context.tsx';
 
@@ -35,9 +36,8 @@ export function RoverWizard() {
   }
 
   return (
-    <div className="modal-back" role="presentation" onClick={closeWizard}>
-      <div className="modal sheet" role="dialog" aria-labelledby="rover-title" onClick={(event) => event.stopPropagation()}>
-        <div className="row spread">
+    <ModalFrame className="sheet" labelledBy="rover-title" onClose={closeWizard}>
+        <div className="modal-head row spread">
           <div>
             <p className="kicker">Trimble SPS985</p>
             <h2 id="rover-title">Rover setup</h2>
@@ -46,6 +46,7 @@ export function RoverWizard() {
             Close
           </button>
         </div>
+        <div className="modal-body">
         <ol className="stepper">
           {STEPS.map((label, index) => (
             <li key={label} className={index === step ? 'on' : index < step ? 'done' : ''}>
@@ -108,8 +109,8 @@ export function RoverWizard() {
             </button>
           )}
         </div>
-      </div>
-    </div>
+        </div>
+    </ModalFrame>
   );
 }
 

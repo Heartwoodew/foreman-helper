@@ -147,6 +147,15 @@ function Shell() {
   const accountLabel = !authReady ? 'Account' : user ? user.email?.split('@')[0] || 'Signed in' : 'Sign in';
   const tab = tabFor(route);
   const printing = route.page === 'logs' && route.print;
+  const mapFocus = route.page === 'project' && route.panel === 'map';
+
+  function cycleTheme() {
+    update((prev) => {
+      const index = THEME_ORDER.indexOf(prev.settings.theme);
+      const theme = THEME_ORDER[(index + 1) % THEME_ORDER.length] ?? 'earth';
+      return { ...prev, settings: { ...prev.settings, theme } };
+    });
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -159,7 +168,7 @@ function Shell() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={mapFocus ? 'app map-focus' : 'app'}>
       <a className="skip no-print" href="#content">
         Skip to content
       </a>
@@ -171,27 +180,29 @@ function Shell() {
           </a>
           <a className="brand" href="#/">Civcorp Field</a>
         </div>
-        <div className="row">
+        <div className="topbar-actions">
           <RoverPill compact />
-          <a className="btn small" href="#/more">
-            More
-          </a>
-          <a className="account-chip" href="#/account">
-            {accountLabel}
-          </a>
-          <button
-            type="button"
-            className="btn small"
-            onClick={() =>
-              update((prev) => {
-                const index = THEME_ORDER.indexOf(prev.settings.theme);
-                const theme = THEME_ORDER[(index + 1) % THEME_ORDER.length] ?? 'earth';
-                return { ...prev, settings: { ...prev.settings, theme } };
-              })
-            }
-          >
-            {THEME_LABEL[state.settings.theme]}
-          </button>
+          <div className="topbar-secondary">
+            <a className="btn small" href="#/more">
+              More
+            </a>
+            <a className="account-chip" href="#/account">
+              {accountLabel}
+            </a>
+            <button type="button" className="btn small" onClick={cycleTheme}>
+              {THEME_LABEL[state.settings.theme]}
+            </button>
+          </div>
+          <details className="topbar-overflow">
+            <summary>Menu</summary>
+            <div className="topbar-overflow-panel">
+              <a href="#/more">More</a>
+              <a href="#/account">{accountLabel}</a>
+              <button type="button" onClick={cycleTheme}>
+                Theme: {THEME_LABEL[state.settings.theme]}
+              </button>
+            </div>
+          </details>
         </div>
       </header>
       <ProjectSiteSync />
