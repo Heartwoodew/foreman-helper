@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
-import { sniffKind, type ExportDay, type ExportShot, type LogExportDoc, type ShotSlot } from './logexport.ts';
+import { sniffKind, type ExportDay, type ExportShot, type LogExportDoc, type ShotSlot, type SummaryFigure, type SummaryRow } from './logexport.ts';
 
 /** A file the PDF can embed. Bytes for photos should already be resized. */
 export type PdfAsset = {
@@ -27,6 +27,8 @@ const BOX = rgb(0.95, 0.92, 0.86);
 const PAPER = rgb(0.985, 0.975, 0.96);
 const WHITE = rgb(1, 1, 1);
 const MISS = rgb(0.9, 0.86, 0.8);
+const ISSUE = rgb(0.58, 0.28, 0.14);
+const HEAD = rgb(0.9, 0.86, 0.78);
 
 type Draw = {
   pdf: PDFDocument;
@@ -93,17 +95,89 @@ function openPage(ctx: Draw, continued: boolean): void {
 }
 
 function drawSummary(ctx: Draw): void {
-  const body = ctx.doc.summary.flatMap((line) => wrap(pdfSafe(line), ctx.font, 10, CONTENT_W - 24));
-  const height = 36 + body.length * 13;
-  ensure(ctx, height + 8);
-  const top = ctx.y + 6;
-  ctx.page.drawRectangle({ x: MARGIN, y: top - height, width: CONTENT_W, height, color: BOX });
-  ctx.page.drawRectangle({ x: MARGIN, y: top - height, width: 4, height, color: RULE });
-  paint(ctx.page, 'Summary', MARGIN + 12, top - 16, 9, ctx.bold, MUTED);
-  body.forEach((line, index) => {
-    paint(ctx.page, line, MARGIN + 12, top - 32 - index * 13, 10, ctx.font, INK);
+  const summary = ctx.doc.summary;
+  if (summary.figures.length === 0 && summary.rows.length === 0 && !summary.note) return;
+  paint(ctx.page, 'Summary', MARGIN, ctx.y, 9, ctx.bold, MUTED);
+  ctx.y -= 16;
+  drawFigures(ctx, summary.figures);
+  if (summary.note) paragraph(ctx, summary.note, 11, ctx.font, INK);
+  if (summary.rows.length > 0) drawWeekTable(ctx, summary.rows);
+  ctx.y -= 6;
+}
+
+function drawFigures(ctx: Draw, figures: SummaryFigure[]): void {
+  if (figures.length === 0) return;
+  const gap = 8;
+  const boxW = (CONTENT_W - gap * (figures.length - 1)) / figures.length;
+  const boxH = 52;
+  ensure(ctx, boxH + 4);
+  const top = ctx.y;
+  figures.forEach((figure, index) => {
+    const x = MARGIN + index * (boxW + gap);
+    ctx.page.drawRectangle({ x, y: top - boxH, width: boxW, height: boxH, color: BOX });
+    paint(ctx.page, figure.label, x + 8, top - 16, 8, ctx.bold, MUTED);
+    const tone = figure.tone === 'issue' ? ISSUE : figure.tone === 'muted' ? MUTED : INK;
+    paint(ctx.page, figure.value, x + 8, top - 38, 16, ctx.bold, tone);
   });
-  ctx.y = top - height - 18;
+  ctx.y = top - boxH - 18;
+}
+
+function drawWeekTable(ctx: Draw, rows: SummaryRow[]): void {
+  const columns: { title: string; width: number; key: keyof SummaryRow; issue?: boolean }[] = [
+    { title: 'Day', width: 64, key: 'day' },
+    { title: 'Crew', width: 102, key: 'crew' },
+    { title: 'Plant', width: 88, key: 'plant' },
+    { title: 'Work', width: 124, key: 'work' },
+    { title: 'Weather', width: 62, key: 'weather' },
+    { title: 'Issues', width: 0, key: 'issues', issue: true },
+  ];
+  const used = columns.reduce((sum, column) => sum + column.width, 0);
+  columns[5].width = CONTENT_W - used;
+  const drawHeader = () => {
+    const headerH = 20;
+    ensure(ctx, headerH + 24);
+    const top = ctx.y;
+    ctx.page.drawRectangle({ x: MARGIN, y: top - headerH, width: CONTENT_W, height: headerH, color: HEAD });
+    let x = MARGIN;
+    for (const column of columns) {
+      paint(ctx.page, column.title, x + 4, top - 13, 8, ctx.bold, MUTED);
+      x += column.width;
+    }
+    ctx.y = top - headerH;
+  };
+  drawHeader();
+  rows.forEach((rowItem, index) => {
+    const cells = columns.map((column) => {
+      const raw = column.key === 'hasIssue' ? '' : String(rowItem[column.key] || (column.issue ? 'None' : '—'));
+      return wrap(pdfSafe(raw), ctx.font, 8, Math.max(12, column.width - 8));
+    });
+    const lineCount = Math.max(...cells.map((lines) => lines.length), 1);
+    const rowH = lineCount * 12 + 12;
+    if (ctx.y - rowH < BOTTOM) {
+      openPage(ctx, true);
+      drawHeader();
+    }
+    const top = ctx.y;
+    if (index % 2 === 1) {
+      ctx.page.drawRectangle({ x: MARGIN, y: top - rowH, width: CONTENT_W, height: rowH, color: rgb(1, 0.99, 0.97) });
+    }
+    let x = MARGIN;
+    columns.forEach((column, columnIndex) => {
+      const color = column.issue ? (rowItem.hasIssue ? ISSUE : MUTED) : INK;
+      cells[columnIndex]?.forEach((line, lineIndex) => {
+        paint(ctx.page, line, x + 4, top - 14 - lineIndex * 12, 8, ctx.font, color);
+      });
+      x += column.width;
+    });
+    ctx.page.drawLine({
+      start: { x: MARGIN, y: top - rowH },
+      end: { x: MARGIN + CONTENT_W, y: top - rowH },
+      thickness: 0.4,
+      color: RULE,
+    });
+    ctx.y = top - rowH;
+  });
+  ctx.y -= 18;
 }
 
 async function drawDay(ctx: Draw, day: ExportDay, assets: Map<string, PdfAsset>): Promise<void> {
@@ -121,9 +195,9 @@ async function drawDay(ctx: Draw, day: ExportDay, assets: Map<string, PdfAsset>)
   row(ctx, 'Crew', day.crew);
   row(ctx, 'Plant', day.plant);
   row(ctx, 'Work', day.work);
-  row(ctx, 'Pits and lines', day.pits);
+  row(ctx, 'Pits and lines', day.pits.join(', '));
   row(ctx, 'Notes', day.notes);
-  row(ctx, 'Issues', day.issues);
+  row(ctx, 'Issues', day.issues.join('; '), 'issue');
   row(ctx, 'Deliveries', day.deliveries);
   row(ctx, 'Visitors', day.visitors);
   row(ctx, 'Also recorded', day.also);
@@ -131,7 +205,7 @@ async function drawDay(ctx: Draw, day: ExportDay, assets: Map<string, PdfAsset>)
   const documents = day.shots.filter((shot) => shot.slot !== 'photo');
   if (documents.length === 0) return;
   heading(ctx, 'Documents');
-    for (const slot of ['prestart', 'costing', 'other'] as const) {
+  for (const slot of ['prestart', 'costing', 'other'] as const) {
     const group = documents.filter((shot) => shot.slot === slot);
     if (group.length === 0) continue;
     const onlyPdf = group.every((shot) => {
@@ -266,19 +340,20 @@ function slotTitle(slot: ShotSlot): string {
   return 'Other records';
 }
 
-function row(ctx: Draw, label: string, value: string | string[]): void {
+function row(ctx: Draw, label: string, value: string | string[], tone: 'plain' | 'issue' = 'plain'): void {
   const source = Array.isArray(value) ? value : value.split('\n');
-  const lines = source.flatMap((item) => wrap(pdfSafe(item), ctx.font, 10.5, CONTENT_W - LABEL_W - 8)).filter(Boolean);
+  const lines = source.flatMap((item) => wrap(pdfSafe(item), ctx.font, 11, CONTENT_W - LABEL_W - 8)).filter(Boolean);
   if (lines.length === 0) return;
-  const leading = 14;
-  if (lines.length * leading < 160) ensure(ctx, lines.length * leading);
+  const leading = 16;
+  const color = tone === 'issue' ? ISSUE : INK;
+  if (lines.length * leading < 180) ensure(ctx, lines.length * leading);
   lines.forEach((line, index) => {
     ensure(ctx, leading);
     if (index === 0) paint(ctx.page, label, MARGIN, ctx.y, 9, ctx.bold, MUTED);
-    paint(ctx.page, line, MARGIN + LABEL_W, ctx.y, 10.5, ctx.font, INK);
+    paint(ctx.page, line, MARGIN + LABEL_W, ctx.y, 11, ctx.font, color);
     ctx.y -= leading;
   });
-  ctx.y -= 3;
+  ctx.y -= 6;
 }
 
 function heading(ctx: Draw, label: string): void {

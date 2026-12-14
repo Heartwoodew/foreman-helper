@@ -34,8 +34,13 @@ export type ExportDay = {
   weather: string;
   crew: string[];
   plant: string[];
+  /** Confirmed crew hours, when the roster stored a number. */
+  crewHours: number;
+  /** Confirmed plant hours, when the roster stored a number. */
+  plantHours: number;
   hours: string;
   work: string;
+  /** Deduped pit ids and line names, already short enough for one line. */
   pits: string[];
   notes: string;
   issues: string[];
@@ -46,6 +51,29 @@ export type ExportDay = {
   also: string[];
 };
 
+export type SummaryFigure = {
+  label: string;
+  value: string;
+  tone?: 'plain' | 'issue' | 'muted';
+};
+
+export type SummaryRow = {
+  day: string;
+  crew: string;
+  plant: string;
+  work: string;
+  weather: string;
+  issues: string;
+  hasIssue: boolean;
+};
+
+export type LogSummary = {
+  figures: SummaryFigure[];
+  /** One row per day worked. Empty on a single-day export. */
+  rows: SummaryRow[];
+  note: string;
+};
+
 export type LogExportDoc = {
   mode: ExportMode;
   jobName: string;
@@ -54,7 +82,7 @@ export type LogExportDoc = {
   from: string;
   to: string;
   rangeLabel: string;
-  summary: string[];
+  summary: LogSummary;
   days: ExportDay[];
   pdfName: string;
   zipName: string;
@@ -225,27 +253,85 @@ function extensionFor(type: string): string {
   return 'bin';
 }
 
-function summarise(mode: ExportMode, days: ExportDay[], from: string, to: string): string[] {
+function summarise(mode: ExportMode, days: ExportDay[], from: string, to: string): LogSummary {
   const worked = days.filter((day) => day.worked);
+  const span = mode === 'week' ? eachDate(from, to).length : 1;
+  const figures = headlineFigures(worked, span);
   if (mode === 'day') {
-    const day = days[0];
-    if (!day || !day.worked) return [`${formatLogDate(from)}. No records for this day.`];
-    return [dayLine(day)];
+    return {
+      figures: figures.filter((figure) => figure.label !== 'Days worked'),
+      rows: [],
+      note: worked.length === 0 ? `${formatLogDate(from)}. No records for this day.` : '',
+    };
   }
-  const span = `${formatLogDate(from)} to ${formatLogDate(to)}`;
-  if (worked.length === 0) return [`${span}. No records this week.`];
-  const names = worked.map((day) => formatLogDate(day.date)).join(', ');
-  return [`Days worked: ${worked.length} of ${eachDate(from, to).length} (${names}).`, ...worked.map(dayLine)];
+  const range = `${formatLogDate(from)} to ${formatLogDate(to)}`;
+  return {
+    figures,
+    rows: worked.map(summaryRow),
+    note: worked.length === 0 ? `${range}. No records this week.` : '',
+  };
 }
 
-function dayLine(day: ExportDay): string {
-  const crew = day.crew.length ? day.crew.join(', ') : 'none recorded';
-  const machines = day.plant.length ? day.plant.join(', ') : 'none recorded';
-  const work = day.work || 'not recorded';
-  const pits = day.pits.length ? day.pits.join(', ') : 'none recorded';
-  const weather = day.weather || 'not recorded';
-  const issues = day.issues.length ? day.issues.join('; ') : 'none';
-  return `${formatLogDate(day.date)}. Crew: ${crew}. Machines: ${machines}. Work: ${work}. Pits/lines: ${pits}. Weather: ${weather}. Issues: ${issues}.`;
+function headlineFigures(days: ExportDay[], span: number): SummaryFigure[] {
+  const crew = days.reduce((sum, day) => sum + day.crewHours, 0);
+  const plant = days.reduce((sum, day) => sum + day.plantHours, 0);
+  const issues = days.reduce((sum, day) => sum + day.issues.length, 0);
+  const metres = chainageMetres(days.map((day) => day.work));
+  const pits = new Set(days.flatMap((day) => day.pits.filter((token) => !token.startsWith('line ')))).size;
+  const figures: SummaryFigure[] = [{ label: 'Days worked', value: `${days.length}/${span || 1}` }];
+  if (crew > 0) figures.push({ label: 'Crew', value: `${trimHours(crew)} h` });
+  if (plant > 0) figures.push({ label: 'Plant', value: `${trimHours(plant)} h` });
+  const progress: SummaryFigure | null =
+    metres > 0 ? { label: 'Chainage', value: `${trimHours(metres)} m` } : pits > 0 ? { label: 'Pits', value: String(pits) } : null;
+  if (progress && figures.length < 4) figures.push(progress);
+  const issueFigure: SummaryFigure = { label: 'Issues', value: String(issues), tone: issues > 0 ? 'issue' : 'muted' };
+  if (issues > 0 && figures.length >= 4) figures.pop();
+  if (figures.length < 4) figures.push(issueFigure);
+  return figures.slice(0, 4);
+}
+
+function summaryRow(day: ExportDay): SummaryRow {
+  return {
+    day: shortDay(day.date),
+    crew: briefPeople(day.crew) || '—',
+    plant: briefPeople(day.plant) || '—',
+    work: day.work || '—',
+    weather: day.weather || '—',
+    issues: day.issues.length ? day.issues.join('; ') : 'None',
+    hasIssue: day.issues.length > 0,
+  };
+}
+
+function briefPeople(lines: string[]): string {
+  return lines
+    .map((line) => {
+      const parts = line.split(',').map((part) => part.trim()).filter(Boolean);
+      if (parts.length === 0) return '';
+      const hours = parts.find((part) => /^\d+(?:\.\d+)?\s*h$/i.test(part));
+      return hours ? `${parts[0]} ${hours}` : parts[0];
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+function shortDay(iso: string): string {
+  return formatLogDate(iso).replace(/ \d{4}$/, '');
+}
+
+function chainageMetres(texts: string[]): number {
+  const seen = new Set<string>();
+  let total = 0;
+  const pattern = /\bch(?:ainage)?\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/gi;
+  for (const text of texts) {
+    for (const match of text.matchAll(pattern)) {
+      const key = `${match[1]}-${match[2]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const span = Number(match[2]) - Number(match[1]);
+      if (span > 0) total += span;
+    }
+  }
+  return total;
 }
 
 function buildDay(
@@ -283,7 +369,9 @@ function buildDay(
     weather,
     crew,
     plant,
-    hours,
+    crewHours: hours.crew,
+    plantHours: hours.plant,
+    hours: hours.text,
     work,
     pits,
     notes,
@@ -324,7 +412,7 @@ function people(record: LogRecord, kind: 'crew' | 'plant'): string[] {
   return splitLines(record.fields[kind] ?? '');
 }
 
-function hoursLine(records: LogRecord[]): string {
+function hoursLine(records: LogRecord[]): { text: string; crew: number; plant: number } {
   const spans: string[] = [];
   let crew = 0;
   let plant = 0;
@@ -349,43 +437,75 @@ function hoursLine(records: LogRecord[]): string {
     }
   }
   const totals: string[] = [];
-  if (crewAny) totals.push(`crew ${trimHours(crew)} h`);
-  if (plantAny) totals.push(`plant ${trimHours(plant)} h`);
-  return unique([...spans, ...totals]).join(', ');
+  if (crewAny) totals.push(`Crew ${trimHours(crew)} h`);
+  if (plantAny) totals.push(`Plant ${trimHours(plant)} h`);
+  return { text: unique([...spans, ...totals]).join(', '), crew, plant };
 }
 
 function workLine(diary: LogRecord[], others: { id: LogId; record: LogRecord }[]): string {
   const parts: string[] = [];
   for (const record of diary) {
-    const area = clean(record.fields.chainage ?? '');
-    if (area) parts.push(area);
-    const status = record.work?.status ? STATUS_LABEL[record.work.status] : '';
-    if (status) parts.push(status);
+    const area = tidyPlace(clean(record.fields.chainage ?? ''));
+    const status = record.work?.status ? STATUS_LABEL[record.work.status].toLowerCase() : '';
+    const piece = [area, status].filter(Boolean).join(' ');
+    if (piece) parts.push(piece);
   }
   for (const item of others) {
     if (item.id !== 'pipe') continue;
-    const line = shortRecord(item.id, item.record);
-    if (line) parts.push(line);
+    const phrase = pipePhrase(item.record);
+    if (phrase) parts.push(phrase);
   }
   return unique(parts).join('. ');
 }
 
+/** "Line 1J, ch 0-40" becomes "Line 1J ch 0-40". */
+function tidyPlace(text: string): string {
+  return text.replace(/,\s+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function pipePhrase(record: LogRecord): string {
+  const id = tidyPlace(record.fields.pipeId ?? '').replace(/\s+to\s+/gi, '-');
+  const bedding = tidyPlace(record.fields.bedding ?? '');
+  return [id, record.fields.dn ?? '', record.fields.grade ?? '', bedding].map((part) => clean(part)).filter(Boolean).join(', ');
+}
+
 function pitTags(diary: LogRecord[], photoMeta: Record<string, PhotoMeta>): string[] {
-  const tags = new Set<string>();
+  const pits = new Set<string>();
+  const lines = new Set<string>();
   const book = matchBook();
+  const add = (tag: string) => {
+    const text = tag.trim();
+    if (!text) return;
+    const trench = /^trench\s+(.+)$/i.exec(text);
+    if (trench) {
+      for (const id of trench[1].split(/[–—-]/)) if (id.trim()) pits.add(id.trim());
+      return;
+    }
+    const pit = /^pit\s+(.+)$/i.exec(text);
+    if (pit) {
+      pits.add(pit[1].trim());
+      return;
+    }
+    const line = /^line\s+(.+)$/i.exec(text);
+    if (line) {
+      lines.add(`line ${line[1].trim()}`);
+      return;
+    }
+    pits.add(text);
+  };
   for (const record of diary) {
     for (const id of record.photoIds) {
       const { match } = placeForPhoto(photoMeta[id], book.structures, book.pipes);
-      if (match) tags.add(diaryTag(match));
+      if (match) add(diaryTag(match));
     }
-    for (const id of record.work?.structureIds ?? []) if (id) tags.add(`pit ${id}`);
-    for (const id of record.work?.lineIds ?? []) if (id) tags.add(`line ${id}`);
+    for (const id of record.work?.structureIds ?? []) add(`pit ${id}`);
+    for (const id of record.work?.lineIds ?? []) add(`line ${id}`);
     for (const pin of record.pins ?? []) {
-      if (pin.structureId) tags.add(`pit ${pin.structureId}`);
-      if (pin.lineId) tags.add(`line ${pin.lineId}`);
+      if (pin.structureId) add(`pit ${pin.structureId}`);
+      if (pin.lineId) add(`line ${pin.lineId}`);
     }
   }
-  return [...tags].sort(pitOrder);
+  return [...[...pits].sort((a, b) => a.localeCompare(b)), ...[...lines].sort((a, b) => a.localeCompare(b))];
 }
 
 function issueLines(diary: LogRecord[], others: { id: LogId; record: LogRecord }[]): string[] {
@@ -497,22 +617,31 @@ function shortRecord(id: LogId, record: LogRecord): string {
   const config = logById(id);
   if (!config) return '';
   if (MONEY_KEY.test(config.title)) return '';
-  const parts: string[] = [];
   if (id === 'prestart') {
     const done = config.ticks.filter((tick) => record.ticks[tick.id]).length;
-    if (done > 0) parts.push(`${done} of ${config.ticks.length} checked`);
+    const notes = clean(record.notes);
+    const bits = [done > 0 ? `${done} of ${config.ticks.length} checked` : '', notes].filter(Boolean);
+    return bits.length ? `Prestart, ${bits.join(', ')}` : '';
   }
+  if (id === 'compaction') {
+    const ratio = fieldText(config, record, 'ratio');
+    const target = fieldText(config, record, 'target');
+    const bits = [fieldText(config, record, 'lot'), fieldText(config, record, 'location'), ratio && target ? `${ratio}, target ${target}` : ratio, fieldText(config, record, 'result')].filter(Boolean);
+    return bits.length ? `Compaction, ${bits.join(', ')}` : '';
+  }
+  const parts: string[] = [];
   for (const field of config.fields) {
     if (MONEY_KEY.test(field.key) || MONEY_KEY.test(field.label)) continue;
     if (id === 'traffic' && field.key === 'defects') continue;
+    if (field.key === 'crew') continue;
     const text = fieldText(config, record, field.key);
-    if (text) parts.push(field.key === 'crew' ? text : `${field.label}: ${text}`);
+    if (text) parts.push(text);
   }
   const notes = clean(record.notes);
   if (notes && id !== 'traffic') parts.push(notes);
   if (parts.length === 0 && record.photoIds.length === 0) return '';
-  if (parts.length === 0) return config.title;
-  return `${config.title}: ${parts.join(', ')}`;
+  const title = id === 'dewatering' ? 'Water' : id === 'ass' ? 'Lime' : id === 'traffic' ? 'Traffic' : config.title;
+  return parts.length ? `${title}, ${parts.join(', ')}` : title;
 }
 
 function fieldText(config: LogConfig, record: LogRecord, key: string): string {
@@ -525,7 +654,9 @@ function fieldText(config: LogConfig, record: LogRecord, key: string): string {
   if (option && (option.value === '' || option.label === 'Not set')) return '';
   const text = clean(option ? option.label : raw);
   if (!text) return '';
-  return field?.unit ? `${text} ${field.unit}` : text;
+  if (!field?.unit) return text;
+  if (field.unit === '%') return `${text}%`;
+  return `${text} ${field.unit}`;
 }
 
 function slotRank(slot: ShotSlot): number {
@@ -576,12 +707,6 @@ function unique(parts: string[]): string[] {
 function trimHours(value: number): string {
   const rounded = Math.round(value * 100) / 100;
   return String(rounded);
-}
-
-function pitOrder(a: string, b: string): number {
-  const rank = (value: string) => (value.startsWith('trench') ? 0 : value.startsWith('pit') ? 1 : 2);
-  const delta = rank(a) - rank(b);
-  return delta !== 0 ? delta : a.localeCompare(b);
 }
 
 function eachDate(from: string, to: string): string[] {
