@@ -454,6 +454,7 @@ function Editor({
     readingLock.current = true;
     setReading('Reading form…');
     setError('');
+    setHint('');
     try {
       const extract = await readFormPhoto(kind, file);
       const project = state.projects.find((item) => item.id === draftRef.current.projectId);
@@ -461,13 +462,16 @@ function Editor({
         ...state.crew.map((member) => ({ id: member.id, name: member.name, kind: 'crew' as const })),
         ...(project?.roster ?? []),
       ];
-      const fill = applyFormExtract(draftRef.current, extract, names, guard.current);
+      const fill = applyFormExtract(draftRef.current, extract, names, guard.current, { fromPrestart: kind === 'prestart' });
       if (fill.changes.length === 0) {
         setHint('Nothing new to fill. Fields you already wrote were left as they are.');
         return;
       }
-      updateDraft(fill.record);
+      updateDraft(fill.record, kind === 'prestart' ? 'keep' : 'now');
       setReview({ kind, changes: fill.changes, previous: fill.previous });
+      if (kind === 'prestart' && fill.changes.some((change) => change.id.startsWith('person:'))) {
+        setHint('Crew and machines from the prestart are tagged. Check them and remove any that do not belong.');
+      }
     } catch (error) {
       setError(formReadMessage(error));
     } finally {

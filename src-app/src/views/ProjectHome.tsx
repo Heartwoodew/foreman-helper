@@ -32,7 +32,6 @@ import { surveyBounds } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { ProjectGallery } from './Gallery.tsx';
-import { MergeProject } from './MergeProject.tsx';
 import { PhotoNoteEditor } from './PhotoNote.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
@@ -510,7 +509,6 @@ function Folder({
           New
         </a>
       </div>
-      <MergeProject sourceId={project.id} />
       {visible('catchments') ? (
         <p className="fine">Catchments {survey.catchments.join(', ')} are on OPW-C-411 and C-412. Boundaries are not set out here.</p>
       ) : null}

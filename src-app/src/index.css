@@ -498,6 +498,7 @@ th { font-size: 0.85rem; }
 .roster-name { min-width: 0; font-weight: 700; flex: 1; }
 .roster-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .roster-chip { margin-left: 36px; font-size: 0.68rem; line-height: 1.2; padding: 0 6px; border-width: 1px; }
+.person-chip .roster-chip { margin-left: 4px; }
 .roster-hours { min-height: 44px; min-width: 0; width: 100%; padding: 4px 6px; text-align: center; }
 .roster-icon {
   min-width: 44px;

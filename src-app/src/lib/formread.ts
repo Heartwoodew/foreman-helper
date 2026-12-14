@@ -16,7 +16,18 @@ const person = Schema.object({
   properties: {
     name: Schema.string({ description: 'Name as written on the form. Empty if the line is blank.' }),
     hours: Schema.string({ description: 'Hours worked, a start-finish range, or empty.' }),
-    notes: Schema.string({ description: 'Role, plant type, or other note. Empty if none.' }),
+    notes: Schema.string({ description: 'Role or other note that is not a rate or a price. Empty if none.' }),
+  },
+});
+
+const machine = Schema.object({
+  properties: {
+    name: Schema.string({ description: 'Machine as written. Empty if the line is blank.' }),
+    type: Schema.string({ description: 'Machine type only, such as excavator, roller, or tipper. Empty if it is not separate from the name.' }),
+    fleet: Schema.string({ description: 'Fleet or plant number as written. Empty if the form does not show one.' }),
+    rego: Schema.string({ description: 'Registration as written. Empty if the form does not show one.' }),
+    hours: Schema.string({ description: 'Hours on site, a start-finish range, or empty.' }),
+    notes: Schema.string({ description: 'A note that is not a rate or a price. Empty if none.' }),
   },
 });
 
@@ -26,25 +37,31 @@ const formSchema = Schema.object({
     weather: Schema.string({ description: 'Weather as written. Empty if none.' }),
     start: Schema.string({ description: 'Start time as HH:MM. Empty if none.' }),
     finish: Schema.string({ description: 'Finish time as HH:MM. Empty if none.' }),
-    crew: Schema.array({ items: person, description: 'People on the form.' }),
-    plant: Schema.array({ items: person, description: 'Machines and plant on the form.' }),
-    deliveries: Schema.array({ items: Schema.string(), description: 'Materials or deliveries. Empty strings omitted.' }),
-    work: Schema.string({ description: 'Work done, as written. Empty if none.' }),
+    crew: Schema.array({ items: person, description: 'People who signed or are named on the form.' }),
+    plant: Schema.array({ items: machine, description: 'Machines and plant on the form, with fleet number or registration when shown.' }),
+    deliveries: Schema.array({ items: Schema.string(), description: 'Materials or deliveries. Empty strings omitted. No prices.' }),
+    work: Schema.string({ description: 'Work done, as written. Empty if none. No prices.' }),
     area: Schema.string({ description: 'Chainage, lot, or area. Empty if none.' }),
     hazards: Schema.string({ description: 'Hazards or controls. Empty if none.' }),
     delays: Schema.string({ description: 'Delays, rain, or hold points. Empty if none.' }),
     visitors: Schema.string({ description: 'Visitors. Empty if none.' }),
-    notes: Schema.string({ description: 'Other notes. Empty if none.' }),
+    notes: Schema.string({ description: 'Other notes. Empty if none. No rates or prices.' }),
   },
 });
 
-function prompt(kind: FormKind): string {
+/** Instructions sent with the photo. Prices are refused so they never reach the diary. */
+export function formPrompt(kind: FormKind): string {
   const form = kind === 'prestart' ? 'a site prestart or daily sign-on' : 'a daily costing diary or day sheet';
+  const people =
+    kind === 'prestart'
+      ? 'Under crew, list every person who signed or is named on the prestart. Under plant, list every machine with its type, and the fleet number or registration when the form shows one.'
+      : 'People go under crew. Machines, trucks, and plant go under plant. Include a fleet number or registration when the form shows one.';
   return [
     `Read this photo of ${form} for a civil construction crew.`,
     'The form may be printed, handwritten, or both. Copy only what is on the page.',
-    'Do not guess a name, a time, or a number you cannot read. Leave that value empty.',
-    'People go under crew. Machines, trucks, and plant go under plant.',
+    'Do not guess a name, a time, a fleet number, or a registration you cannot read. Leave that value empty.',
+    people,
+    'Do not copy rates, prices, or dollar amounts.',
     'Hours can be a number or a start-finish range such as 7:00-15:30.',
     'Dates must be YYYY-MM-DD. Clock times must be HH:MM.',
     'Use empty strings and empty arrays when the form does not say.',
@@ -138,7 +155,7 @@ async function generateForm(modelName: string, kind: FormKind, image: { mimeType
       responseSchema: formSchema,
     },
   });
-  const result = await model.generateContent([prompt(kind), { type: 'inlineData', inlineData: image }]);
+  const result = await model.generateContent([formPrompt(kind), { type: 'inlineData', inlineData: image }]);
   return parseFormExtract(JSON.parse(result.response.text()));
 }
 
