@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { openEnvironmentCamera, requestCompassPermission } from '../lib/arsensors.ts';
+import { readArDemo } from '../lib/arview.ts';
 import type { LogRecord } from '../lib/state.ts';
 import {
   applySurvey,
@@ -41,8 +43,11 @@ import { ArcosNotes, ArcosReadout, ARCOS_LAYERS } from './ArcosMap.tsx';
 import { AlignPad } from './AlignPad.tsx';
 import { PlanFitBar } from './PlanFitBar.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
+import { ArLaunchProvider } from './ar-launch.tsx';
+import './ar-camera.css';
 
 const SiteView3D = lazy(() => import('./SiteView3D.tsx').then((mod) => ({ default: mod.SiteView3D })));
+const ArCamera = lazy(() => import('./ArCamera.tsx').then((mod) => ({ default: mod.ArCamera })));
 const NativeSiteMap = lazy(() => import('./NativeSiteMap.tsx').then((mod) => ({ default: mod.NativeSiteMap })));
 const JobMap3D = lazy(() => import('./JobMap3D.tsx').then((mod) => ({ default: mod.JobMap3D })));
 
@@ -151,6 +156,39 @@ function Folder({
   });
   const [imports, setImports] = useState<SiteDataset[]>(() => loadLocalImports());
   const [levelId, setLevelId] = useState<string | null>(null);
+  const [arStream, setArStream] = useState<MediaStream | null>(null);
+  const [arDemoOn, setArDemoOn] = useState(false);
+  const [arNote, setArNote] = useState('');
+  const arStreamRef = useRef<MediaStream | null>(null);
+  useEffect(() => () => {
+    arStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+  function closeAr() {
+    arStreamRef.current?.getTracks().forEach((track) => track.stop());
+    arStreamRef.current = null;
+    setArStream(null);
+    setArDemoOn(false);
+  }
+  function openAr() {
+    setArNote('');
+    if (readArDemo()) {
+      setArDemoOn(true);
+      return;
+    }
+    const compass = requestCompassPermission();
+    openEnvironmentCamera().then(
+      (stream) => {
+        void compass;
+        arStreamRef.current?.getTracks().forEach((track) => track.stop());
+        arStreamRef.current = stream;
+        setArStream(stream);
+      },
+      () => {
+        void compass;
+        setArNote('No camera on this device. The AR view needs the rear camera, so the map stays as it is.');
+      },
+    );
+  }
   useEffect(() => {
     try {
       sessionStorage.removeItem('ffh-open-import');
@@ -281,6 +319,7 @@ function Folder({
   );
 
   return (
+    <ArLaunchProvider onOpen={openAr}>
     <div className="map-shell">
       <div className="map-page">
       <div className={native3d || mode === 'ground' ? 'project-stage map-bleed scene-3d' : 'project-stage map-bleed'}>
@@ -590,7 +629,29 @@ function Folder({
           setImports(loadLocalImports());
         }}
       />
+      {arNote ? (
+        <div className="ar-fallback callout warn" role="status">
+          <strong>Camera unavailable</strong>
+          <p>{arNote}</p>
+          <button type="button" className="btn small" onClick={() => setArNote('')}>
+            Keep the map
+          </button>
+        </div>
+      ) : null}
+      {arDemoOn || arStream ? (
+        <Suspense fallback={<div className="ar-root"><p className="ar-opening">Opening the camera…</p></div>}>
+          <ArCamera
+            projectId={project.id}
+            structures={displayStructures}
+            pipes={survey.pipes}
+            lines={survey.lines}
+            stream={arStream}
+            onClose={closeAr}
+          />
+        </Suspense>
+      ) : null}
     </div>
+    </ArLaunchProvider>
   );
 }
 

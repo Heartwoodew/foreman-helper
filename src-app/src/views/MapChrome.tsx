@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ModalFrame } from '../components/ui.tsx';
+import { useArLaunch } from './ar-launch.tsx';
 
 export const MAP_ATTRIBUTION =
   'Imagery © Esri — Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Elevation: QLD Spatial / Logan LiDAR © State of Queensland (CC-BY 4.0).';
@@ -70,6 +71,7 @@ export function MapHud({
   attribution?: string;
 }) {
   const locateName = locateLabel === 'Rover' ? 'Fly to Rover' : locateLabel === 'Pin' ? 'Fly to pin' : 'Locate';
+  const openAr = useArLaunch();
   return (
     <>
       <div className="map-hud">
@@ -88,6 +90,11 @@ export function MapHud({
         </button>
       </div>
       <div className="map-fab">
+        {openAr ? (
+          <button type="button" className="hud-chip" onClick={openAr}>
+            AR view
+          </button>
+        ) : null}
         {views ? <ViewsControl views={views} /> : null}
         <button type="button" className="hud-chip" aria-label={locateName} onClick={onLocate}>
           <LocateGlyph />
