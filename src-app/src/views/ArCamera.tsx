@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { candidatePool, proposeAlignment, sightsFromHits, updateLock, type AlignLock } from '../lib/aralign.ts';
+import { detectSiteFeatures, type Frame } from '../lib/arvision.ts';
 import { wgsToLocal } from '../lib/mga.ts';
 import { rememberSample, watchGps, watchOrientation, type LiveGps, type LivePose } from '../lib/arsensors.ts';
 import {
@@ -14,6 +16,7 @@ import {
   headingLine,
   loadArCalibration,
   makeStand,
+  manualLocks,
   nudgeFromDrag,
   orderKnownPoints,
   pairHeadingOffset,
@@ -47,6 +50,8 @@ export function ArCamera({
   lines,
   stream,
   onClose,
+  preferredPitIds = [],
+  preferredLineIds = [],
 }: {
   projectId: string;
   structures: StructureRow[];
@@ -54,6 +59,9 @@ export function ArCamera({
   lines: SurveyLine[];
   stream: MediaStream | null;
   onClose: () => void;
+  /** Installed pits and lines, plus pits with a field correction. Empty means match any nearby design. */
+  preferredPitIds?: string[];
+  preferredLineIds?: string[];
 }) {
   const demo = useMemo(() => readArDemo(), []);
   const [cal, setCal] = useState<ArCalibration>(() => seedDemoStand(loadArCalibration(projectId), demo, buildArNetwork(structures, pipes, lines, []).points));
@@ -68,6 +76,9 @@ export function ArCamera({
   const [markE, setMarkE] = useState('');
   const [markN, setMarkN] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  const [autoLock, setAutoLock] = useState<AlignLock | null>(null);
+  const [autoNote, setAutoNote] = useState('Looking for a pit opening or a pipe in the trench.');
+  const [autoPaused, setAutoPaused] = useState(false);
   const [sampleCount, setSampleCount] = useState(0);
 
   const calRef = useRef(cal);
@@ -81,6 +92,11 @@ export function ArCamera({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const autoRef = useRef<AlignLock | null>(null);
+  const streakRef = useRef(0);
+  const pausedRef = useRef(false);
+  const scratchRef = useRef<HTMLCanvasElement | null>(null);
+  const preferredRef = useRef({ pits: preferredPitIds, lines: preferredLineIds });
 
   const network = useMemo(
     () => buildArNetwork(structures, pipes, lines, cal.marks),
@@ -93,6 +109,9 @@ export function ArCamera({
     calRef.current = cal;
     averagingRef.current = averaging;
     networkRef.current = network;
+    preferredRef.current = { pits: preferredPitIds, lines: preferredLineIds };
+    const usable = cal.autoAlign !== false && !autoPaused && autoLock && !manualLocks(cal);
+    autoRef.current = usable ? autoLock : null;
   });
 
   useEffect(() => {
@@ -193,8 +212,9 @@ export function ArCamera({
         return;
       }
       const local = wgsToLocal(fix.latitude, fix.longitude);
-      const user = placeUser(local.e, local.n, current);
-      const heading = viewHeading(pose.heading, current);
+      const shift = autoRef.current;
+      const user = placeUser(local.e, local.n, current, shift);
+      const heading = viewHeading(pose.heading, current, shift);
       const pitch = pose.heading == null && pose.pitch === 0 && !demo ? -8 : pose.pitch;
       const view = { heading, pitch, roll: pose.roll };
       scene?.setView(user.e, user.n, view, current.fovH);
@@ -216,6 +236,51 @@ export function ArCamera({
       scene?.dispose();
     };
   }, [tubeKey, demo]);
+
+  useEffect(() => {
+    const timer = window.setInterval(scanFrame, 450);
+    return () => window.clearInterval(timer);
+  }, [demo]);
+
+  function scanFrame() {
+    const current = calRef.current;
+    if (current.autoAlign === false || pausedRef.current) return;
+    if (manualLocks(current)) {
+      setAutoNote('Manual line-up is on. Auto-align stays off until you reset that nudge or stand.');
+      return;
+    }
+    const frame = grabCameraFrame(videoRef.current, backRef.current, scratchRef);
+    const host = stageRef.current;
+    const fix = gpsRef.current;
+    if (!frame || !host || !fix) {
+      setAutoNote('Looking. The camera picture is not ready yet.');
+      return;
+    }
+    const hits = detectSiteFeatures(frame);
+    const local = wgsToLocal(fix.latitude, fix.longitude);
+    const pose = poseRef.current;
+    const user = placeUser(local.e, local.n, current);
+    const heading = viewHeading(pose.heading, current);
+    const pitch = pose.heading == null && pose.pitch === 0 && !demo ? -8 : pose.pitch;
+    const view = { heading, pitch, roll: pose.roll };
+    const sights = sightsFromHits(hits, host.clientWidth, host.clientHeight, frame.width, frame.height, view, user, current.fovH);
+    const pool = candidatePool(networkRef.current, preferredRef.current.pits, preferredRef.current.lines);
+    const proposal = sights.length > 0 ? proposeAlignment(sights, pool) : null;
+    const decision = updateLock(autoRef.current, proposal, streakRef.current, Date.now());
+    streakRef.current = decision.streak;
+    if (decision.lock) autoRef.current = decision.lock;
+    setAutoLock(decision.lock);
+    setAutoNote(decision.held || proposal?.note || decision.lock?.note || 'Looking. No clear pit opening or straight pipe in the trench yet.');
+  }
+
+  function undoAuto() {
+    pausedRef.current = true;
+    setAutoPaused(true);
+    autoRef.current = null;
+    streakRef.current = 0;
+    setAutoLock(null);
+    setAutoNote('Auto-align undone. Turn it off and on to try again.');
+  }
 
   useEffect(() => {
     if (!averaging) return;
@@ -408,7 +473,15 @@ export function ArCamera({
             <span>{badge}</span>
           </button>
         ) : null}
+        {autoLock && cal.autoAlign !== false && !autoPaused && !manualLocks(cal) ? (
+          <div className="ar-badge">
+            <CheckIcon />
+            <span>Auto-aligned on {autoLock.label}</span>
+            <button type="button" onClick={undoAuto}>Undo</button>
+          </div>
+        ) : null}
         {heading ? <p className="ar-heading-note">{heading}</p> : null}
+        {cal.autoAlign !== false ? <p className="ar-compass-note">{autoNote}</p> : <p className="ar-compass-note">Auto-align is off.</p>}
         {!compass && !demo ? <p className="ar-compass-note">No compass. Use Aim here, or the heading slider.</p> : null}
         <p className="ar-approx">{GPS_NOTE}</p>
       </div>
@@ -511,6 +584,24 @@ export function ArCamera({
         <div className="ar-sheet stack">
           <h2>Line-up</h2>
           <p className="fine">{GPS_NOTE} The pipes are the design, not a survey of what is in the ground.</p>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={cal.autoAlign !== false}
+            onClick={() => {
+              const turningOn = cal.autoAlign === false;
+              if (turningOn) {
+                pausedRef.current = false;
+                setAutoPaused(false);
+              }
+              setCal((current) => ({ ...current, autoAlign: current.autoAlign === false }));
+            }}
+          >
+            Auto-align {cal.autoAlign === false ? 'Off' : 'On'}
+          </button>
+          <p className="fine">
+            Auto-align looks for a dark pit opening and a straight pipe in the trench. It is not a trained model. Glare, shade and a closed lid can fool it. A jump over 3 m or 15° waits until the same match holds.
+          </p>
           <ReferenceList cal={cal} now={now} onClear={() => setCal((current) => clearLineUp(current))} />
           {cal.stand ? (
             <button type="button" className="btn" onClick={() => setSheet('pair')}>
@@ -621,6 +712,37 @@ function paintBackdrop(canvas: HTMLCanvasElement | null, width: number, height: 
   const ratio = canvas.width / width;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   paintSiteBackdrop(ctx, width, height, image);
+}
+
+function grabCameraFrame(
+  video: HTMLVideoElement | null,
+  backdrop: HTMLCanvasElement | null,
+  scratchRef: { current: HTMLCanvasElement | null },
+): Frame | null {
+  const scratch = scratchRef.current ?? document.createElement('canvas');
+  scratchRef.current = scratch;
+  const ctx = scratch.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  let source: CanvasImageSource | null = null;
+  let width = 0;
+  let height = 0;
+  if (video && video.readyState >= 2 && video.videoWidth > 0) {
+    source = video;
+    width = video.videoWidth;
+    height = video.videoHeight;
+  } else if (backdrop && backdrop.width > 2 && backdrop.height > 2) {
+    source = backdrop;
+    width = backdrop.width;
+    height = backdrop.height;
+  }
+  if (!source || width < 2 || height < 2) return null;
+  const targetW = 160;
+  const targetH = Math.max(1, Math.round((height * targetW) / width));
+  scratch.width = targetW;
+  scratch.height = targetH;
+  ctx.drawImage(source, 0, 0, targetW, targetH);
+  const image = ctx.getImageData(0, 0, targetW, targetH);
+  return { width: targetW, height: targetH, data: image.data };
 }
 
 function clampNudge(value: number): number {

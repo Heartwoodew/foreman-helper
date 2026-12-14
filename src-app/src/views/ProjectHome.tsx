@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { preferredTargets } from '../lib/aralign.ts';
 import { openEnvironmentCamera, requestCompassPermission } from '../lib/arsensors.ts';
 import { readArDemo } from '../lib/arview.ts';
 import type { LogRecord } from '../lib/state.ts';
@@ -647,6 +648,8 @@ function Folder({
             lines={survey.lines}
             stream={arStream}
             onClose={closeAr}
+            preferredPitIds={preferredTargets(displayStructures, logs).pits}
+            preferredLineIds={preferredTargets(displayStructures, logs).lines}
           />
         </Suspense>
       ) : null}

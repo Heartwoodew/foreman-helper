@@ -92,6 +92,8 @@ export type ArCalibration = {
   headingNudge: number;
   fovH: number;
   marks: SurveyMark[];
+  /** Camera tries to line itself up on pits and pipes it can see. On unless turned off. */
+  autoAlign: boolean;
 };
 
 export type ArPit = {
@@ -106,6 +108,7 @@ export type ArPit = {
 
 export type ArRun = {
   id: string;
+  line: string;
   group: string;
   css: string;
   hex: number;
@@ -155,6 +158,7 @@ export function emptyCalibration(): ArCalibration {
     headingNudge: 0,
     fovH: DEFAULT_FOV_H,
     marks: [],
+    autoAlign: true,
   };
 }
 
@@ -502,13 +506,21 @@ export function headingSource(cal: ArCalibration): { kind: 'aim' | 'pair'; offse
   return null;
 }
 
-export function viewHeading(compass: number | null, cal: ArCalibration): number {
+export type AutoShift = { offsetE: number; offsetN: number; headingOffset: number };
+
+/** A stand, an aim, or a finger nudge wins over the camera's own line-up. */
+export function manualLocks(cal: ArCalibration): boolean {
+  return Boolean(cal.stand || cal.aim || cal.pair || Math.hypot(cal.nudgeE, cal.nudgeN) > 0.2 || Math.abs(cal.headingNudge) > 0.5);
+}
+
+export function viewHeading(compass: number | null, cal: ArCalibration, auto?: AutoShift | null): number {
   const source = headingSource(cal);
-  return wrap360((compass ?? 0) + (source?.offset ?? 0) + cal.headingNudge);
+  const autoHeading = !manualLocks(cal) && auto ? auto.headingOffset : 0;
+  return wrap360((compass ?? 0) + (source?.offset ?? 0) + cal.headingNudge + autoHeading);
 }
 
 /** GPS local metres, then the stand offset, then a rotation about the first point, then the finger nudge. */
-export function placeUser(gpsE: number, gpsN: number, cal: ArCalibration): { e: number; n: number } {
+export function placeUser(gpsE: number, gpsN: number, cal: ArCalibration, auto?: AutoShift | null): { e: number; n: number } {
   let east = gpsE;
   let north = gpsN;
   if (cal.stand) {
@@ -519,6 +531,9 @@ export function placeUser(gpsE: number, gpsN: number, cal: ArCalibration): { e: 
       east = cal.stand.anchorE + shifted.e;
       north = cal.stand.anchorN + shifted.n;
     }
+  } else if (auto && !manualLocks(cal)) {
+    east += auto.offsetE;
+    north += auto.offsetN;
   }
   return {
     e: east + clamp(cal.nudgeE, -NUDGE_LIMIT_M, NUDGE_LIMIT_M),
@@ -605,6 +620,7 @@ export function buildArNetwork(
     const colour = pipeColour(group);
     runs.push({
       id: pipe.id,
+      line: pipe.line,
       group,
       css: colour.css,
       hex: colour.hex,
@@ -834,6 +850,7 @@ function normaliseCalibration(value: Partial<ArCalibration>): ArCalibration {
     headingNudge: wrapSigned(finite(value.headingNudge, 0) ?? 0),
     fovH: clamp(finite(value.fovH, DEFAULT_FOV_H) ?? DEFAULT_FOV_H, 40, 90),
     marks: asMarks(value.marks),
+    autoAlign: value.autoAlign !== false,
   };
 }
 
