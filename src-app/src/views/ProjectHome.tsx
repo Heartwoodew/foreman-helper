@@ -20,6 +20,7 @@ import { EARTHWORKS_BANDS, EARTHWORKS_NOTES, EARTHWORKS_QUANTITIES, EARTHWORKS_S
 import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, projectOffset, resolvedAlignment, savePrefs, withProjectOffset, type BackdropId, type MapPrefs } from '../lib/mapprefs.ts';
 import { MapOptionsSheet } from './MapChrome.tsx';
 import { collectGallery } from '../lib/gallery.ts';
+import { pinsForPhotos } from '../lib/georef.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
 import { CORRECTION_NOTE, locatedStructures } from '../lib/corrections.ts';
 import { applyAcceptedFits, movedGhosts, proposePlanFits, readyTransforms } from '../lib/geofit.ts';
@@ -234,15 +235,29 @@ function Folder({
         .map((record) => ({ id: record.id, box: record.work!.box!, latest: record.id === latest?.id })),
     [logs, latest?.id],
   );
-  const pins = useMemo(
-    () =>
-      logs.flatMap((record) =>
-        (record.pins ?? [])
-          .filter((pin) => pin.e != null && pin.n != null)
-          .map((pin) => ({ id: pin.photoId, e: pin.e as number, n: pin.n as number, photoId: pin.photoId })),
-      ),
-    [logs],
-  );
+  const pins = useMemo(() => {
+    const merged = new Map<string, { id: string; e: number; n: number; photoId: string; tag?: string }>();
+    for (const record of logs) {
+      for (const pin of record.pins ?? []) {
+        if (pin.e == null || pin.n == null) continue;
+        merged.set(pin.photoId, { id: pin.photoId, e: pin.e, n: pin.n, photoId: pin.photoId });
+      }
+    }
+    const shots = Object.entries(state.photoMeta)
+      .filter(([, meta]) => meta.projectId === project.id)
+      .map(([id, meta]) => ({ id, meta }));
+    for (const pin of pinsForPhotos(shots, displayStructures, survey.pipes)) {
+      const existing = merged.get(pin.photoId);
+      merged.set(pin.photoId, {
+        id: pin.photoId,
+        e: pin.e,
+        n: pin.n,
+        photoId: pin.photoId,
+        tag: pin.tag || existing?.tag,
+      });
+    }
+    return [...merged.values()];
+  }, [logs, state.photoMeta, project.id, displayStructures, survey.pipes]);
   const gallery = useMemo(() => collectGallery(state.logs, state.photoMeta, project.id), [state.logs, state.photoMeta, project.id]);
   const focus = useMemo(() => {
     const photo = gallery.find((item) => item.id === photoId && item.latitude != null && item.longitude != null);
@@ -427,7 +442,7 @@ function Folder({
             pin={marker}
             photoPins={pins.map((pin) => {
               const mga = toMga(pin.e, pin.n);
-              return { id: pin.photoId, mgaE: mga.e, mgaN: mga.n, label: 'Photo' };
+              return { id: pin.photoId, mgaE: mga.e, mgaN: mga.n, label: pin.tag || 'Photo' };
             })}
             onPhoto={setOpenPhoto}
             optionsOpen={optionsOpen}

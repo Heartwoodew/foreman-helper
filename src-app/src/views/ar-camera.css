@@ -74,12 +74,16 @@
 }
 .ar-title {
   flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.heading-source { background: #1d4ed8; }
 .ar-gps {
   display: inline-flex;
   align-items: center;

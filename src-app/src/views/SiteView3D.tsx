@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildingPads, controlStrings, designSamples, pavingRuns, retainingWalls, stormwaterGaps } from '../lib/arcos.ts';
 import { MAP_ATTRIBUTION, MapHud } from './MapChrome.tsx';
+import { headingCameraOffset } from '../lib/mappose.ts';
 import { useRover } from '../rover-context.tsx';
+import { useHeading } from '../heading-context.tsx';
+import { PoseChrome } from './PoseChrome.tsx';
 import { groundYawRadians, pipeModelScale, pipeRadiusMetres, planToScene, SHEET_ORIGIN_E, SHEET_ORIGIN_N } from '../lib/scene.ts';
 import { pitKind, placedStructures, type PipeRow, type StructureRow } from '../lib/survey.ts';
 
@@ -29,7 +32,7 @@ type SceneQuality = 'high' | 'phone';
 type SceneRig = {
   zoom: (direction: 1 | -1) => void;
   reset: () => void;
-  focus: (e: number, n: number) => void;
+  focus: (e: number, n: number, heading?: number | null, accuracy?: number | null) => void;
 };
 const QUALITY_KEY = 'ffh-scene-quality';
 
@@ -91,6 +94,9 @@ export function SiteView3D({
   const kick = useRef<(() => void) | null>(null);
   const rig = useRef<SceneRig | null>(null);
   const { fix } = useRover();
+  const pose = useHeading();
+  const navigate = useRef<(() => void) | null>(null);
+  navigate.current = () => pose.setFollow(false);
   const [quality, setQuality] = useState<SceneQuality>(readQuality);
   const [qualitySlot, setQualitySlot] = useState<HTMLElement | null>(null);
 
@@ -124,6 +130,7 @@ export function SiteView3D({
         rig,
         pins,
         pinPick,
+        navigate,
       });
     })();
 
@@ -139,9 +146,15 @@ export function SiteView3D({
     setQualitySlot(onShowPlan && optionsOpen ? document.getElementById('map-options-extra') : null);
   }, [onShowPlan, optionsOpen]);
 
+  useEffect(() => {
+    if (!pose.follow || fix.localE == null || fix.localN == null) return;
+    rig.current?.focus(fix.localE, fix.localN, pose.headingUp ? pose.heading : null, fix.accuracy);
+  }, [pose.follow, pose.headingUp, pose.heading, fix.localE, fix.localN, fix.accuracy]);
+
   function locate() {
+    pose.setFollow(true);
     if (fix.localE != null && fix.localN != null) {
-      rig.current?.focus(fix.localE, fix.localN);
+      rig.current?.focus(fix.localE, fix.localN, pose.headingUp ? pose.heading : null, fix.accuracy);
       return;
     }
     rig.current?.reset();
@@ -197,6 +210,7 @@ export function SiteView3D({
         />
       ) : null}
       <div ref={host} className="site-3d" />
+      <PoseChrome />
       {qualitySlot ? createPortal(qualityControl, qualitySlot) : null}
       {onShowPlan ? null : qualityControl}
     </div>
@@ -223,6 +237,7 @@ function mountScene(
     rig: { current: SceneRig | null };
     pins: { e: number; n: number; photoId: string }[];
     pinPick: { current: ((id: string) => void) | undefined };
+    navigate: { current: (() => void) | null };
   },
 ) {
   const { structures, pipes, visible, placed, models, activeKey, focusLine, quality } = input;
@@ -507,6 +522,7 @@ function mountScene(
   controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
   controls.maxPolarAngle = Math.PI / 2.05;
   controls.minDistance = 1.2;
+  controls.addEventListener('start', () => input.navigate.current?.());
   controls.maxDistance = span * 4;
 
   const started = performance.now();
@@ -565,11 +581,26 @@ function mountScene(
       controls.target.copy(mid);
       kickFrame();
     },
-    focus(e, n) {
+    focus(e, n, heading = null, accuracy = null) {
       intro = false;
       const spot = place(e, n);
       controls.target.set(spot.x, 0.6, spot.z);
-      camera.position.set(spot.x + 14, 12, spot.z + 16);
+      const off = headingCameraOffset(heading, 18, 12);
+      camera.position.set(spot.x + off.x, off.y, spot.z + off.z);
+      const radius = accuracy != null && accuracy > 0 ? accuracy : 0.35;
+      let ring = scene.getObjectByName('accuracy-ring') as THREE.Mesh | undefined;
+      if (!ring) {
+        ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.92, 1, 40),
+          new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.4, side: THREE.DoubleSide }),
+        );
+        ring.name = 'accuracy-ring';
+        ring.rotation.x = -Math.PI / 2;
+        scene.add(ring);
+      }
+      ring.scale.set(radius, radius, radius);
+      ring.position.set(spot.x, 0.15, spot.z);
+      ring.visible = true;
       kickFrame();
     },
   };

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { headingCameraOffset } from '../lib/mappose.ts';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import {
@@ -24,11 +25,13 @@ export type SceneHooks = {
   onPick: (pick: SitePick) => void;
   onTour: (playing: boolean) => void;
   onPhoto?: (id: string) => void;
+  onNavigate?: () => void;
 };
 
 export type SceneHandle = {
   flyToPreset: (key: string) => void;
   flyToPoint: (position: Vec3) => void;
+  holdPose: (position: Vec3, heading: number | null, accuracy: number | null) => void;
   nudgeZoom: (direction: 1 | -1) => void;
   setLayers: (layers: SiteLayers) => void;
   setMarker: (marker: { position: Vec3; label: string } | null) => void;
@@ -308,6 +311,7 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
     touring = false;
     if (controls) controls.autoRotate = false;
     if (stopTour) hooks.onTour(false);
+    hooks.onNavigate?.();
   }
 
   function flyToPreset(key: string) {
@@ -601,6 +605,37 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
         { x: lookTarget.x, y: lookTarget.y, z: lookTarget.z },
         { x: camera.up.x, y: camera.up.y, z: camera.up.z },
       );
+    },
+    holdPose(position, heading, accuracy) {
+      touringWanted = false;
+      touring = false;
+      fly = null;
+      if (controls) controls.autoRotate = false;
+      const target = new THREE.Vector3(position.x, position.y + 1.4, position.z);
+      lookTarget.copy(target);
+      const off = headingCameraOffset(heading, 28, 16);
+      camera.position.set(position.x + off.x, position.y + off.y, position.z + off.z);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(lookTarget);
+      if (controls) {
+        controls.target.copy(lookTarget);
+        controls.update();
+      }
+      const radius = accuracy != null && accuracy > 0 ? accuracy : 0.4;
+      let ring = scene.getObjectByName('accuracy-ring') as THREE.Mesh | undefined;
+      if (!ring) {
+        ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.92, 1, 48),
+          new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
+        );
+        ring.name = 'accuracy-ring';
+        ring.rotation.x = Math.PI / 2;
+        ring.raycast = () => undefined;
+        scene.add(ring);
+      }
+      ring.scale.set(radius, radius, radius);
+      ring.position.set(position.x, position.y + 0.25, position.z);
+      ring.visible = true;
     },
     flyToPoint(position) {
       touringWanted = false;

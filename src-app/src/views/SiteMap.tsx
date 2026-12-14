@@ -7,7 +7,11 @@ import { pitIsFlagged } from '../lib/pits.ts';
 import type { SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
 import { useRover } from '../rover-context.tsx';
+import { useHeading } from '../heading-context.tsx';
+import { orientPipes, registeredSheetIds } from '../lib/georef.ts';
+import { accuracyRadius, followFrame, panShift, svgHeadingRotation, worldFromView } from '../lib/mappose.ts';
 import { MAP_ATTRIBUTION, MapHud } from './MapChrome.tsx';
+import { PoseChrome } from './PoseChrome.tsx';
 import { hitMetres, nearestWorkTarget } from '../lib/workpick.ts';
 import {
   pitKind,
@@ -20,7 +24,7 @@ import {
   type WorkBox,
 } from '../lib/survey.ts';
 
-export type MapPin = { id: string; e: number; n: number; photoId: string };
+export type MapPin = { id: string; e: number; n: number; photoId: string; tag?: string };
 
 type View = { minE: number; minN: number; w: number; h: number };
 
@@ -112,7 +116,14 @@ export function SiteMap({
   const [tool, setTool] = useState<'move' | 'box'>('move');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const { fix } = useRover();
+  const pose = useHeading();
   const viewRef = useRef(view);
+  const spinRef = useRef(0);
+  const originRef = useRef<{ e: number; n: number } | null>(null);
+  const rotation = svgHeadingRotation(pose.heading, pose.headingUp);
+  const origin = fix.localE != null && fix.localN != null ? { e: fix.localE, n: fix.localN } : null;
+  spinRef.current = origin ? rotation : 0;
+  originRef.current = origin;
   viewRef.current = view;
   const drag = useRef<{
     pointer: number;
@@ -130,6 +141,11 @@ export function SiteMap({
   useEffect(() => {
     if (!view && bounds) setView(viewFrom(bounds));
   }, [bounds, view]);
+
+  useEffect(() => {
+    if (!pose.follow || fix.localE == null || fix.localN == null) return;
+    setView((prev) => followFrame(prev, fix.localE as number, fix.localN as number));
+  }, [pose.follow, fix.localE, fix.localN]);
 
   if (!bounds || !view) {
     return <p className="card">No setout coordinates on this plan yet. Add easting and northing in the levels table.</p>;
@@ -152,7 +168,10 @@ export function SiteMap({
     if (!rect || rect.width === 0) return { e: current.minE, n: current.minN };
     const u = (clientX - rect.left) / rect.width;
     const v = (clientY - rect.top) / rect.height;
-    return { e: current.minE + u * current.w, n: current.minN + (1 - v) * current.h };
+    const visual = { e: current.minE + u * current.w, n: current.minN + (1 - v) * current.h };
+    const spinOrigin = originRef.current;
+    if (!spinOrigin || !spinRef.current) return visual;
+    return worldFromView(visual.e, visual.n, spinOrigin.e, spinOrigin.n, spinRef.current);
   }
 
   function screenSlop(current: View) {
@@ -243,6 +262,7 @@ export function SiteMap({
     if (pointers.current.size >= 2 && pinch.current) {
       const [a, b] = [...pointers.current.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      pose.setFollow(false);
       const scale = pinch.current.dist / dist;
       const start = pinch.current.view;
       const w = clamp(start.w * scale, 20, 800);
@@ -256,7 +276,10 @@ export function SiteMap({
     if (!gesture || gesture.pointer !== event.pointerId) return;
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
-    if (Math.hypot(dx, dy) > 8) gesture.moved = true;
+    if (Math.hypot(dx, dy) > 8) {
+      gesture.moved = true;
+      pose.setFollow(false);
+    }
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
     if (gesture.box && mode === 'mark') {
@@ -267,9 +290,8 @@ export function SiteMap({
       setView((prev) => (prev ? { ...prev } : prev));
       return;
     }
-    const shiftE = (-dx / rect.width) * gesture.view.w;
-    const shiftN = (dy / rect.height) * gesture.view.h;
-    setView({ ...gesture.view, minE: gesture.view.minE + shiftE, minN: gesture.view.minN + shiftN });
+    const shift = panShift(dx, dy, rect.width, rect.height, gesture.view.w, gesture.view.h, spinRef.current);
+    setView({ ...gesture.view, minE: gesture.view.minE + shift.e, minN: gesture.view.minN + shift.n });
   }
 
   function onPointerUp(event: React.PointerEvent) {
@@ -329,13 +351,12 @@ export function SiteMap({
     if (bounds) setView(viewFrom(bounds));
   }
   function locate() {
-    if (fix.localE == null || fix.localN == null || !view) {
+    pose.setFollow(true);
+    if (fix.localE == null || fix.localN == null) {
       resetView();
       return;
     }
-    const w = Math.max(36, view.w * 0.28);
-    const h = Math.max(36, view.h * 0.28);
-    setView({ minE: fix.localE - w / 2, minN: fix.localN - h / 2, w, h });
+    setView((prev) => followFrame(prev, fix.localE as number, fix.localN as number));
   }
 
   return (
@@ -368,6 +389,7 @@ export function SiteMap({
         onPointerCancel={onPointerUp}
       >
         <rect x={view.minE} y={-(view.minN + view.h)} width={view.w} height={view.h} className="map-ground" />
+        <g transform={origin && rotation ? `rotate(${rotation} ${origin.e} ${-origin.n})` : undefined}>
         {(backdrop === 'topdown' || backdrop === 'cutfill') && renderBase ? <RenderBase href={backdrop === 'cutfill' ? CUTFILL_BASE.href : RENDER_BASE.href} /> : null}
         {showPlan || visible('earthworks') ? <SheetUnderlay sheets={showPlan ? sheets : {}} opacity={opacity ?? 0.5} bands={visible('earthworks')} /> : null}
         {showImports ? <ImportLayer datasets={imports} /> : null}
@@ -411,10 +433,9 @@ export function SiteMap({
               return <line key={`ghost-${pipe.id}`} x1={a.e} y1={-a.n} x2={b.e} y2={-b.n} className="pipe-ghost" />;
             })
           : null}
-        {shownPipes.map((pipe) => {
-          const a = byId.get(pipe.from);
-          const b = byId.get(pipe.to);
-          if (a?.e == null || a.n == null || b?.e == null || b.n == null) return null;
+        {orientPipes(structures, shownPipes).placed.map((pipe) => {
+          const a = { e: pipe.fromE, n: pipe.fromN };
+          const b = { e: pipe.toE, n: pipe.toN };
           const on = activeIds.includes(pipe.id) || activeIds.includes(pipe.line);
           const done = finishedIds.includes(pipe.id);
           const progress = progressIds.includes(pipe.id);
@@ -471,12 +492,20 @@ export function SiteMap({
               </g>
             ))
           : null}
-        {visible('diary') ? pins.map((pin) => (
+        {visible('diary') || visible('photos') ? pins.map((pin) => (
           <g key={pin.id} className="photo-pin" data-photo-id={pin.photoId}>
             <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
+            {pin.tag ? (
+              <text x={pin.e + Math.max(2.4, view.w / 60)} y={-pin.n} fontSize={Math.max(11, 12) * metresPerPx}>
+                {pin.tag}
+              </text>
+            ) : null}
           </g>
         )) : null}
+        {origin ? <RoverMark e={origin.e} n={origin.n} heading={pose.heading} accuracy={accuracyRadius(fix.accuracy)} metresPerPx={metresPerPx} /> : null}
+        </g>
       </svg>
+      <PoseChrome />
       {mode === 'browse' ? null : (
         <div className="row map-tools">
           <button type="button" className="btn small" onClick={() => setView(viewFrom(bounds))}>
@@ -555,7 +584,7 @@ function SheetUnderlay({
   const frame = frameImageSvg();
   return (
     <g>
-      {MAP_SHEETS.filter((sheet) => sheets?.[sheet.id] && sheet.rectified).map((sheet) => (
+      {MAP_SHEETS.filter((sheet) => sheets?.[sheet.id] && sheet.rectified && registeredSheetIds().includes(sheet.id)).map((sheet) => (
         <image
           key={sheet.id}
           href={sheet.rectified}
@@ -684,6 +713,18 @@ export function PitGlyph({
           </text>
         </>
       ) : null}
+    </g>
+  );
+}
+
+function RoverMark({ e, n, heading, accuracy, metresPerPx }: { e: number; n: number; heading: number | null; accuracy: number | null; metresPerPx: number }) {
+  const len = Math.max(4, 18 * metresPerPx);
+  const rad = heading == null ? null : (heading * Math.PI) / 180;
+  return (
+    <g className="rover-mark" aria-hidden="true">
+      {accuracy != null ? <circle className="accuracy-ring" cx={e} cy={-n} r={accuracy} /> : null}
+      <circle className="rover-here" cx={e} cy={-n} r={Math.max(1.1, 7 * metresPerPx)} />
+      {rad != null ? <line className="rover-head" x1={e} y1={-n} x2={e + Math.sin(rad) * len} y2={-n - Math.cos(rad) * len} /> : null}
     </g>
   );
 }

@@ -22,7 +22,9 @@ import {
   type SitePick,
 } from '../lib/site3d.ts';
 import { useRover } from '../rover-context.tsx';
+import { useHeading } from '../heading-context.tsx';
 import { MAP_ATTRIBUTION, MapHud } from './MapChrome.tsx';
+import { PoseChrome } from './PoseChrome.tsx';
 import { type SceneHandle, loadSiteModel, mountSiteScene } from './site3d-engine.ts';
 
 const LAYER_PILLS: { key: keyof SiteLayers; label: string }[] = [
@@ -55,6 +57,9 @@ export function NativeSiteMap({
   const host = useRef<HTMLDivElement | null>(null);
   const api = useRef<SceneHandle | null>(null);
   const { fix } = useRover();
+  const pose = useHeading();
+  const poseRef = useRef(pose);
+  poseRef.current = pose;
   const [manifest, setManifest] = useState<SiteManifest | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [progress, setProgress] = useState(0);
@@ -99,6 +104,7 @@ export function NativeSiteMap({
           },
           onPhoto,
           onTour: (playing) => setTour(playing),
+          onNavigate: () => poseRef.current.setFollow(false),
         });
         api.current = handle;
         if (!dead) {
@@ -182,9 +188,23 @@ export function NativeSiteMap({
   const layerCount = LAYER_PILLS.filter((item) => layers[item.key]).length;
   const locateLabel = beacon?.kind === 'pin' ? 'Pin' : fix.kind === 'off' ? 'Locate' : 'Rover';
 
+  useEffect(() => {
+    if (!pose.follow || !manifest || fix.mgaE == null || fix.mgaN == null) return;
+    const origin = originFromManifest(manifest);
+    const position = mgaToThree(fix.mgaE, fix.mgaN, fix.rl ?? MARKER_FALLBACK_RL, origin);
+    api.current?.holdPose(position, pose.headingUp ? pose.heading : null, fix.accuracy);
+  }, [pose.follow, pose.headingUp, pose.heading, manifest, fix.mgaE, fix.mgaN, fix.rl, fix.accuracy]);
+
   function locate() {
     setTour(false);
     setViewsOpen(false);
+    pose.setFollow(true);
+    if (fix.mgaE != null && fix.mgaN != null && manifest) {
+      const origin = originFromManifest(manifest);
+      const position = mgaToThree(fix.mgaE, fix.mgaN, fix.rl ?? MARKER_FALLBACK_RL, origin);
+      api.current?.holdPose(position, pose.headingUp ? pose.heading : null, fix.accuracy);
+      return;
+    }
     if (beacon) {
       api.current?.flyToPoint(beacon.position);
       return;
@@ -196,6 +216,7 @@ export function NativeSiteMap({
     <div className="map-frame">
       <div className="native-stage site-3d">
         <div ref={host} className="native-host" />
+        <PoseChrome />
         <div className="native-ui">
           <MapHud
             mode="3d"

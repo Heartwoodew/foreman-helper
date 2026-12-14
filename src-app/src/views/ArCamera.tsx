@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { candidatePool, proposeAlignment, sightsFromHits, updateLock, type AlignLock } from '../lib/aralign.ts';
-import { trustReceiverPosition } from '../lib/gpssource.ts';
+import { arViewYaw, trustTrimblePose } from '../lib/heading.ts';
+import { useHeading } from '../heading-context.tsx';
 import { detectSiteFeatures, type Frame } from '../lib/arvision.ts';
 import { wgsToLocal } from '../lib/mga.ts';
 import { rememberSample, watchGps, watchOrientation, type LiveGps, type LivePose } from '../lib/arsensors.ts';
@@ -65,6 +66,9 @@ export function ArCamera({
   preferredLineIds?: string[];
 }) {
   const demo = useMemo(() => readArDemo(), []);
+  const live = useHeading();
+  const liveRef = useRef(live);
+  liveRef.current = live;
   const [cal, setCal] = useState<ArCalibration>(() => seedDemoStand(loadArCalibration(projectId), demo, buildArNetwork(structures, pipes, lines, []).points));
   const [sheet, setSheet] = useState<Sheet>(null);
   const [query, setQuery] = useState('');
@@ -213,10 +217,10 @@ export function ArCamera({
         return;
       }
       const local = wgsToLocal(fix.latitude, fix.longitude);
-      const trust = trustReceiverPosition(fix.accuracy);
-      const shift = autoRef.current;
+      const trust = trustTrimblePose(fix.accuracy);
+      const shift = trust ? null : autoRef.current;
       const user = placeUser(local.e, local.n, current, shift, trust);
-      const heading = viewHeading(pose.heading, current, shift);
+      const heading = arViewYaw(fix.accuracy, liveRef.current.heading, viewHeading(pose.heading, current, shift)).yaw;
       const pitch = pose.heading == null && pose.pitch === 0 && !demo ? -8 : pose.pitch;
       const view = { heading, pitch, roll: pose.roll };
       scene?.setView(user.e, user.n, view, current.fovH);
@@ -261,14 +265,15 @@ export function ArCamera({
     const hits = detectSiteFeatures(frame);
     const local = wgsToLocal(fix.latitude, fix.longitude);
     const pose = poseRef.current;
-    const user = placeUser(local.e, local.n, current);
-    const heading = viewHeading(pose.heading, current);
+    const trust = trustTrimblePose(fix.accuracy);
+    const user = placeUser(local.e, local.n, current, null, trust);
+    const heading = arViewYaw(fix.accuracy, liveRef.current.heading, viewHeading(pose.heading, current, trust ? null : undefined)).yaw;
     const pitch = pose.heading == null && pose.pitch === 0 && !demo ? -8 : pose.pitch;
     const view = { heading, pitch, roll: pose.roll };
     const sights = sightsFromHits(hits, host.clientWidth, host.clientHeight, frame.width, frame.height, view, user, current.fovH);
     const pool = candidatePool(networkRef.current, preferredRef.current.pits, preferredRef.current.lines);
     const proposal = sights.length > 0 ? proposeAlignment(sights, pool) : null;
-    if (proposal && trustReceiverPosition(fix.accuracy)) {
+    if (proposal && trustTrimblePose(fix.accuracy)) {
       proposal.offsetE = 0;
       proposal.offsetN = 0;
     }
@@ -311,7 +316,7 @@ export function ArCamera({
       return;
     }
     const local = wgsToLocal(mean.latitude, mean.longitude);
-    if (session.mode === 'stand' && trustReceiverPosition(mean.accuracy)) {
+    if (session.mode === 'stand' && trustTrimblePose(mean.accuracy)) {
       setMessage('RTK position is already in use. Aim here still sets the heading.');
       return;
     }
@@ -426,7 +431,7 @@ export function ArCamera({
     const dy = event.clientY - drag.y;
     drag.x = event.clientX;
     drag.y = event.clientY;
-    if (trustReceiverPosition(gpsRef.current?.accuracy ?? null)) return;
+    if (trustTrimblePose(gpsRef.current?.accuracy ?? null)) return;
     const width = stageRef.current?.clientWidth ?? 1;
     const heading = viewHeading(poseRef.current.heading, calRef.current);
     const shift = nudgeFromDrag(dx, dy, heading, calRef.current.fovH, width);
@@ -440,7 +445,7 @@ export function ArCamera({
   const user = useMemo(() => {
     if (!gps) return null;
     const local = wgsToLocal(gps.latitude, gps.longitude);
-    return placeUser(local.e, local.n, cal);
+    return placeUser(local.e, local.n, cal, null, trustTrimblePose(gps.accuracy));
   }, [gps, cal]);
   const points = orderKnownPoints(network.points, user).filter((point) => {
     const hay = `${point.label} ${point.detail}`.toLowerCase();
@@ -490,6 +495,14 @@ export function ArCamera({
             <span>Auto-aligned on {autoLock.label}</span>
             <button type="button" onClick={undoAuto}>Undo</button>
           </div>
+        ) : null}
+        <button type="button" className="ar-badge heading-source" onClick={live.openWizard}>
+          <span>{trustTrimblePose(gps?.accuracy ?? null) && live.heading != null ? live.label : gps && (gps.accuracy ?? 99) > 0.3 ? 'Line-up · coarse fix' : live.label}</span>
+        </button>
+        {live.stale.stale ? (
+          <button type="button" className="ar-badge" onClick={live.openWizard}>
+            <span>{live.stale.reason === 'site' ? 'New site — calibrate' : 'Heading is old'}</span>
+          </button>
         ) : null}
         {heading ? <p className="ar-heading-note">{heading}</p> : null}
         {cal.autoAlign !== false ? <p className="ar-compass-note">{autoNote}</p> : <p className="ar-compass-note">Auto-align is off.</p>}
