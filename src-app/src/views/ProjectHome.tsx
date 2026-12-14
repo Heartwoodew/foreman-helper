@@ -328,30 +328,7 @@ function Folder({
         <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
           <JobMap3D onMode={chooseMode} />
         </Suspense>
-      ) : (
-      <PlanFitBar
-        fits={proposal}
-        accepted={acceptedFits}
-        showGhosts={showGhosts}
-        onToggleGhosts={() => setShowGhosts((value) => !value)}
-        onAccept={(drawing, transform) =>
-          update((prev) => ({
-            ...prev,
-            planFits: {
-              ...prev.planFits,
-              [project.id]: { ...prev.planFits[project.id], [drawing]: transform },
-            },
-          }))
-        }
-        onReset={(drawing) =>
-          update((prev) => {
-            const next = { ...prev.planFits[project.id] };
-            delete next[drawing];
-            return { ...prev, planFits: { ...prev.planFits, [project.id]: next } };
-          })
-        }
-      />
-      )}
+      ) : null}
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
           structures={displayStructures}
@@ -493,6 +470,30 @@ function Folder({
       ) : null}
       </div>
       </div>
+      {mode !== 'ground' ? (
+        <PlanFitBar
+          fits={proposal}
+          accepted={acceptedFits}
+          showGhosts={showGhosts}
+          onToggleGhosts={() => setShowGhosts((value) => !value)}
+          onAccept={(drawing, transform) =>
+            update((prev) => ({
+              ...prev,
+              planFits: {
+                ...prev.planFits,
+                [project.id]: { ...prev.planFits[project.id], [drawing]: transform },
+              },
+            }))
+          }
+          onReset={(drawing) =>
+            update((prev) => {
+              const next = { ...prev.planFits[project.id] };
+              delete next[drawing];
+              return { ...prev, planFits: { ...prev.planFits, [project.id]: next } };
+            })
+          }
+        />
+      ) : null}
       <MapOptionsSheet open={optionsOpen} onClose={closeOptions}>
         <div id="map-options-slot" />
         <div id="map-options-extra" />

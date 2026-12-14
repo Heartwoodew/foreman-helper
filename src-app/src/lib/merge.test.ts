@@ -86,14 +86,11 @@ describe('merge app state', () => {
     expect(merged.logs.diary.map((row) => row.id).sort()).toEqual(['account-only', 'phone-only', 'same']);
   });
 
-  it('adds quiz counts, unions hours, and keeps a true checklist tick', () => {
+  it('adds quiz counts and unions hours', () => {
     const local = emptyState();
-    local.firstWeek.drawings = true;
     local.quiz.byCard['q1'] = { correct: 2, wrong: 1 };
     local.hours = [{ id: 'h1', date: '2026-12-02', name: 'Excavator', kind: 'plant', hours: 4, notes: 'Wet pad' }];
     const cloud = emptyState();
-    cloud.firstWeek.drawings = false;
-    cloud.firstWeek.walk = true;
     cloud.quiz.byCard['q1'] = { correct: 3, wrong: 0 };
     cloud.quiz.byTopic.pipes = { correct: 1, wrong: 2 };
     cloud.hours = [
@@ -101,12 +98,22 @@ describe('merge app state', () => {
       { id: 'h2', date: '2026-12-03', name: 'Crew', kind: 'crew', hours: 8, notes: '' },
     ];
     const merged = mergeAppState(local, cloud);
-    expect(merged.firstWeek).toEqual({ drawings: true, walk: true });
     expect(merged.quiz.byCard['q1']).toEqual({ correct: 5, wrong: 1 });
     expect(merged.quiz.byTopic.pipes).toEqual({ correct: 1, wrong: 2 });
     expect(merged.hours.find((row) => row.id === 'h1')?.hours).toBe(6);
     expect(merged.hours.find((row) => row.id === 'h1')?.notes).toBe('Wet pad');
     expect(merged.hours.map((row) => row.id).sort()).toEqual(['h1', 'h2']);
+  });
+
+  it('ignores a first-week checklist saved on an older phone', () => {
+    const local = normaliseState({ firstWeek: { drawings: true, walk: false, bad: 'x' } });
+    const cloud = normaliseState({ firstWeek: null, hours: [{ id: 'h9', date: '2026-12-02', name: 'Crew', kind: 'crew', hours: 2, notes: '' }] });
+    expect(local).not.toHaveProperty('firstWeek');
+    expect(cloud).not.toHaveProperty('firstWeek');
+    expect(hasLocalWork(local)).toBe(false);
+    const merged = mergeAppState(local, cloud);
+    expect(merged).not.toHaveProperty('firstWeek');
+    expect(merged.hours.map((row) => row.id)).toEqual(['h9']);
   });
 
   it('keeps a custom name, a dark theme, and the later hold day', () => {

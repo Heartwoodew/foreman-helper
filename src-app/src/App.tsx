@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { desktopCommand } from './lib/desktop.ts';
 import { Icon } from './components/ui.tsx';
 import { geocodeSite, pinProjectWeather, projectLabel, projectSite } from './lib/projects.ts';
-import { parseHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
+import { parseHash, retiredHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
 import { useAppState } from './state-context.tsx';
 import { useCurrentProject } from './use-project.ts';
 import { Calcs } from './views/Calcs.tsx';
 import { Account } from './views/Account.tsx';
 import { Contractors } from './views/Contractors.tsx';
 import { Crew } from './views/Crew.tsx';
-import { About, Backup, Examples, FirstWeek, HoldPoints, Hours, MoreHome, Toolbox, Units } from './views/Extras.tsx';
+import { About, Backup, Examples, HoldPoints, Hours, MoreHome, Toolbox, Units } from './views/Extras.tsx';
 import { Guide } from './views/Guide.tsx';
 import { Home } from './views/Home.tsx';
 import { Logs } from './views/Logs.tsx';
@@ -20,10 +20,20 @@ import { RoverProvider } from './rover-context.tsx';
 import { RoverPill } from './views/RoverPill.tsx';
 import { RoverWizard } from './views/RoverWizard.tsx';
 
+function readRoute(): Route {
+  const retired = retiredHash(window.location.hash);
+  if (retired) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${retired}`);
+    return parseHash(retired);
+  }
+  return parseHash(window.location.hash);
+}
+
 function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash));
+    const onChange = () => setRoute(readRoute());
+    onChange();
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
@@ -233,7 +243,6 @@ function Shell() {
         {route.page === 'project' ? <ProjectHome panel={route.panel} photoId={route.photoId} lineId={route.lineId} scene={route.scene} /> : null}
         {route.page === 'more' ? <MoreHome /> : null}
         {route.page === 'quiz' ? <Quiz /> : null}
-        {route.page === 'first-week' ? <FirstWeek /> : null}
         {route.page === 'hold-points' ? <HoldPoints /> : null}
         {route.page === 'toolbox' ? <Toolbox /> : null}
         {route.page === 'units' ? <Units /> : null}

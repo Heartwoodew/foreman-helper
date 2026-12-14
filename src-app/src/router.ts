@@ -6,7 +6,6 @@ export type Route =
   | { page: 'project'; panel: 'map' | 'levels' | 'photos' | 'line'; photoId: string | null; lineId: string | null; scene?: '3d' | 'ground' }
   | { page: 'more' }
   | { page: 'quiz' }
-  | { page: 'first-week' }
   | { page: 'hold-points' }
   | { page: 'toolbox' }
   | { page: 'units' }
@@ -19,7 +18,14 @@ export type Route =
   | { page: 'crew'; id: string | null }
   | { page: 'projects'; id: string | null };
 
-const MORE = new Set(['more', 'quiz', 'first-week', 'hold-points', 'toolbox', 'units', 'hours', 'backup', 'examples', 'about', 'account']);
+const MORE = new Set(['more', 'quiz', 'hold-points', 'toolbox', 'units', 'hours', 'backup', 'examples', 'about', 'account']);
+
+/** Bookmarks for pages that have been removed. The app rewrites the hash. */
+export function retiredHash(hash: string): string | null {
+  const head = hash.replace(/^#\/?/, '').split('/').filter(Boolean)[0];
+  if (head === 'first-week') return '#/';
+  return null;
+}
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');

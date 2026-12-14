@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FIRST_WEEK, GLOSSARY, SOURCES } from '../content/guide.ts';
+import { GLOSSARY, SOURCES } from '../content/guide.ts';
 import { HOLD_POINTS, talkById, TOOLBOX_TALKS } from '../content/extras.ts';
 import { topicLabel } from '../content/quiz.ts';
 import { validateBackup } from '../lib/backup.ts';
@@ -22,7 +22,6 @@ export function MoreHome() {
     ['#/contractors', 'Contractors', 'Subbies, QBCC and insurance dates, and the jobs they are on.'],
     ['#/crew', 'Crew', 'Your own people, tickets and the hours booked to a job.'],
     ['#/quiz', 'Quiz', 'Flashcards and multiple choice for the interview questions.'],
-    ['#/first-week', 'First week', 'The ten things to have in hand before you break ground.'],
     ['#/hold-points', 'Hold points', 'A reminder list. The project ITP is the one that counts.'],
     ['#/toolbox', 'Toolbox talk', 'Pick a five-minute topic for the crew.'],
     ['#/units', 'Units', 'Metric conversions, including grade and flow.'],
@@ -51,33 +50,6 @@ export function MoreHome() {
           <strong>{title}</strong>
           <span className="fine">{blurb}</span>
         </a>
-      ))}
-    </div>
-  );
-}
-
-export function FirstWeek() {
-  const { state, update } = useAppState();
-  const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
-  return (
-    <div className="stack">
-      <a className="back" href="#/more">More</a>
-      <div>
-        <p className="kicker">Before you break ground</p>
-        <h1>First week as foreman</h1>
-        <p>
-          {done} of {FIRST_WEEK.length}. The crash course was written on 1 December 2026 with none of these done yet. Tick them as you go. They stay on this phone.
-        </p>
-      </div>
-      {FIRST_WEEK.map((item) => (
-        <label key={item.id} className="check">
-          <input
-            type="checkbox"
-            checked={Boolean(state.firstWeek[item.id])}
-            onChange={(event) => update((prev) => ({ ...prev, firstWeek: { ...prev.firstWeek, [item.id]: event.target.checked } }))}
-          />
-          <span>{item.text}</span>
-        </label>
       ))}
     </div>
   );
@@ -543,7 +515,7 @@ export function About() {
       <section className="card">
         <h2>From the crash course</h2>
         <p>
-          The five topics, the likely questions, the first-week list and the original glossary were taken from the crash course written on 1 December 2026. Added glossary terms are tagged in the glossary. There are {GLOSSARY.filter((entry) => !entry.added).length} original terms.
+          The five topics, the likely questions and the original glossary were taken from the crash course written on 1 December 2026. Added glossary terms are tagged in the glossary. There are {GLOSSARY.filter((entry) => !entry.added).length} original terms.
         </p>
       </section>
       <section className="card">

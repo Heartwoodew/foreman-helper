@@ -1,0 +1,32 @@
+name: Phone layout
+
+# Catches a page that is wider than a phone, or a plan-fit card that covers the map.
+
+on:
+  pull_request:
+    paths:
+      - "src-app/**"
+      - ".github/workflows/phone-layout.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src-app/**"
+      - ".github/workflows/phone-layout.yml"
+
+jobs:
+  overflow:
+    # ubuntu-latest is 26.04. Playwright 1.57 cannot install Chromium there.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: src-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src-app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:layout

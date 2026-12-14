@@ -57,7 +57,7 @@ Open the installed icon once after an update, while you have signal, so the new 
 - Logs you can tick, date, note and photograph: prestart, dewatering and water quality, ASS treatment, pipe lots, compaction tests, traffic inspection, and a daily diary. Each log exports to CSV and to a print view. Use the phone’s print dialog and choose Save as PDF.
 - A full backup and restore as one JSON file.
 - Quiz flashcards and multiple choice, with a score and weak topics.
-- First-week checklist, hold-point reminders, a toolbox-talk picker, a units converter, and a plant and crew hours tally.
+- Hold-point reminders, a toolbox-talk picker, a units converter, and a plant and crew hours tally.
 - A five-day forecast on the home page, from the phone’s location or a suburb search. Wet days and high-wind days are flagged as indicative.
 - An optional account (email or Google) with sync for one person’s records. The phone still works signed out.
 - Light theme for the sun, and a dark option. Large tap targets and a bottom tab bar.

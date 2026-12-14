@@ -29,19 +29,6 @@ export const YOU_WILL_NEED = [
   'Current tickets for anyone directing or implementing traffic, and port induction or MSIC if the job is on the port',
 ];
 
-export const FIRST_WEEK: { id: string; text: string }[] = [
-  { id: 'docs', text: 'Drawings, ITP, hold-point register and lot system are on site' },
-  { id: 'plans', text: 'ASS management plan and dewatering plan are on site, or it is confirmed in writing that they do not apply' },
-  { id: 'discharge', text: 'Discharge point and water-quality limits are confirmed' },
-  { id: 'tmp', text: 'Approved TMP and the week-one TGS are on site' },
-  { id: 'spec', text: 'Governing specification and standard drawings are confirmed' },
-  { id: 'contacts', text: 'Superintendent, surveyor and NATA lab contacts are saved' },
-  { id: 'tickets', text: 'Tickets checked: White Card, and TMI, traffic controller, port induction or MSIC if needed' },
-  { id: 'walk', text: 'Site walked for AHD levels, watertable, neighbours and services that could settle' },
-  { id: 'diary', text: 'Daily diary and photo standard agreed' },
-  { id: 'hold', text: 'No dewatering, ASS excavation or traffic set-up started without plans and approvals in hand' },
-];
-
 export const SOURCES: { title: string; site: string; href: string; note?: string }[] = [
   {
     title: 'Identifying acid sulfate soils',

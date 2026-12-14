@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHash } from './router.ts';
+import { parseHash, retiredHash } from './router.ts';
 
 describe('log routes', () => {
   it('opens today’s diary without treating it as the print view', () => {
@@ -14,5 +14,8 @@ describe('log routes', () => {
     expect(parseHash('#/project/photo/pit-1')).toEqual({ page: 'project', panel: 'map', photoId: 'pit-1', lineId: null });
     expect(parseHash('#/project/levels')).toEqual({ page: 'project', panel: 'levels', photoId: null, lineId: null });
     expect(parseHash('#/project/line/1A')).toEqual({ page: 'project', panel: 'line', photoId: null, lineId: '1A' });
+    expect(parseHash('#/first-week')).toEqual({ page: 'home' });
+    expect(retiredHash('#/first-week')).toBe('#/');
+    expect(retiredHash('#/more')).toBeNull();
   });
 });

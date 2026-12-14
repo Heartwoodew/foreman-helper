@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_WEEK, GLOSSARY, STOP_CALLOUT, TOPICS, YOU_WILL_NEED } from './guide.ts';
+import { GLOSSARY, STOP_CALLOUT, TOPICS, YOU_WILL_NEED } from './guide.ts';
 import { CHOICE_CARDS, FLASH_CARDS } from './quiz.ts';
 import { searchContent } from './search.ts';
 
 function allText(): string {
-  return JSON.stringify({ TOPICS, GLOSSARY, FIRST_WEEK, YOU_WILL_NEED, STOP_CALLOUT });
+  return JSON.stringify({ TOPICS, GLOSSARY, YOU_WILL_NEED, STOP_CALLOUT });
 }
 
 describe('crash course content', () => {
-  it('keeps the five topics, the first week and the glossary', () => {
+  it('keeps the five topics and the glossary', () => {
     expect(TOPICS.map((topic) => topic.id)).toEqual(['dewatering', 'ass', 'pipes', 'qa', 'traffic']);
-    expect(FIRST_WEEK).toHaveLength(10);
     expect(YOU_WILL_NEED).toHaveLength(7);
     const original = GLOSSARY.filter((entry) => !entry.added);
     expect(original.length).toBeGreaterThanOrEqual(24);

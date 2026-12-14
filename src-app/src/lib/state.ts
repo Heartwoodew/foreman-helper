@@ -156,7 +156,6 @@ export type QuizStats = {
 
 export type AppState = {
   settings: { theme: Theme; name: string };
-  firstWeek: Record<string, boolean>;
   holdToday: { date: string; ticks: Record<string, boolean> };
   toolboxDate: string;
   toolboxId: string;
@@ -181,7 +180,6 @@ export const LOG_IDS: LogId[] = ['prestart', 'dewatering', 'ass', 'pipe', 'compa
 export function emptyState(): AppState {
   return {
     settings: { theme: 'earth', name: 'Alex Daly' },
-    firstWeek: {},
     holdToday: { date: '', ticks: {} },
     toolboxDate: '',
     toolboxId: '',
@@ -345,7 +343,7 @@ export function normaliseState(raw: unknown): AppState {
       theme: settings.theme === 'dark' || settings.theme === 'earth' || settings.theme === 'site' ? settings.theme : 'earth',
       name: typeof settings.name === 'string' && settings.name.trim() ? settings.name : base.settings.name,
     },
-    firstWeek: asStringBoolMap(incoming.firstWeek),
+    // Older saves include firstWeek. It is left unread so a backup still opens.
     holdToday: {
       date: typeof hold.date === 'string' ? hold.date : '',
       ticks: asStringBoolMap(hold.ticks),
