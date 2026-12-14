@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { desktopCommand, isDesktopApp } from './lib/desktop.ts';
-import { applyTrimbleLink, loadTrimbleLink } from './lib/trimble-link.ts';
+import { desktopCommand } from './lib/desktop.ts';
 import { Icon } from './components/ui.tsx';
 import { geocodeSite, pinProjectWeather, projectLabel, projectSite } from './lib/projects.ts';
 import { parseHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
@@ -159,12 +158,6 @@ function Shell() {
       return { ...prev, settings: { ...prev.settings, theme } };
     });
   }
-
-  useEffect(() => {
-    if (!isDesktopApp()) return;
-    const saved = loadTrimbleLink();
-    if (saved.enabled) applyTrimbleLink(saved);
-  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

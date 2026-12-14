@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { publishPosition, startDeviceWatch, subscribePosition, type PositionSample } from './lib/gpssource.ts';
-import { applyNmeaSentence, EMPTY_NMEA, sampleFromNmea } from './lib/nmea.ts';
+import { startDeviceWatch, subscribePosition, type PositionSample } from './lib/gpssource.ts';
 import { classifyFix, readPoleHeight, shotFromWgs, writePoleHeight, type FixKind } from './lib/rover.ts';
 
 export type RoverFix = {
@@ -50,20 +49,9 @@ export function RoverProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stopWatch = startDeviceWatch();
     const stopListen = subscribePosition(setPosition);
-    let nmea = EMPTY_NMEA;
-    const onNmea = (event: Event) => {
-      const line = (event as CustomEvent<string>).detail;
-      if (typeof line !== 'string' || !line.trim()) return;
-      const parsed = applyNmeaSentence(nmea, line);
-      nmea = parsed.state;
-      const sample = parsed.fix ? sampleFromNmea(parsed.fix) : null;
-      if (sample) publishPosition(sample);
-    };
-    window.addEventListener('ffh-nmea', onNmea);
     return () => {
       stopWatch();
       stopListen();
-      window.removeEventListener('ffh-nmea', onNmea);
     };
   }, []);
 

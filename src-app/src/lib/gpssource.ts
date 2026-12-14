@@ -97,7 +97,7 @@ export function startDeviceWatch(): () => void {
       });
     },
     () => {
-      // A denied phone watch leaves the Trimble fix, if one is still arriving.
+      // A denied watch leaves the last sample. It ages out on its own.
     },
     HIGH_ACCURACY_WATCH,
   );

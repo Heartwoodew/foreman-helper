@@ -20,7 +20,7 @@ function fromSample(sample: PositionSample | null): DeviceFix | null {
 }
 
 /**
- * The latest sample from the shared high-accuracy watch, or the Trimble feed.
+ * The latest sample from the shared high-accuracy watch.
  * A photo or a plan fit does not take a separate cached coarse fix.
  */
 export function readDevicePosition(timeoutMs = 8000): Promise<DeviceFix | null> {

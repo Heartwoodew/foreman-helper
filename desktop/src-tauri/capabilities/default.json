@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "The Field Helper window. The bundled app is not given filesystem or shell commands.",
   "windows": ["main"],
-  "permissions": ["core:default", "allow-trimble-connect"]
+  "permissions": ["core:default"]
 }

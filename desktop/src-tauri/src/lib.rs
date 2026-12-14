@@ -1,5 +1,4 @@
 mod nav;
-mod trimble;
 
 use nav::{classify, downloads_dir, place_download, Destination};
 use tauri::webview::DownloadEvent;
@@ -26,7 +25,6 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![trimble::trimble_connect])
         .setup(|app| {
             build_main(app.handle())?;
             let handle = app.handle().clone();
