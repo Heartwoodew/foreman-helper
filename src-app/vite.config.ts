@@ -4,6 +4,24 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
+const PRECACHED_MODELS = new Set([
+  'pipe-pp.glb',
+  'pipe-rcp.glb',
+  'pit-grate.glb',
+  'pit-headwall.glb',
+  'pit-inlet.glb',
+  'pit-manhole.glb',
+  'site-ground.glb',
+]);
+
+/** Job models and the big site glb are fetched on first view, then kept by the runtime cache. */
+function skipPrecache(file: string): boolean {
+  if (file === './sw.js' || file.endsWith('/teviot_site_3d.glb')) return true;
+  if (!file.endsWith('.glb')) return false;
+  const name = file.slice(file.lastIndexOf('/') + 1);
+  return !PRECACHED_MODELS.has(name);
+}
+
 function fieldHelperServiceWorker(): Plugin {
   return {
     name: 'field-helper-sw',
@@ -15,10 +33,10 @@ function fieldHelperServiceWorker(): Plugin {
         .map((file) => `./${path.relative(root, file).split(path.sep).join('/')}`)
         // The site model is about 2 MB. Leave it out of the install cache so a phone
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
-        .filter((file) => file !== './sw.js' && !file.endsWith('/teviot_site_3d.glb'));
+        .filter((file) => !skipPrecache(file));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 5 is photo locations on the daily log. Phones still on
-      // field-helper-r4-* drop that cache when the name changes.
+      // Revision 5 replaces field-helper-r4-*. It covers the 3D map.
+      // Job .glb files stay out of this list and are stored the first time that view opens.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
       const cacheRevision = 5;
       const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;

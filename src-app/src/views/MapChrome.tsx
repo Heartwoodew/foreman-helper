@@ -4,7 +4,9 @@ import { ModalFrame } from '../components/ui.tsx';
 export const MAP_ATTRIBUTION =
   'Imagery © Esri — Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community. Elevation: QLD Spatial / Logan LiDAR © State of Queensland (CC-BY 4.0).';
 
-export function MapViewSwitch({ mode, onMode }: { mode: '2d' | '3d'; onMode: (mode: '2d' | '3d') => void }) {
+export type MapMode = '2d' | '3d' | 'ground';
+
+export function MapViewSwitch({ mode, onMode }: { mode: MapMode; onMode: (mode: MapMode) => void }) {
   return (
     <div className="hud-switch mode-switch" role="group" aria-label="Map view">
       <button type="button" className={mode === '2d' ? 'on' : ''} aria-pressed={mode === '2d'} onClick={() => onMode('2d')}>
@@ -12,6 +14,9 @@ export function MapViewSwitch({ mode, onMode }: { mode: '2d' | '3d'; onMode: (mo
       </button>
       <button type="button" className={mode === '3d' ? 'on' : ''} aria-pressed={mode === '3d'} onClick={() => onMode('3d')}>
         3D
+      </button>
+      <button type="button" className={mode === 'ground' ? 'on' : ''} aria-pressed={mode === 'ground'} onClick={() => onMode('ground')}>
+        3D map
       </button>
     </div>
   );
@@ -49,8 +54,8 @@ export function MapHud({
   views,
   attribution,
 }: {
-  mode?: '2d' | '3d';
-  onMode?: (mode: '2d' | '3d') => void;
+  mode?: MapMode;
+  onMode?: (mode: MapMode) => void;
   onSearch?: () => void;
   layerCount: number;
   optionsOpen: boolean;

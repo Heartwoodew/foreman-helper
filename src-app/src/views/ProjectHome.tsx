@@ -42,6 +42,7 @@ import { SurveyEditor } from './SurveyTable.tsx';
 
 const SiteView3D = lazy(() => import('./SiteView3D.tsx').then((mod) => ({ default: mod.SiteView3D })));
 const NativeSiteMap = lazy(() => import('./NativeSiteMap.tsx').then((mod) => ({ default: mod.NativeSiteMap })));
+const JobMap3D = lazy(() => import('./JobMap3D.tsx').then((mod) => ({ default: mod.JobMap3D })));
 
 export function ProjectHome({
   panel,
@@ -52,7 +53,7 @@ export function ProjectHome({
   panel: 'map' | 'levels' | 'photos' | 'line';
   photoId: string | null;
   lineId: string | null;
-  scene?: '3d';
+  scene?: '3d' | 'ground';
 }) {
   const { state } = useAppState();
   const { project, select } = useCurrentProject();
@@ -88,7 +89,7 @@ function Folder({
   stateLogs: LogRecord[];
   edits: ReturnType<typeof useAppState>['state']['surveyEdits'];
   photoId: string | null;
-  scene?: '3d';
+  scene?: '3d' | 'ground';
 }) {
   const { state } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
@@ -104,9 +105,9 @@ function Folder({
     [stateLogs, project.id],
   );
   const progress = useMemo(() => lineProgress({ ...survey, structures: framed }, logs), [survey, framed, logs]);
-  const mode = scene === '3d' ? '3d' : '2d';
-  function chooseMode(next: '2d' | '3d') {
-    const hash = next === '3d' ? '#/project/3d' : '#/project';
+  const mode = scene === 'ground' ? 'ground' : scene === '3d' ? '3d' : '2d';
+  function chooseMode(next: '2d' | '3d' | 'ground') {
+    const hash = next === 'ground' ? '#/project/3d-map' : next === '3d' ? '#/project/3d' : '#/project';
     if (window.location.hash !== hash) window.location.hash = hash;
   }
   const native3d = mode === '3d' && projectId === GREENBANK_PROJECT_ID;
@@ -261,7 +262,12 @@ function Folder({
   return (
     <div className="map-shell">
       <div className="map-page">
-      <div className={native3d ? 'project-stage map-bleed scene-3d' : 'project-stage map-bleed'}>
+      <div className={native3d || mode === 'ground' ? 'project-stage map-bleed scene-3d' : 'project-stage map-bleed'}>
+      {mode === 'ground' ? (
+        <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
+          <JobMap3D onMode={chooseMode} />
+        </Suspense>
+      ) : null}
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
           structures={framed}

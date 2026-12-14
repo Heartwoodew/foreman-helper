@@ -182,6 +182,7 @@ export function SiteView3D({
           mode="3d"
           onMode={(next) => {
             if (next === '2d') onShowPlan();
+            if (next === 'ground' && window.location.hash !== '#/project/3d-map') window.location.hash = '#/project/3d-map';
           }}
           onSearch={onSearch}
           layerCount={layerCount}

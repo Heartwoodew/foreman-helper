@@ -106,6 +106,7 @@ const DESK_LINKS = [
   { href: '#/', label: 'Home' },
   { href: '#/logs/diary/today', label: 'Diary' },
   { href: '#/project', label: 'Map' },
+  { href: '#/project/3d-map', label: '3D map' },
   { href: '#/logs/diary/work', label: 'Mark work' },
   { href: '#/project/photos', label: 'Photos' },
   { href: '#/logs', label: 'Logs' },
@@ -119,7 +120,8 @@ function deskCurrent(route: Route, href: string): boolean {
   if (href === '#/logs/diary/work') return route.page === 'logs' && route.focus === 'work';
   if (href === '#/logs/diary/today') return route.page === 'logs' && route.today && route.focus !== 'work';
   if (href === '#/project/photos') return route.page === 'project' && route.panel === 'photos';
-  if (href === '#/project') return route.page === 'project' && route.panel !== 'photos';
+  if (href === '#/project/3d-map') return route.page === 'project' && route.scene === 'ground';
+  if (href === '#/project') return route.page === 'project' && route.panel !== 'photos' && route.scene !== 'ground';
   if (href === '#/logs') return route.page === 'logs' && !route.today && route.log == null;
   if (href === '#/guide') return route.page === 'guide';
   if (href === '#/calcs') return route.page === 'calcs';
