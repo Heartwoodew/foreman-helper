@@ -65,6 +65,10 @@ export type DayAttendance = {
   notes: string;
   /** Set only while this name is a suggestion. Absent means it was confirmed or typed in. */
   predicted?: boolean;
+  /** This row was added from a prestart photo. The foreman can remove it. */
+  fromPrestart?: boolean;
+  /** Free text from a prestart that did not match a saved crew or plant name. */
+  check?: boolean;
 };
 
 export type DeliveryLine = {
@@ -236,6 +240,8 @@ function asAttendance(value: unknown): DayAttendance[] | undefined {
       hours: typeof row.hours === 'string' ? row.hours : '',
       notes: typeof row.notes === 'string' ? row.notes : '',
       ...(row.predicted === true ? { predicted: true } : {}),
+      ...(row.fromPrestart === true ? { fromPrestart: true } : {}),
+      ...(row.check === true ? { check: true } : {}),
     });
   }
   return rows;

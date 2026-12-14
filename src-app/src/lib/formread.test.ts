@@ -1,6 +1,6 @@
 import { AIError } from 'firebase/ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FORM_MODEL, FORM_MODEL_FALLBACK, fallbackModel, formReadMessage, modelNotFound } from './formread.ts';
+import { FORM_MODEL, FORM_MODEL_FALLBACK, fallbackModel, formPrompt, formReadMessage, modelNotFound } from './formread.ts';
 
 describe('form read errors', () => {
   afterEach(() => {
@@ -21,6 +21,15 @@ describe('form read errors', () => {
     expect(formReadMessage(new AIError('fetch-error', 'The request timed out'))).toBe('No connection. The photo is saved.');
     expect(formReadMessage(new AIError('fetch-error', 'upstream failed', { status: 500 }))).toBe('Could not read that form (HTTP 500). The photo is saved.');
     expect(formReadMessage(new Error('no status here'))).toBe('Could not read that form. The photo is saved.');
+  });
+
+  it('asks a prestart for sign-on names and machines, and refuses prices', () => {
+    const prestart = formPrompt('prestart');
+    expect(prestart).toMatch(/signed or is named/);
+    expect(prestart).toMatch(/fleet number/);
+    expect(prestart).toMatch(/registration/);
+    expect(prestart).toMatch(/Do not copy rates, prices, or dollar amounts/);
+    expect(formPrompt('costing')).toMatch(/Do not copy rates, prices, or dollar amounts/);
   });
 
   it('retries a missing model once, and only from the primary alias', () => {
