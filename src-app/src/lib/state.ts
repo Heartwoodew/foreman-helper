@@ -1,4 +1,5 @@
 import { normaliseContractors, normaliseJobs, type Contractor, type Job } from './contractors.ts';
+import { cleanPhotoNote } from './photonote.ts';
 import { normaliseCrew, type CrewMember } from './crew.ts';
 import {
   currentProjectId,
@@ -97,6 +98,14 @@ export type PhotoFix = {
   confirmed?: PhotoFeatureRef;
 };
 
+/** Helmert that maps surveyed plan metres onto photo GPS. Rotation is degrees counterclockwise from grid east. */
+export type PlanTransform = {
+  tx: number;
+  ty: number;
+  rotation: number;
+  scale: number;
+};
+
 export type PhotoMeta = {
   takenAt: string;
   timeSource: 'exif' | 'added';
@@ -112,6 +121,8 @@ export type PhotoMeta = {
   area: string;
   stampedId: string;
   fix?: PhotoFix;
+  /** Short field note. Prices are removed before this is stored. */
+  note?: string;
 };
 
 export type SurveyEdits = {
@@ -153,6 +164,8 @@ export type AppState = {
   currentProjectId: string;
   surveyEdits: SurveyEdits;
   photoMeta: Record<string, PhotoMeta>;
+  /** Accepted GPS fits, per project and per plan. Survey numbers are not stored here. */
+  planFits: Record<string, Record<string, PlanTransform>>;
   /** Projects merged away. `into` is where their records now live. */
   removedProjects: { id: string; into: string }[];
 };
@@ -184,6 +197,7 @@ export function emptyState(): AppState {
     currentProjectId: GREENBANK_PROJECT_ID,
     surveyEdits: { structures: {}, pipes: {} },
     photoMeta: {},
+    planFits: {},
     removedProjects: [],
   };
 }
@@ -348,6 +362,7 @@ export function normaliseState(raw: unknown): AppState {
     currentProjectId: currentProjectId(resolveProjectId(incoming.currentProjectId, removedProjects), projects),
     surveyEdits: asEdits(incoming.surveyEdits),
     photoMeta: retargetPhotoMeta(asPhotoMeta(incoming.photoMeta), removedProjects, projects),
+    planFits: asPlanFits(incoming.planFits),
     removedProjects,
   };
 }
@@ -529,6 +544,31 @@ function retargetPhotoMeta(
   return out;
 }
 
+function photoNote(value: unknown): { note?: string } {
+  if (typeof value !== 'string') return {};
+  const note = cleanPhotoNote(value);
+  return note ? { note } : {};
+}
+
+function asPlanFits(value: unknown): Record<string, Record<string, PlanTransform>> {
+  const out: Record<string, Record<string, PlanTransform>> = {};
+  for (const [projectId, drawings] of Object.entries(asRecord(value))) {
+    if (!projectId) continue;
+    const bag: Record<string, PlanTransform> = {};
+    for (const [drawing, row] of Object.entries(asRecord(drawings))) {
+      const item = asRecord(row);
+      const tx = finiteOptional(item.tx);
+      const ty = finiteOptional(item.ty);
+      const rotation = finiteOptional(item.rotation);
+      const scale = finiteOptional(item.scale);
+      if (tx == null || ty == null || rotation == null || scale == null || scale <= 0) continue;
+      bag[drawing] = { tx, ty, rotation, scale };
+    }
+    if (Object.keys(bag).length > 0) out[projectId] = bag;
+  }
+  return out;
+}
+
 function asPhotoMeta(value: unknown): Record<string, PhotoMeta> {
   const out: Record<string, PhotoMeta> = {};
   for (const [id, row] of Object.entries(asRecord(value))) {
@@ -558,6 +598,7 @@ function asPhotoMeta(value: unknown): Record<string, PhotoMeta> {
       area: typeof item.area === 'string' ? item.area : '',
       stampedId: item.stampedId,
       fix: asFix(item.fix),
+      ...photoNote(item.note),
     };
   }
   return out;

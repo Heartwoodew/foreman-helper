@@ -18,6 +18,7 @@ import { DiarySheet } from './DiarySheet.tsx';
 import { HeightCapture } from './HeightCapture.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
+import { PhotoNoteEditor } from './PhotoNote.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { ProjectSwitch } from './Projects.tsx';
@@ -620,6 +621,7 @@ function Editor({
             onOpen={setPhotoId}
             onRemove={removePhoto}
             displayId={(id) => state.photoMeta[id]?.stampedId || id}
+            annotate={(id) => <PhotoNoteEditor photoId={id} />}
           />
           {photoId ? (
             <div className="lightbox" role="dialog" aria-label="Photo">
@@ -806,7 +808,7 @@ function PrintLog({ config }: { config: LogConfig }) {
               {record.notes}
             </p>
           ) : null}
-          <PhotoRoll title="Photos" storageKey={`print-${record.id}`} ids={record.photoIds} displayId={(id) => state.photoMeta[id]?.stampedId || id} readOnly />
+          <PhotoRoll title="Photos" storageKey={`print-${record.id}`} ids={record.photoIds} displayId={(id) => state.photoMeta[id]?.stampedId || id} readOnly annotate={(id) => <PhotoNoteEditor photoId={id} readOnly />} />
         </section>
       ))}
     </article>

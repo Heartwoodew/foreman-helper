@@ -2,7 +2,8 @@ import { logById, type LogConfig } from '../content/logs.ts';
 import { toCsv } from './csv.ts';
 import { addDaysIso, formatLogDate, weekEndIso, weekStartIso } from './dates.ts';
 import { collectGallery, photoSummaryLine, photosToCsv } from './gallery.ts';
-import { diaryPhotoLine, tagsForPhotos } from './photolocate.ts';
+import { chipText, diaryPhotoLine, matchBook, placeForPhoto, tagsForPhotos } from './photolocate.ts';
+import { cleanPhotoNote } from './photonote.ts';
 import { projectFileSlug, projectLabel, type Project } from './projects.ts';
 import { LOG_IDS, type LogId, type LogRecord, type PhotoMeta } from './state.ts';
 
@@ -470,11 +471,28 @@ function photoNote(record: LogRecord, photoMeta?: Record<string, PhotoMeta>): st
   if (record.photoIds.length === 0) return '';
   const tags = tagsForPhotos(record.photoIds, photoMeta);
   const summary = diaryPhotoLine(tags);
-  if (summary) {
-    const other = record.photoIds.length - tags.length;
-    return other > 0 ? `${summary}, other (${other})` : summary;
+  const captions = photoCaptions(record, photoMeta);
+  const count = summary
+    ? record.photoIds.length - tags.length > 0
+      ? `${summary}, other (${record.photoIds.length - tags.length})`
+      : summary
+    : record.photoIds.length === 1
+      ? '1 photo'
+      : `${record.photoIds.length} photos`;
+  return captions ? `${count}\n${captions}` : count;
+}
+
+function photoCaptions(record: LogRecord, photoMeta?: Record<string, PhotoMeta>): string {
+  if (!photoMeta) return '';
+  const book = matchBook();
+  const lines: string[] = [];
+  for (const id of record.photoIds) {
+    const note = cleanPhotoNote(photoMeta[id]?.note ?? '');
+    if (!note) continue;
+    const { match } = placeForPhoto(photoMeta[id], book.structures, book.pipes);
+    lines.push(`${match ? chipText(match) : 'Photo'}: ${note}`);
   }
-  return record.photoIds.length === 1 ? '1 photo' : `${record.photoIds.length} photos`;
+  return lines.join('\n');
 }
 
 function prefixed(label: string, value: string): string {

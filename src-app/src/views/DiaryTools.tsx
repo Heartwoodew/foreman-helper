@@ -23,6 +23,7 @@ import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { DiaryFold } from './DiaryFold.tsx';
 import { PhotoPlace } from './PhotoPlace.tsx';
+import { PhotoNoteEditor } from './PhotoNote.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
@@ -380,7 +381,10 @@ export function DiaryTools({
           onRemove={(id) => drop('site', id)}
           displayId={shown}
           annotate={(id) => (
-            <PhotoPlace meta={state.photoMeta[id]} structures={structures} pipes={survey.pipes} onChange={(next) => void commitPlace(id, next)} />
+            <>
+              <PhotoPlace meta={state.photoMeta[id]} structures={structures} pipes={survey.pipes} onChange={(next) => void commitPlace(id, next)} />
+              <PhotoNoteEditor photoId={id} />
+            </>
           )}
         />
       </DiaryFold>

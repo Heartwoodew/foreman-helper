@@ -19,6 +19,7 @@ import { MapOptionsSheet } from './MapChrome.tsx';
 import { collectGallery } from '../lib/gallery.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
 import { CORRECTION_NOTE, locatedStructures } from '../lib/corrections.ts';
+import { applyAcceptedFits, movedGhosts, proposePlanFits, readyTransforms } from '../lib/geofit.ts';
 import { flaggedPits, pitIsFlagged } from '../lib/pits.ts';
 import { loadLocalImports, type SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
@@ -32,12 +33,14 @@ import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { ProjectGallery } from './Gallery.tsx';
 import { MergeProject } from './MergeProject.tsx';
+import { PhotoNoteEditor } from './PhotoNote.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
 import { LinePage } from './LinePage.tsx';
 import { SatellitePlan } from './SatellitePlan.tsx';
 import { ArcosNotes, ArcosReadout, ARCOS_LAYERS } from './ArcosMap.tsx';
 import { AlignPad } from './AlignPad.tsx';
+import { PlanFitBar } from './PlanFitBar.tsx';
 import { SurveyEditor } from './SurveyTable.tsx';
 
 const SiteView3D = lazy(() => import('./SiteView3D.tsx').then((mod) => ({ default: mod.SiteView3D })));
@@ -90,10 +93,29 @@ function Folder({
   photoId: string | null;
   scene?: '3d';
 }) {
-  const { state } = useAppState();
+  const { state, update } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
   const survey = useMemo(() => applySurvey(edits), [edits]);
   const framed = useMemo(() => locatedStructures(survey.structures, edits.structures), [survey.structures, edits.structures]);
+  const proposal = useMemo(
+    () => (project.id === GREENBANK_PROJECT_ID ? proposePlanFits(state.photoMeta, project.id) : []),
+    [state.photoMeta, project.id],
+  );
+  const acceptedFits = useMemo(() => state.planFits[project.id] ?? {}, [state.planFits, project.id]);
+  const acceptedOn = Object.keys(acceptedFits).length > 0;
+  const [showGhosts, setShowGhosts] = useState(true);
+  const previewStructures = useMemo(
+    () => applyAcceptedFits(framed, survey.structures, readyTransforms(proposal), edits.structures),
+    [framed, survey.structures, proposal, edits.structures],
+  );
+  const displayStructures = useMemo(
+    () => (acceptedOn ? applyAcceptedFits(framed, survey.structures, acceptedFits, edits.structures) : framed),
+    [acceptedOn, framed, survey.structures, acceptedFits, edits.structures],
+  );
+  const ghosts = useMemo(
+    () => (showGhosts ? movedGhosts(displayStructures, acceptedOn ? framed : previewStructures) : []),
+    [showGhosts, displayStructures, acceptedOn, framed, previewStructures],
+  );
   const flagged = useMemo(() => flaggedPits(), []);
   const logs = useMemo(
     () =>
@@ -226,7 +248,7 @@ function Folder({
   const stormLines = survey.lines.filter((line) => line.group === 'stormwater');
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
-  const selectedPit = pick?.kind === 'pit' ? framed.find((row) => row.id === pick.id) : undefined;
+  const selectedPit = pick?.kind === 'pit' ? displayStructures.find((row) => row.id === pick.id) : undefined;
   const marker: SiteMarker | null = (() => {
     if (selectedPit?.e != null && selectedPit.n != null) {
       const mga = toMga(selectedPit.e, selectedPit.n);
@@ -262,10 +284,33 @@ function Folder({
     <div className="map-shell">
       <div className="map-page">
       <div className={native3d ? 'project-stage map-bleed scene-3d' : 'project-stage map-bleed'}>
+      <PlanFitBar
+        fits={proposal}
+        accepted={acceptedFits}
+        showGhosts={showGhosts}
+        onToggleGhosts={() => setShowGhosts((value) => !value)}
+        onAccept={(drawing, transform) =>
+          update((prev) => ({
+            ...prev,
+            planFits: {
+              ...prev.planFits,
+              [project.id]: { ...prev.planFits[project.id], [drawing]: transform },
+            },
+          }))
+        }
+        onReset={(drawing) =>
+          update((prev) => {
+            const next = { ...prev.planFits[project.id] };
+            delete next[drawing];
+            return { ...prev, planFits: { ...prev.planFits, [project.id]: next } };
+          })
+        }
+      />
       {mode === '2d' && showSatellite && alignment ? (
         <SatellitePlan
-          structures={framed}
+          structures={displayStructures}
           pipes={survey.pipes}
+          ghosts={ghosts}
           visible={visible}
           areas={areas}
           pins={pins}
@@ -308,8 +353,9 @@ function Folder({
       ) : null}
       {mode === '2d' && !showSatellite ? (
         <SiteMap
-          structures={framed}
+          structures={displayStructures}
           pipes={survey.pipes}
+          ghosts={ghosts}
           visible={visible}
           areas={areas}
           pins={pins}
@@ -370,7 +416,7 @@ function Folder({
       {mode === '3d' && !native3d ? (
         <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
           <SiteView3D
-            structures={framed}
+            structures={displayStructures}
             pipes={survey.pipes}
             visible={visible}
             layerKey={`${JSON.stringify(prefs.groups)}|${JSON.stringify(prefs.lines)}|${JSON.stringify(prefs.arcos)}`}
@@ -597,6 +643,7 @@ function StructureCard({ row, logs }: { row: StructureRow; logs: LogRecord[] }) 
           Field correction, not the surveyed setout. {row.correction.note}. Surveyed was E {row.correction.surveyE} N {row.correction.surveyN}.
         </p>
       ) : null}
+      {row.planFit ? <p className="fine">{row.planFit.note}</p> : null}
       <p>
         {row.type || 'Structure'}
         {row.size ? ` ${row.size}` : ''} · {row.line}
@@ -741,6 +788,7 @@ function PhotoSpot({ id }: { id: string }) {
         ) : null}
         {photo.placeLabel}
       </p>
+      {photo.featureLabel ? <PhotoNoteEditor photoId={photo.id} /> : null}
       <a className="btn" href={`#/logs/${photo.logId}/${photo.entryId}`}>
         Open log
       </a>
@@ -769,8 +817,10 @@ function OpenedPhoto({ id, onClose }: { id: string; onClose: () => void }) {
           <span>{photo.area}</span>
           <span>{photo.stampWhen}</span>
           <span>{photo.placeLabel}</span>
+          {photo.featureLabel ? <span>{photo.featureLabel}</span> : null}
         </p>
       ) : null}
+      {photo?.featureLabel ? <PhotoNoteEditor photoId={id} /> : null}
       {photo ? (
         <a className="btn" href={`#/logs/${photo.logId}/${photo.entryId}`}>
           Open log

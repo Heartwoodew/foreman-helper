@@ -27,13 +27,20 @@ export type StructureRow = {
   size: string;
   e: number | null;
   n: number | null;
+  /** Design surface when both levels were read. Cover is measured to this. */
   surface: number | null;
+  existingSurface?: number | null;
+  designSurface?: number | null;
   invert: number | null;
+  /** Invert leaving the pit, when the sheet shows a different out level. */
+  invertOut?: number | null;
   chainage: number | null;
   source: string;
   verified: boolean;
   /** Set when a field correction is drawn instead of the surveyed setout. The book value is unchanged. */
   correction?: { note: string; surveyE: number; surveyN: number };
+  /** Set when an accepted GPS fit is drawn instead of the surveyed setout. The book value is unchanged. */
+  planFit?: { note: string };
 };
 
 export type PipeRow = {
@@ -117,7 +124,7 @@ export function applySurvey(edits: SurveyEdits | undefined): SurveyBook {
   const cells = edits ?? EMPTY_EDITS;
   return {
     ...book,
-    structures: applyCells(book.structures, cells.structures, ['e', 'n', 'surface', 'invert', 'chainage']),
+    structures: applyCells(book.structures, cells.structures, ['e', 'n', 'surface', 'existingSurface', 'designSurface', 'invert', 'invertOut', 'chainage']),
     pipes: applyCells(book.pipes, cells.pipes, ['diameter', 'grade', 'length']),
   };
 }

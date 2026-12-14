@@ -1,7 +1,7 @@
 import { mergeContractors, mergeJobs } from './contractors.ts';
 import { mergeCrew } from './crew.ts';
 import { mergeProjectLists, preferProjectId, projectsAreWork } from './projects.ts';
-import { emptyState, normaliseState, LOG_IDS, type AppState, type HourEntry, type LogRecord, type QuizTally } from './state.ts';
+import { emptyState, normaliseState, LOG_IDS, type AppState, type HourEntry, type LogRecord, type PlanTransform, type QuizTally } from './state.ts';
 import type { SavedPlace } from './weather.ts';
 
 /** Firestore documents must stay under 1 MB. A 700 KB JPEG is about 930 KB once encoded. */
@@ -225,8 +225,20 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
       pipes: { ...right.surveyEdits.pipes, ...left.surveyEdits.pipes },
     },
     photoMeta: { ...right.photoMeta, ...left.photoMeta },
+    planFits: mergePlanFits(left.planFits, right.planFits),
     removedProjects: [...right.removedProjects, ...left.removedProjects],
   });
+}
+
+function mergePlanFits(
+  local: Record<string, Record<string, PlanTransform>>,
+  cloud: Record<string, Record<string, PlanTransform>>,
+): Record<string, Record<string, PlanTransform>> {
+  const out: Record<string, Record<string, PlanTransform>> = {};
+  for (const projectId of new Set([...Object.keys(cloud), ...Object.keys(local)])) {
+    out[projectId] = { ...cloud[projectId], ...local[projectId] };
+  }
+  return out;
 }
 
 /** This phone's chosen place wins when both sides have one. */
