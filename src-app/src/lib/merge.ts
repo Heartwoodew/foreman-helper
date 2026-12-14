@@ -19,7 +19,6 @@ export function hasLocalWork(state: AppState): boolean {
   const value = normaliseState(state);
   const fresh = emptyState();
   if (value.settings.name.trim() && value.settings.name.trim() !== fresh.settings.name) return true;
-  if (Object.values(value.firstWeek).some(Boolean)) return true;
   if (value.holdToday.date && Object.values(value.holdToday.ticks).some(Boolean)) return true;
   if (value.toolboxDate || value.toolboxId) return true;
   if (value.hours.length > 0) return true;
@@ -198,7 +197,6 @@ export function mergeAppState(local: AppState, cloud: AppState): AppState {
             : 'earth',
       name: mergeName(left.settings.name, right.settings.name),
     },
-    firstWeek: orTicks(left.firstWeek, right.firstWeek),
     holdToday: mergeHold(left.holdToday, right.holdToday),
     toolboxDate: toolbox.toolboxDate,
     toolboxId: toolbox.toolboxId,

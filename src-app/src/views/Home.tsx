@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { FIRST_WEEK } from '../content/guide.ts';
 import { searchContent } from '../content/search.ts';
 import { brisbaneLong } from '../lib/dates.ts';
 import { GREENBANK_PROJECT_ID, projectLabel, projectSite } from '../lib/projects.ts';
@@ -15,7 +14,6 @@ export function Home() {
   const place = project.place.trim();
   const [query, setQuery] = useState('');
   const hits = searchContent(query);
-  const done = FIRST_WEEK.filter((item) => state.firstWeek[item.id]).length;
   const firstName = state.settings.name.split(' ')[0] || state.settings.name;
 
   const art = import.meta.env.BASE_URL;
@@ -84,16 +82,6 @@ export function Home() {
         <summary>Rain radar</summary>
         <RadarMap />
       </details>
-
-      <a className="card" href="#/first-week">
-        <strong>First week as foreman</strong>
-        <p>
-          {done} of {FIRST_WEEK.length} done. Drawings, plans, tickets and a walk of the site before anyone digs.
-        </p>
-        <div className="progress" aria-hidden="true">
-          <span style={{ width: `${(done / FIRST_WEEK.length) * 100}%` }} />
-        </div>
-      </a>
     </div>
   );
 }
