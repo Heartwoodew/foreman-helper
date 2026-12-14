@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { locatedStructures } from '../lib/corrections.ts';
+import { gpsPillText } from '../lib/gpssource.ts';
 import { fixLabel, formatBearing, nearestWork, trimbleCsv } from '../lib/rover.ts';
 import { downloadText } from '../lib/download.ts';
 import { applySurvey } from '../lib/survey.ts';
@@ -25,10 +26,9 @@ export function RoverPill({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={`rover-wrap${open ? ' open' : ''}`}>
-      <button type="button" className={`rover-pill ${fix.kind}`} onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+      <button type="button" className={`rover-pill ${fix.kind}${compact ? ' compact' : ''}`} onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <i className="rover-dot" />
-        <span>{fixLabel(fix.kind)}</span>
-        {compact ? null : <span className="rover-acc">{accuracy}</span>}
+        <span>{fix.kind === 'off' ? 'GPS off' : gpsPillText(fix.accuracy)}</span>
       </button>
       {open ? (
         <div className="rover-panel" role="dialog" aria-label="Rover status">
