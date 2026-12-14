@@ -147,7 +147,22 @@ export function SatellitePlan({
       else live.current.onArea?.(hit.id);
     });
     mapRef.current = map;
+    let opened = false;
+    const fitWindow = () => {
+      map.invalidateSize({ animate: false });
+      if (opened || el.clientWidth < 2 || el.clientHeight < 2) return;
+      const box = tightBounds(structures);
+      if (!box) return;
+      opened = true;
+      const fitSw = localToLatLng(box.minE, box.minN, alignRef.current);
+      const fitNe = localToLatLng(box.maxE, box.maxN, alignRef.current);
+      map.fitBounds(L.latLngBounds([fitSw.latitude, fitSw.longitude], [fitNe.latitude, fitNe.longitude]), { padding: [24, 24], animate: false });
+    };
+    const observer = new ResizeObserver(() => fitWindow());
+    observer.observe(el);
+    requestAnimationFrame(fitWindow);
     return () => {
+      observer.disconnect();
       map.remove();
       mapRef.current = null;
     };

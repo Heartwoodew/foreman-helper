@@ -63,8 +63,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { min-height: 100%; }
-body { margin: 0; background: var(--bg); }
+html, body, #root { min-height: 100%; background: var(--bg); color: var(--ink); }
+body { margin: 0; background: var(--bg); color: var(--ink); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { touch-action: manipulation; }
 img { max-width: 100%; }
@@ -956,6 +956,8 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
     column-gap: 28px;
     padding: 20px 28px 28px;
     align-items: start;
+    background: var(--bg);
+    color: var(--ink);
   }
   .desktop-nav {
     display: flex;
@@ -965,6 +967,11 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
     top: 16px;
     grid-column: 1;
     grid-row: 1 / span 8;
+    background: var(--bg-elev);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 8px;
   }
   .desktop-nav .brand { margin: 0 0 14px; padding: 4px 4px 0; }
   .desktop-nav a {
@@ -981,8 +988,8 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
   }
   .desktop-nav a:first-of-type { border-top: 1px solid var(--line); }
   .desktop-nav a[aria-current='page'] {
-    background: color-mix(in srgb, var(--accent) 14%, var(--bg-elev));
-    color: var(--ink);
+    background: transparent;
+    color: var(--accent);
     box-shadow: inset 3px 0 0 var(--accent);
   }
   .topbar, .offline, main, .callout { grid-column: 2; }
@@ -1628,26 +1635,72 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
 }
 
 @media (min-width: 1100px) {
+  html:has(.app.map-focus),
+  body:has(.app.map-focus) {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
   .app.map-focus {
     display: grid;
-    height: auto;
-    max-height: none;
-    overflow: visible;
-    padding: 16px 24px 24px;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: stretch;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding: 12px 16px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .app.map-focus .desktop-nav {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: static;
+    top: auto;
+    max-height: 100%;
+    min-height: 0;
+    overflow: auto;
+  }
+  .app.map-focus .topbar {
+    grid-column: 2;
+    grid-row: 1;
   }
   .app.map-focus main {
-    overflow: visible;
+    grid-column: 2;
+    grid-row: 2;
+    overflow: hidden;
     min-height: 0;
-    display: block;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
-  .app.map-focus .map-shell { display: block; }
+  .app.map-focus .map-shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+  }
   .app.map-focus .map-page {
-    height: calc(100dvh - 112px);
-    min-height: 520px;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    min-width: 0;
   }
+  .app.map-focus .map-dossier { display: none; }
   .app.map-focus .project-stage {
     display: flex;
     grid-template-columns: none;
   }
-  .map-dossier { padding: 20px 0 32px; }
+  .app.map-focus .map-bleed .site-map,
+  .app.map-focus .map-bleed .site-3d,
+  .app.map-focus .map-bleed .map-stage,
+  .app.map-focus .map-bleed .job-map {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
 }

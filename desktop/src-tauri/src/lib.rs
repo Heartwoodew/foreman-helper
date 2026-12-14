@@ -42,6 +42,10 @@ fn build_main(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
         .title("Field Helper")
         .inner_size(1280.0, 800.0)
         .min_inner_size(1100.0, 720.0)
+        // The phone page is the earth theme. A dark Windows setting was
+        // restyling the webview, so the window stays on that light scheme.
+        .theme(Some(tauri::Theme::Light))
+        .background_color(tauri::window::Color(0xe8, 0xed, 0xf2, 255))
         .resizable(true)
         .center()
         .focused(true)

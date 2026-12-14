@@ -43,6 +43,7 @@ import { joinChunks } from './chunks.ts';
 import { googleSignInUsesRedirect, LOCAL_PHOTO_NOTE, photoFitsInCloud } from './merge.ts';
 import { healStoredState } from './projects.ts';
 import { emptyState, normaliseState, type AppState } from './state.ts';
+import { stripUndefined } from './syncwrite.ts';
 import { deleteUidPhoto, readUidPhoto, saveUidPhoto } from './storage.ts';
 import type { SavedPlace } from './weather.ts';
 
@@ -370,12 +371,14 @@ export function openUserCloud(
         if (trustworthy && json === lastStateJson) return;
         onState(state, trustworthy);
         if (!trustworthy || !snap.exists() || hadProjects) return;
-        lastStateJson = json;
+        const clean = stripUndefined(state);
+        lastStateJson = JSON.stringify(clean);
         try {
-          await setDoc(stateRef, { state, updatedAt: new Date().toISOString() });
-          await mirrorDocs(database, uid, 'projects', state.projects, true);
-        } catch {
-          // The migrated copy is still what this phone shows. The next edit writes it again.
+          await setDoc(stateRef, { state: clean, updatedAt: new Date().toISOString() });
+          await mirrorDocs(database, uid, 'projects', clean.projects, true);
+        } catch (error) {
+          // The migrated copy is still what this device shows. The next edit writes it again.
+          console.error('Field Helper could not store the migrated account copy', error);
         }
       })().catch(() => onError('Account records could not be read. This phone is still using its own copy.'));
     },
@@ -384,8 +387,14 @@ export function openUserCloud(
 
   return {
     async writeState(state) {
-      if (!canWrite) return;
-      const plain = normaliseState(JSON.parse(JSON.stringify(state)) as unknown);
+      if (!canWrite) {
+        const error = new Error('Sync has not started.');
+        (error as { code?: string }).code = 'unavailable';
+        throw error;
+      }
+      // normaliseState puts undefined back on optional diary fields. Firestore
+      // rejects the whole document for that, online or not. Strip them after.
+      const plain = stripUndefined(normaliseState(JSON.parse(JSON.stringify(state)) as unknown));
       lastStateJson = JSON.stringify(plain);
       await setDoc(stateRef, { state: plain, updatedAt: new Date().toISOString() });
       await mirrorDocs(database, uid, 'contractors', plain.contractors);
