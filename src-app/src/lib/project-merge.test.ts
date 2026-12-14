@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { mergeAppState } from './merge.ts';
-import { mergeIntoProject } from './project-merge.ts';
 import { DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID, healStoredState, seedProjects } from './projects.ts';
 import { emptyState, normaliseState, type AppState, type LogRecord, type PhotoMeta } from './state.ts';
+
+/** Open stored records whose project was already merged. This does not merge anything new. */
+function openMerged(state: AppState, sourceId = DEFAULT_PROJECT_ID, targetId = GREENBANK_PROJECT_ID): AppState {
+  return normaliseState({
+    ...state,
+    removedProjects: [...state.removedProjects, { id: sourceId, into: targetId }],
+  });
+}
 
 function entry(id: string, projectId: string, extra: Partial<LogRecord> = {}): LogRecord {
   return {
@@ -75,9 +82,9 @@ function bothProjects(): AppState {
   return state;
 }
 
-describe('merge into another project', () => {
-  it('moves every project-keyed record onto the target and removes the source', () => {
-    const merged = mergeIntoProject(bothProjects(), DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID);
+describe('previously merged projects still open', () => {
+  it('shows the source records on the project they were merged into', () => {
+    const merged = openMerged(bothProjects());
     expect(merged.projects.map((project) => project.id)).toEqual([GREENBANK_PROJECT_ID]);
     expect(merged.currentProjectId).toBe(GREENBANK_PROJECT_ID);
     expect(merged.removedProjects).toEqual([{ id: DEFAULT_PROJECT_ID, into: GREENBANK_PROJECT_ID }]);
@@ -103,7 +110,7 @@ describe('merge into another project', () => {
   });
 
   it('combines the same day without dropping notes, photos, ticks, quantities or the map mark', () => {
-    const merged = mergeIntoProject(bothProjects(), DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID);
+    const merged = openMerged(bothProjects());
     const day = merged.logs.diary.filter((row) => row.date === '2026-12-07');
     expect(day).toHaveLength(1);
     expect(day[0]).toMatchObject({
@@ -130,7 +137,7 @@ describe('merge into another project', () => {
       ...state.logs.diary[0],
       work: { lineIds: ['1B'], structureIds: [], status: 'excavated', box: { e: 1, n: 2, w: 3, h: 4 } },
     };
-    const merged = mergeIntoProject(state, DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID);
+    const merged = openMerged(state);
     const day = merged.logs.diary.filter((row) => row.date === '2026-12-07');
     expect(day).toHaveLength(2);
     expect(day.map((row) => row.work?.box)).toEqual([
@@ -140,20 +147,21 @@ describe('merge into another project', () => {
     expect(day.every((row) => row.projectId === GREENBANK_PROJECT_ID)).toBe(true);
   });
 
-  it('does not merge a project into itself or into a project that was already removed', () => {
-    const state = bothProjects();
-    expect(mergeIntoProject(state, DEFAULT_PROJECT_ID, DEFAULT_PROJECT_ID)).toBe(state);
-    const once = mergeIntoProject(state, DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID);
-    expect(mergeIntoProject(once, GREENBANK_PROJECT_ID, DEFAULT_PROJECT_ID).projects.map((project) => project.id)).toEqual([
-      GREENBANK_PROJECT_ID,
-    ]);
+  it('ignores a tombstone that points a project at itself', () => {
+    const opened = normaliseState({
+      ...bothProjects(),
+      removedProjects: [{ id: DEFAULT_PROJECT_ID, into: DEFAULT_PROJECT_ID }],
+    });
+    expect(opened.projects.map((project) => project.id)).toEqual([DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID]);
+    expect(opened.removedProjects).toEqual([]);
+    expect(opened.logs.diary.find((row) => row.id === 'yatala-only')?.projectId).toBe(DEFAULT_PROJECT_ID);
   });
 });
 
 describe('merged projects stay merged across sync', () => {
   it('does not let mergeAppState or the project mirror bring the removed project back', () => {
     const phone = bothProjects();
-    const merged = mergeIntoProject(phone, DEFAULT_PROJECT_ID, GREENBANK_PROJECT_ID);
+    const merged = openMerged(phone);
     const stale = bothProjects();
     stale.logs.diary.push(
       entry('later', DEFAULT_PROJECT_ID, { date: '2026-12-08', notes: 'Still filed on Yatala', photoIds: ['later-photo'] }),
