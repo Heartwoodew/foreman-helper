@@ -181,10 +181,10 @@ export function DiaryTools({
         if (slot === 'costing') return { ...prev, costingPhotoIds: [...(prev.costingPhotoIds ?? []), ...ids] };
         return { ...prev, photoIds: [...prev.photoIds, ...ids], pins: [...(prev.pins ?? []), ...pins] };
       }, slot === 'site' ? 'now' : 'keep');
+      if (asked) setHint('');
       if (slot !== 'site' && onRead) {
         for (const file of list) await onRead(slot, file);
       }
-      if (asked) setHint('');
     } catch {
       setError('That photo could not be saved. Try a JPEG or PNG.');
     } finally {
