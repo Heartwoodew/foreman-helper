@@ -544,14 +544,6 @@ function mountScene(
       camera.position.lerpVectors(startPos, goal, eased);
       if (t >= 1) intro = false;
     }
-    const width = parent.clientWidth || 320;
-    const heightPx = parent.clientHeight || 420;
-    const ratio = renderer.getPixelRatio();
-    if (renderer.domElement.width !== Math.floor(width * ratio)) {
-      renderer.setSize(width, heightPx, false);
-      camera.aspect = width / Math.max(1, heightPx);
-      camera.updateProjectionMatrix();
-    }
     const moving = controls.update();
     renderer.render(scene, camera);
     if (intro || moving) kickFrame();
@@ -581,9 +573,20 @@ function mountScene(
       kickFrame();
     },
   };
-  kickFrame();
+  function resizeScene() {
+    const width = parent.clientWidth || 320;
+    const heightPx = parent.clientHeight || 420;
+    camera.aspect = width / Math.max(1, heightPx);
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, heightPx, false);
+    kickFrame();
+  }
+  const observer = new ResizeObserver(() => resizeScene());
+  observer.observe(parent);
+  resizeScene();
 
   return () => {
+    observer.disconnect();
     input.kick.current = null;
     input.rig.current = null;
     input.drapeMat.current = null;

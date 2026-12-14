@@ -1,6 +1,6 @@
 import type { SetStateAction } from 'react';
 import type { FormChange, FormGuard, FormKind } from '../lib/formfill.ts';
-import { rosterKey } from '../lib/dayroll.ts';
+import { carryNote, clearCarriedDiary, rosterKey } from '../lib/dayroll.ts';
 import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
 import { DayRoll } from './DayRoll.tsx';
 import { DiaryFold } from './DiaryFold.tsx';
@@ -64,6 +64,14 @@ export function DiarySheet({
 
   return (
     <div className="diary-sheet">
+      {draft.carriedFrom ? (
+        <div className="callout" role="status">
+          <p>{carryNote(draft.carriedFrom)}</p>
+          <button type="button" className="btn small" onClick={() => setDraft(clearCarriedDiary(draft), 'now')}>
+            Clear
+          </button>
+        </div>
+      ) : null}
       <div className="diary-when">
         <label className="field">
           <span>Date</span>

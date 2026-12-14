@@ -67,6 +67,7 @@ function mergeLog(local: LogRecord, cloud: LogRecord): LogRecord {
     work: mergeWork(local.work, cloud.work),
     attendance: mergeAttendance(local.attendance, cloud.attendance),
     deliveryLines: mergeDeliveries(local.deliveryLines, cloud.deliveryLines),
+    ...(local.carriedFrom || cloud.carriedFrom ? { carriedFrom: local.carriedFrom || cloud.carriedFrom } : {}),
   };
 }
 

@@ -13,7 +13,8 @@ import {
 import { directoryPhotoIds } from './lib/contractors.ts';
 import { crewPhotoIds } from './lib/crew.ts';
 import { hasLocalWork, mergeAppState, mergeWeatherPlace, syncStart } from './lib/merge.ts';
-import { emptyState, type AppState } from './lib/state.ts';
+import { emptyState, normaliseState, type AppState } from './lib/state.ts';
+import { finishSync, syncFailureNote, wakeSync, type SyncQueue } from './lib/syncwrite.ts';
 import { applyBackup, deletePhotosForUser, loadState, readDevicePhoto, saveState, setPhotoHooks, usingLocalFallback } from './lib/storage.ts';
 import {
   applySavedPlace,
@@ -104,7 +105,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const leavingRef = useRef(false);
   const cloudHold = useRef<AppState>(emptyState());
   const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncQueue = useRef<SyncQueue>({ pending: null, inflight: false });
   const authUnsub = useRef<(() => void) | null>(null);
+  const deliverRef = useRef<(sent: AppState) => void>(() => undefined);
+
+  const PENDING_SYNC = 'ffh-sync-pending';
+
+  function rememberPending(state: AppState | null) {
+    try {
+      if (!state) sessionStorage.removeItem(PENDING_SYNC);
+      else sessionStorage.setItem(PENDING_SYNC, JSON.stringify(state));
+    } catch {
+      // A full session store must not drop the in-memory queue.
+    }
+  }
+
+  function readPending(): AppState | null {
+    try {
+      const raw = sessionStorage.getItem(PENDING_SYNC);
+      if (!raw) return null;
+      return normaliseState(JSON.parse(raw));
+    } catch {
+      return null;
+    }
+  }
 
   const applyState = useCallback((next: AppState) => {
     stateRef.current = next;
@@ -112,14 +136,51 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setState(next);
   }, []);
 
+  const deliverSync = useCallback((sent: AppState) => {
+    const session = sessionRef.current;
+    if (!session || modeRef.current !== 'account') {
+      const parked = finishSync(syncQueue.current, false, sent);
+      syncQueue.current = parked.queue;
+      rememberPending(parked.queue.pending);
+      return;
+    }
+    void session.writeState(sent).then(() => {
+      if (modeRef.current !== 'account') return;
+      setAccountNote(null);
+      const done = finishSync(syncQueue.current, true, sent);
+      syncQueue.current = done.queue;
+      rememberPending(done.send ?? done.queue.pending);
+      if (done.send) deliverRef.current(done.send);
+    }).catch((error: unknown) => {
+      console.error('Field Helper could not sync', error);
+      if (modeRef.current !== 'account') return;
+      setAccountNote(syncFailureNote(error, navigator.onLine));
+      const done = finishSync(syncQueue.current, false, sent);
+      syncQueue.current = done.queue;
+      rememberPending(done.send ?? done.queue.pending);
+      if (done.send) deliverRef.current(done.send);
+    });
+  }, []);
+
+  useEffect(() => {
+    deliverRef.current = deliverSync;
+  }, [deliverSync]);
+
+  const wakeCloudWrite = useCallback(() => {
+    const step = wakeSync(syncQueue.current);
+    syncQueue.current = step.queue;
+    if (step.send) deliverSync(step.send);
+  }, [deliverSync]);
+
   const queueCloudWrite = useCallback((next: AppState) => {
+    syncQueue.current = { ...syncQueue.current, pending: next };
+    rememberPending(next);
     if (writeTimer.current) clearTimeout(writeTimer.current);
     writeTimer.current = setTimeout(() => {
-      void sessionRef.current?.writeState(next).catch(() => {
-        setAccountNote('Could not sync that change yet. It stays on this phone until the signal returns.');
-      });
+      writeTimer.current = null;
+      wakeCloudWrite();
     }, 400);
-  }, []);
+  }, [wakeCloudWrite]);
 
   const bindPhotos = useCallback((session: CloudSession) => {
     setPhotoHooks({
@@ -289,20 +350,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         next.uid,
         (cloud, trustworthy) => {
           if (!trustworthy) {
-            setAccountNote('Signed in. Sync starts when this phone has signal.');
+            setAccountNote('Signed in. Sync starts when this device has a connection.');
             return;
           }
           if (!adoptedRef.current) {
             adoptedRef.current = true;
-            void adopt(next, cloud);
+            const pending = readPending();
+            void adopt(next, pending ?? cloud).then(() => {
+              if (pending && modeRef.current === 'account') queueCloudWrite(pending);
+            });
             return;
           }
           if (modeRef.current === 'account') applyState(cloud);
+          wakeCloudWrite();
         },
         (message) => setAccountNote(message),
       );
     };
-  }, [adopt, applyState, leave]);
+  }, [adopt, applyState, leave, queueCloudWrite, wakeCloudWrite]);
+
+  useEffect(() => {
+    const onOnline = () => wakeCloudWrite();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [wakeCloudWrite]);
 
   useEffect(() => {
     let alive = true;

@@ -55,6 +55,8 @@ export type LogRecord = {
   attendance?: DayAttendance[];
   /** Deliveries for this day. Absent means an older log that only has the text field. */
   deliveryLines?: DeliveryLine[];
+  /** ISO date of the earlier diary this empty day was copied from. Absent once cleared or typed from scratch. */
+  carriedFrom?: string;
 };
 
 export type DayAttendance = {
@@ -233,6 +235,7 @@ function asLog(value: unknown): LogRecord[] {
       projectId,
       attendance: asAttendance(item.attendance),
       deliveryLines: asDeliveries(item.deliveryLines),
+      ...(typeof item.carriedFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.carriedFrom) ? { carriedFrom: item.carriedFrom } : {}),
     });
   }
   return records;
