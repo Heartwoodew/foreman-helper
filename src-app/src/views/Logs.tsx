@@ -11,7 +11,7 @@ import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
 import { projectFileSlug, projectLabel } from '../lib/projects.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
-import { hoursWithAttendance, predictAttendance, previousDiary, settlePredictions, shouldPredict, suggestAttendance, withAttendanceFields } from '../lib/dayroll.ts';
+import { hoursWithAttendance, predictAttendance, prefillNewDiary, previousDiary, settlePredictions, shouldPredict, suggestAttendance, withAttendanceFields } from '../lib/dayroll.ts';
 import { applyFormExtract, emptyGuard, undoFormFill, type FormChange, type FormKind, type FormSnapshot, type RosterHit } from '../lib/formfill.ts';
 import { formReadMessage, readFormPhoto } from '../lib/formread.ts';
 import { DiarySheet } from './DiarySheet.tsx';
@@ -197,7 +197,15 @@ function LogBook({
       <ProjectSwitch />
       {message ? <p className="callout">{message}</p> : null}
       <div className="row">
-        <button type="button" className="btn primary" onClick={() => setEditing({ record: blankRecord(project.id), fresh: true })}>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => {
+            const fresh = blankRecord(project.id);
+            const record = config.id === 'diary' ? prefillNewDiary(fresh, forProject(state.logs.diary, project.id)) : fresh;
+            setEditing({ record, fresh: true });
+          }}
+        >
           Add entry
         </button>
         <button
@@ -723,6 +731,9 @@ function TodayEntry({
       projectId: project.id,
       deliveryLines: [],
     };
+    const history = forProject(state.logs.diary, project.id);
+    const carried = prefillNewDiary(fresh, history);
+    if (carried.carriedFrom) return carried;
     return shouldPredict(fresh, today) ? seedToday(fresh, state.logs.diary, state.crew, project, today) : fresh;
   });
   const record = existing && shouldPredict(existing, today) ? seedToday(existing, state.logs.diary, state.crew, project, today) : (existing ?? created);

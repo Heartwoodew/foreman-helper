@@ -1,3 +1,5 @@
+import { formatLogDate } from './dates.ts';
+import { stripMoney } from './photonote.ts';
 import type { RosterName } from './projects.ts';
 import type { DayAttendance, DeliveryLine, HourEntry, LogRecord } from './state.ts';
 
@@ -191,6 +193,142 @@ export function predictAttendance(records: readonly LogRecord[], projectId: stri
     .filter((item) => item.score * 2 >= total)
     .map((item) => ({ ...item.row, onSite: true, hours: '', notes: '', predicted: true }))
     .sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+}
+
+const REPEAT_FIELDS = ['start', 'finish', 'chainage', 'hazards'] as const;
+
+/** A saved crew, a note, a photo, or any other real field means this log is not empty. */
+export function diaryHasEntries(record: LogRecord): boolean {
+  if (record.attendance) return true;
+  if (hasRealDiaryEntry(record)) return true;
+  if ((record.fields.crew ?? '').trim() || (record.fields.plant ?? '').trim()) return true;
+  return false;
+}
+
+function carryContent(record: LogRecord): boolean {
+  const people = (record.attendance ?? []).some((row) => row.onSite && row.predicted !== true);
+  const legacy = Boolean((record.fields.crew ?? '').trim() || (record.fields.plant ?? '').trim());
+  const detail = REPEAT_FIELDS.some((key) => (record.fields[key] ?? '').trim());
+  const work = record.work;
+  const area = Boolean(work && (work.lineIds.length > 0 || work.structureIds.length > 0 || work.status || work.box));
+  return people || legacy || detail || area;
+}
+
+/** Yesterday when it has something to copy, otherwise the most recent earlier log that does. */
+export function carrySource(logs: readonly LogRecord[], projectId: string, date: string): LogRecord | undefined {
+  return logs
+    .filter((record) => record.projectId === projectId && record.date < date && carryContent(record))
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
+}
+
+const HOUR = /^(\d+(?:\.\d+)?)\s*h\b/i;
+
+function parseRosterLine(line: string, kind: DayAttendance['kind']): DayAttendance | null {
+  const parts = line.split('·').map((part) => part.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  let name = parts[0] ?? '';
+  let hours = '';
+  let notes = '';
+  if (parts.length >= 2 && HOUR.test(parts[1] ?? '')) {
+    hours = HOUR.exec(parts[1] ?? '')?.[1] ?? '';
+    notes = parts.slice(2).join(' · ');
+  } else if (parts.length >= 2) {
+    notes = parts.slice(1).join(' · ');
+  } else {
+    const comma = name.match(/^(.*?)\s*,\s*(\d+(?:\.\d+)?)\s*h\b(?:\s*(.*))?$/i);
+    if (comma) {
+      name = comma[1]?.trim() ?? '';
+      hours = comma[2] ?? '';
+      notes = comma[3]?.trim() ?? '';
+    }
+  }
+  name = name.replace(/,\s*$/, '').trim();
+  if (!name || HOUR.test(name)) return null;
+  return { id: rosterKey(kind, name), name, kind, onSite: true, hours, notes: stripMoney(notes) };
+}
+
+function carriedPeople(source: LogRecord): DayAttendance[] {
+  const rows = new Map<string, DayAttendance>();
+  function add(row: DayAttendance) {
+    const key = rosterKey(row.kind, row.name);
+    if (!row.name.trim() || rows.has(key)) return;
+    rows.set(key, {
+      id: row.id || key,
+      name: row.name.trim(),
+      kind: row.kind,
+      onSite: true,
+      hours: row.hours.trim(),
+      notes: stripMoney(row.notes),
+    });
+  }
+  if (source.attendance) {
+    for (const row of source.attendance) {
+      if (!row.onSite || row.predicted) continue;
+      add(row);
+    }
+  } else {
+    for (const line of (source.fields.crew ?? '').split('\n')) {
+      const row = parseRosterLine(line, 'crew');
+      if (row) add(row);
+    }
+    for (const line of (source.fields.plant ?? '').split('\n')) {
+      const row = parseRosterLine(line, 'plant');
+      if (row) add(row);
+    }
+  }
+  return [...rows.values()];
+}
+
+/** `Copied from Mon 14 Dec, edit as needed` */
+export function carryNote(iso: string): string {
+  const full = formatLogDate(iso);
+  const short = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? full.replace(/\s+\d{4}$/, '') : iso;
+  return `Copied from ${short}, edit as needed`;
+}
+
+/**
+ * A brand-new empty diary picks up yesterday's crew, machines, hours, work area
+ * and the site details that repeat. Photos, photo notes, weather, delays, holds
+ * and sign-offs stay on the old day. Money is stripped before the crew can see it.
+ */
+export function prefillNewDiary(record: LogRecord, history: readonly LogRecord[]): LogRecord {
+  if (diaryHasEntries(record)) return record;
+  const source = carrySource(history, record.projectId, record.date);
+  if (!source) return record;
+  const fields = { ...record.fields };
+  for (const key of REPEAT_FIELDS) {
+    const value = stripMoney(source.fields[key] ?? '');
+    if (value) fields[key] = value;
+  }
+  const work = source.work;
+  return withAttendanceFields({
+    ...record,
+    carriedFrom: source.date,
+    attendance: carriedPeople(source),
+    fields,
+    deliveryLines: record.deliveryLines ?? [],
+    work: {
+      lineIds: [...(work?.lineIds ?? [])],
+      structureIds: [...(work?.structureIds ?? [])],
+      status: work?.status ?? '',
+      box: work?.box ? { ...work.box } : null,
+    },
+  });
+}
+
+/** Drop the copied crew, machines, hours and repeating details. Photos and weather stay. */
+export function clearCarriedDiary(record: LogRecord): LogRecord {
+  if (!record.carriedFrom) return record;
+  const fields = { ...record.fields };
+  for (const key of [...REPEAT_FIELDS, 'crew', 'plant'] as const) delete fields[key];
+  const { carriedFrom: _gone, ...rest } = record;
+  return withAttendanceFields({
+    ...rest,
+    attendance: [],
+    fields,
+    work: { lineIds: [], structureIds: [], status: '', box: null },
+  });
 }
 
 /** A new day starts with no deliveries. An older log keeps the text it already has. */
