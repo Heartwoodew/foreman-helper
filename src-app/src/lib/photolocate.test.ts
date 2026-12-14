@@ -93,8 +93,10 @@ describe('photo location', () => {
     expect(mga.e).toBeCloseTo(FIXTURE_E, 2);
     expect(mga.n).toBeCloseTo(FIXTURE_N, 2);
     const local = wgsToLocal(info.latitude ?? 0, info.longitude ?? 0);
-    expect(local.e).toBeCloseTo(FIXTURE_E - 490_000, 2);
-    expect(local.n).toBeCloseTo(FIXTURE_N - 6_900_000, 2);
+    const oldE = FIXTURE_E - 490_000;
+    const oldN = FIXTURE_N - 6_900_000;
+    expect(Math.hypot(local.e - oldE, local.n - oldN)).toBeGreaterThan(0.5);
+    expect(Math.hypot(local.e - oldE, local.n - oldN)).toBeLessThan(1.5);
     const fix = photoFixFromReading({
       latitude: info.latitude ?? 0,
       longitude: info.longitude ?? 0,

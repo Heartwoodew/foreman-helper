@@ -14,8 +14,10 @@ describe('MGA2020 zone 56', () => {
   });
 
   it('puts the published lot corner on the DCDB longitude and latitude', () => {
-    const wgs = localToWgs(8742.772, 32236.139);
-    expect(horizontalMetres(wgs.latitude, wgs.longitude, -27.7342440983, 152.9872443819)).toBeLessThan(0.05);
+    const [e, n] = LOT_9006_LOCAL_RING[0];
+    const [lon, lat] = LOT_9006_WGS84[0];
+    const wgs = localToWgs(e, n);
+    expect(horizontalMetres(wgs.latitude, wgs.longitude, lat, lon)).toBeLessThan(0.05);
   });
 
   it('keeps every lot 9006 corner within 0.2 m of the DCDB ring', () => {

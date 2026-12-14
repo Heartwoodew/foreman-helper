@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { locatedStructures } from './corrections.ts';
+import { toMga } from './mga.ts';
 import {
   TRUE_SCALE,
   DEFAULT_LAYERS,
@@ -136,7 +137,7 @@ describe('3D map levels', () => {
     const to = structures.find((row) => row.id === '2/1J');
     expect(from).toMatchObject({ e: 8706.8, n: 32282.6 });
     expect(to).toMatchObject({ e: 8690.3, n: 32285.5 });
-    const mgaE = 8706.8 + 490000;
+    const mgaE = toMga(8706.8, 32282.6).e;
     const pitInfo = describePit('1/1J', { book, structures, logs: [], photoMeta: {} });
     expect(infoValue(pitInfo!, 'Local easting')).toBe('8706.800');
     expect(infoValue(pitInfo!, 'MGA easting')).toBe(mgaE.toFixed(3));

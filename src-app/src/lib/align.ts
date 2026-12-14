@@ -1,4 +1,4 @@
-import { localToWgs, mgaToWgs, wgsToMga, LOCAL_OFFSET_E, LOCAL_OFFSET_N } from './mga.ts';
+import { localToWgs, wgsToLocal } from './mga.ts';
 import type { Bounds } from './survey.ts';
 
 /** How the local setout (metres, +N north, +E east) sits on the ground. */
@@ -37,7 +37,7 @@ export function defaultAlignment(_bounds: Bounds): Alignment {
 }
 
 /**
- * Local metres to WGS84 through MGA2020 zone 56.
+ * Local metres to WGS84 through the Trimble site calibration.
  * A saved nudge still scales and rotates around the anchor, then shifts the
  * anchor's latitude and longitude. With the default alignment that nudge is zero.
  */
@@ -47,27 +47,21 @@ export function localToLatLng(e: number, n: number, align: Alignment): { latitud
   const rot = (align.rotation * Math.PI) / 180;
   const north = dy * Math.cos(rot) - dx * Math.sin(rot);
   const east = dy * Math.sin(rot) + dx * Math.cos(rot);
-  const nudge = anchorNudgeMetres(align);
-  return mgaToWgs(align.anchorE + LOCAL_OFFSET_E + east + nudge.east, align.anchorN + LOCAL_OFFSET_N + north + nudge.north);
+  const shifted = localToWgs(align.anchorE + east, align.anchorN + north);
+  const anchor = localToWgs(align.anchorE, align.anchorN);
+  return { latitude: shifted.latitude + (align.latitude - anchor.latitude), longitude: shifted.longitude + (align.longitude - anchor.longitude) };
 }
 
 export function latLngToLocal(latitude: number, longitude: number, align: Alignment): { e: number; n: number } {
-  const mga = wgsToMga(latitude, longitude);
-  const nudge = anchorNudgeMetres(align);
-  const east = mga.e - (align.anchorE + LOCAL_OFFSET_E) - nudge.east;
-  const north = mga.n - (align.anchorN + LOCAL_OFFSET_N) - nudge.north;
+  const anchor = localToWgs(align.anchorE, align.anchorN);
+  const grid = wgsToLocal(latitude - (align.latitude - anchor.latitude), longitude - (align.longitude - anchor.longitude));
+  const east = grid.e - align.anchorE;
+  const north = grid.n - align.anchorN;
   const rot = (align.rotation * Math.PI) / 180;
   const dx = east * Math.cos(rot) - north * Math.sin(rot);
   const dy = north * Math.cos(rot) + east * Math.sin(rot);
   const scale = align.metresPerUnit || 1;
   return { e: align.anchorE + dx / scale, n: align.anchorN + dy / scale };
-}
-
-function anchorNudgeMetres(align: Alignment): { east: number; north: number } {
-  const exact = localToWgs(align.anchorE, align.anchorN);
-  const north = (align.latitude - exact.latitude) * METRES_PER_DEGREE;
-  const east = (align.longitude - exact.longitude) * METRES_PER_DEGREE * Math.cos((exact.latitude * Math.PI) / 180);
-  return { east, north };
 }
 
 export function shiftAlignment(align: Alignment, eastMetres: number, northMetres: number): Alignment {

@@ -19,13 +19,14 @@ import {
   withWalk,
   type KnownSpot,
 } from '../lib/locationcal.ts';
+import { baseSummary } from '../lib/tasklog.ts';
 import { useRover } from '../rover-context.tsx';
 
 const TITLES = ['Trimble feed', 'First point', 'True heading', 'Compass', 'Summary'] as const;
 
 export function LocationWizard() {
   const pose = useHeading();
-  const { fix } = useRover();
+  const { fix, siteJob, importTaskLog } = useRover();
   const [draft, setDraft] = useState(emptyDraft);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -39,7 +40,7 @@ export function LocationWizard() {
     setPicked(null);
   }, [pose.wizardOpen]);
 
-  const spots = useMemo(() => knownSpots(), []);
+  const spots = useMemo(() => knownSpots(siteJob.control.map((point) => ({ id: point.id, label: `Control ${point.id}`, e: point.e, n: point.n }))), [siteJob]);
   const here = fix.localE != null && fix.localN != null ? { e: fix.localE, n: fix.localN } : null;
   const list = nearestKnown(
     spots.filter((spot) => (draft.step === 2 && draft.pointA ? spot.id !== draft.pointA.id : true)),
@@ -165,10 +166,33 @@ export function LocationWizard() {
             <div className={`live-fix${fix.kind === 'fixed' ? ' ok' : ''}`}>
               <strong>{fix.kind === 'off' ? 'No feed' : fixLabel(fix.kind)}</strong>
               <span>Accuracy {accuracy}</span>
-              <span>{fix.mgaE == null ? 'No coordinates yet' : `E ${fix.mgaE.toFixed(3)}  N ${fix.mgaN?.toFixed(3)}`}</span>
+              <span>{fix.localE == null ? 'No coordinates yet' : `E ${fix.localE.toFixed(3)}  N ${fix.localN?.toFixed(3)}`}</span>
+              <span>{fix.rl == null ? 'RL —' : `RL ${fix.rl.toFixed(3)}`}</span>
             </div>
             {warning ? <p className="callout warn">{warning}</p> : <p>The SPS985 feed is tight enough to calibrate.</p>}
+            <div className="stack">
+              {baseSummary(siteJob).map((line) => (
+                <p key={line} className="fine">{line}</p>
+              ))}
+            </div>
             <p className="fine">On the Blackview, Trimble Mobile Manager has to be the mock location app. The browser then sees the rover instead of the phone GPS.</p>
+            <label className="btn">
+              Import Trimble task log
+              <input
+                className="file-hidden"
+                type="file"
+                accept=".txt,text/plain"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (!file) return;
+                  void file.text().then((text) => {
+                    const note = importTaskLog(text);
+                    setError(note ?? '');
+                  });
+                }}
+              />
+            </label>
           </div>
         ) : null}
         {draft.step === 1 ? (
@@ -236,6 +260,11 @@ export function LocationWizard() {
                 <p key={line}>{line}</p>
               ))}
             </div>
+            <div className="stack">
+              {baseSummary(siteJob).map((line) => (
+                <p key={line} className="fine">{line}</p>
+              ))}
+            </div>
             <p className="fine">Done turns follow-me and heading-up on for every map and the AR camera.</p>
           </div>
         ) : null}
@@ -289,12 +318,14 @@ export function LocationWizard() {
   );
 }
 
-function knownSpots(): KnownSpot[] {
-  return locatedStructures(surveyBook().structures).flatMap((row) => {
+function knownSpots(controls: KnownSpot[]): KnownSpot[] {
+  const pits = locatedStructures(surveyBook().structures).flatMap((row) => {
     if (row.e == null || row.n == null) return [];
     const kind = row.type.trim() || 'Point';
     return [{ id: row.id, label: `${kind} ${row.id}`, e: row.e, n: row.n }];
   });
+  const seen = new Set(controls.map((point) => point.id));
+  return [...controls, ...pits.filter((pit) => !seen.has(pit.id))];
 }
 
 function gapTo(spots: KnownSpot[], id: string, here: { e: number; n: number }): number | null {

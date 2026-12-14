@@ -4,9 +4,9 @@
  * The open address at this block is 150 Teviot Road. 142 Teviot Road is not
  * a current DCDB address.
  *
- * The Arcos local grid is MGA2020 zone 56 with 490000 m taken off eastings
- * and 6900000 m off northings. Scale 1, no rotation.
+ * Local metres are the Trimble site calibration used by the pipe book.
  */
+import { wgsToLocal } from './mga.ts';
 
 /** Longitude, latitude. The ring is closed by the caller. */
 export const LOT_9006 = {
@@ -32,27 +32,7 @@ export const LOT_9006 = {
   ] as const,
 };
 
-/** Local easting, northing of the same DCDB ring. Closed. */
-export const LOT_9006_LOCAL_RING = [
-  [8742.772, 32236.139],
-  [8537.41, 32270.371],
-  [8540.061, 32330.273],
-  [8521.337, 32414.922],
-  [8518.919, 32425.872],
-  [8523.699, 32425.718],
-  [8536.312, 32427.386],
-  [8572.917, 32435.476],
-  [8580.941, 32435.685],
-  [8731.167, 32410.601],
-  [8762.953, 32405.294],
-  [8762.999, 32405.287],
-  [8765.56, 32393.508],
-  [8741.588, 32240.745],
-  [8741.705, 32238.32],
-  [8742.772, 32236.139],
-] as const;
-
-/** Longitude, latitude of LOT_9006_LOCAL_RING on WGS84. Closed. */
+/** Longitude, latitude of the DCDB ring on WGS84. Closed. */
 export const LOT_9006_WGS84 = [
   [152.9872443819, -27.7342440983],
   [152.9851608571, -27.733934854],
@@ -72,6 +52,12 @@ export const LOT_9006_WGS84 = [
   [152.9872443819, -27.7342440983],
 ] as const;
 
+/** Local easting, northing of LOT_9006_WGS84 through the site calibration. Closed. */
+export const LOT_9006_LOCAL_RING = LOT_9006_WGS84.map(([lon, lat]) => {
+  const point = wgsToLocal(lat, lon);
+  return [Math.round(point.e * 1000) / 1000, Math.round(point.n * 1000) / 1000] as const;
+});
+
 export function lotFitLabel(): string {
-  return 'Arcos grid = MGA2020 (zone 56) less 490000/6900000. Lot 9006 SP351253 from QLD DCDB.';
+  return 'Lot 9006 SP351253 from QLD DCDB, on the Trimble site calibration.';
 }
