@@ -311,7 +311,10 @@ export function readPitLevels(row: StructureRow): PitLevels {
     const ilOut = finite(bag.ilOut ?? bag.invertOut ?? levels.ilOut);
     if (ilIn != null) inverts.push({ role: 'in', il: ilIn, pipeId: '', label: '' });
     if (ilOut != null) inverts.push({ role: 'out', il: ilOut, pipeId: '', label: '' });
-    if (inverts.length === 0 && row.invert != null) inverts.push({ role: 'il', il: row.invert, pipeId: '', label: '' });
+    if (row.invert != null && !inverts.some((item) => item.il === row.invert)) {
+      const role: InvertRole = ilOut != null && ilIn == null ? 'in' : ilIn != null && ilOut == null ? 'out' : 'il';
+      inverts.push({ role, il: row.invert, pipeId: '', label: '' });
+    }
   }
   return { existing, design, sheetSurface: row.surface, lid, inverts };
 }
@@ -899,6 +902,109 @@ export function describePipe(id: string, ctx: MapContext): FeatureInfo | null {
 
 export function infoValue(info: FeatureInfo, label: string): string {
   return info.rows.find((row) => row.label === label)?.value ?? '';
+}
+
+const MONEY_KEY = /price|cost|rate|charge|dollar|\$/i;
+
+function extraNumber(value: unknown): number | null {
+  return finite(value);
+}
+
+function extraText(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value !== 'string') return '';
+  const clean = value.trim();
+  if (!clean || clean === '[]' || clean === '{}') return '';
+  return clean;
+}
+
+function sameFigure(shown: string, next: string): boolean {
+  const left = Number(shown.replace(/[^\d.-]/g, ''));
+  const right = Number(next.replace(/[^\d.-]/g, ''));
+  if (Number.isFinite(left) && Number.isFinite(right)) return Math.abs(left - right) < 0.02;
+  return shown.trim().toLowerCase() === next.trim().toLowerCase();
+}
+
+function writeRow(rows: InfoRow[], label: string, value: string) {
+  if (!value || value === NOT_RECORDED || MONEY_KEY.test(label)) return;
+  const row = rows.find((item) => item.label === label);
+  if (!row) {
+    rows.push({ label, value });
+    return;
+  }
+  if (row.value === NOT_RECORDED) {
+    row.value = value;
+    return;
+  }
+  if (sameFigure(row.value, value)) return;
+  const modelLabel = `Model ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+  if (!MONEY_KEY.test(modelLabel) && !rows.some((item) => item.label === modelLabel)) rows.push({ label: modelLabel, value });
+}
+
+/** Fill blank book rows from a glTF node extra, and keep a model row when the two disagree. */
+export function mergeModelRecord(info: FeatureInfo, extras: Record<string, unknown> | null | undefined): FeatureInfo {
+  if (!extras) return info;
+  const rows = info.rows.map((row) => ({ ...row }));
+  if (info.kind === 'pit') {
+    writeRow(rows, 'Type', extraText(extras.type));
+    writeRow(rows, 'Size', extraText(extras.size));
+    writeRow(rows, 'Existing surface', levelText(extraNumber(extras.existing_rl)));
+    writeRow(rows, 'Design surface', levelText(extraNumber(extras.design_rl)));
+    writeRow(rows, 'Local easting', extraNumber(extras.local_e) == null ? '' : extraNumber(extras.local_e)!.toFixed(3));
+    writeRow(rows, 'Local northing', extraNumber(extras.local_n) == null ? '' : extraNumber(extras.local_n)!.toFixed(3));
+    writeRow(rows, 'MGA easting', extraNumber(extras.mga2020_e) == null ? '' : extraNumber(extras.mga2020_e)!.toFixed(3));
+    writeRow(rows, 'MGA northing', extraNumber(extras.mga2020_n) == null ? '' : extraNumber(extras.mga2020_n)!.toFixed(3));
+    const ilIn = extraNumber(extras.il_in);
+    const ilOut = extraNumber(extras.il_out);
+    if (rows.some((row) => row.label === 'Invert level' && row.value === NOT_RECORDED)) {
+      const index = rows.findIndex((row) => row.label === 'Invert level');
+      const remove = rows.findIndex((row) => row.label === 'Depth to invert');
+      if (remove > index) rows.splice(remove, 1);
+      rows.splice(index, 1);
+      if (ilIn != null) rows.splice(index, 0, { label: 'IL in', value: levelText(ilIn) });
+      if (ilOut != null) rows.splice(index + (ilIn != null ? 1 : 0), 0, { label: 'IL out', value: levelText(ilOut) });
+      if (ilIn == null && ilOut == null) rows.splice(index, 0, { label: 'Invert level', value: NOT_RECORDED });
+    } else {
+      const shownLevel = (level: number | null) =>
+        level != null && rows.some((row) => (row.label.startsWith('IL') || row.label.startsWith('Invert')) && sameFigure(row.value, levelText(level)));
+      if (ilIn != null && !shownLevel(ilIn)) writeRow(rows, 'IL in', levelText(ilIn));
+      if (ilOut != null && !shownLevel(ilOut)) writeRow(rows, 'IL out', levelText(ilOut));
+    }
+    const above = extraNumber(extras.top_above_existing_m);
+    if (above != null) writeRow(rows, 'Lid above existing ground', groundRelation(above, 0).replace('+0.00 m above ground', 'level with existing ground'));
+  } else {
+    const diameter = extraNumber(extras.diameter_mm);
+    writeRow(rows, 'Diameter', diameter == null ? '' : `${diameter} mm`);
+    writeRow(rows, 'Material', extraText(extras.material));
+    const grade = extraNumber(extras.grade_pct);
+    writeRow(rows, 'Grade', grade == null ? '' : formatGrade(grade));
+    const drawn = extraNumber(extras.length_drawing_m);
+    const run = extraNumber(extras.length_m);
+    writeRow(rows, 'Length', drawn != null ? formatLength(drawn) : run != null ? formatLength(run) : '');
+    writeRow(rows, 'IL at ' + extraText(extras.from), levelText(extraNumber(extras.il_us)));
+    writeRow(rows, 'IL at ' + extraText(extras.to), levelText(extraNumber(extras.il_ds)));
+    const proud = extraNumber(extras.obvert_max_above_existing_m);
+    if (proud != null && rows.some((row) => row.label.startsWith('Top of pipe vs existing ground') && row.value === NOT_RECORDED)) {
+      writeRow(rows, 'Highest above existing ground', groundRelation(proud, 0));
+    }
+    const cover = extraNumber(extras.min_cover_to_design_m);
+    if (cover != null && rows.some((row) => row.label.startsWith('Cover to design surface') && row.value === NOT_RECORDED)) {
+      writeRow(rows, 'Cover to design surface', coverToDesign(0, cover));
+    }
+  }
+  const assumption = extraText(extras.assumed);
+  if (assumption) writeRow(rows, 'Assumption', assumption);
+  const note = extraText(extras.note);
+  if (note) writeRow(rows, 'Model note', note);
+  const source = extraText(extras.level_source) || extraText(extras.il_source);
+  if (source) writeRow(rows, 'Level source', source);
+  const position = extraText(extras.position_source);
+  if (position) writeRow(rows, 'Position source', position);
+  const lidNote = extraText(extras.lid_note);
+  if (lidNote) writeRow(rows, 'Lid note', lidNote);
+  const flag = extraText(extras.plan_flag);
+  if (flag) writeRow(rows, 'Plan check', flag);
+  return { ...info, rows };
 }
 
 export function jobModelUrl(book: SurveyBook, base: string): string | null {

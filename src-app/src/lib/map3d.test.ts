@@ -12,6 +12,7 @@ import {
   groundRelation,
   infoValue,
   jobModelUrl,
+  mergeModelRecord,
   parsePhotoFit,
   runsFromSamples,
   sampleTin,
@@ -195,6 +196,32 @@ describe('3D map levels', () => {
     const moved = applyPhotoFit([pit('1/1J', 9, 9), pit('2/1J', 4, 5)], fit);
     expect(moved[0]).toMatchObject({ e: 1, n: 2 });
     expect(moved[1]).toMatchObject({ e: 4, n: 5 });
+  });
+
+  it('shows the Teviot book obverts for line 1J-1', () => {
+    const book = applySurvey({ structures: {}, pipes: {} });
+    const structures = locatedStructures(book.structures);
+    const info = describePipe('1J-1', { book, structures, logs: [], photoMeta: {} });
+    expect(infoValue(info!, 'Diameter')).toBe('300 mm');
+    expect(infoValue(info!, 'Grade')).toBe('1.19%');
+    expect(infoValue(info!, 'Length')).toBe('16.856 m');
+    expect(infoValue(info!, 'Top of pipe vs existing ground at 1/1J')).toBe('+0.41 m above ground');
+    expect(infoValue(info!, 'Top of pipe vs existing ground at 2/1J')).toBe('+0.56 m above ground');
+  });
+
+  it('fills a blank book row from the model and keeps a disagreement', () => {
+    const info = describePipe('1J-1', context());
+    const merged = mergeModelRecord(info!, {
+      diameter_mm: 225,
+      note: 'JSON says 225',
+      assumed: '[]',
+      obvert_max_above_existing_m: 0.564,
+    });
+    expect(infoValue(merged, 'Diameter')).toBe('300 mm');
+    expect(infoValue(merged, 'Model diameter')).toBe('225 mm');
+    expect(infoValue(merged, 'Model note')).toBe('JSON says 225');
+    expect(infoValue(merged, 'Assumption')).toBe('');
+    expect(merged.rows.some((row) => /price|cost|\$/i.test(row.label))).toBe(false);
   });
 
   it('points a job model path at the file named in the book', () => {

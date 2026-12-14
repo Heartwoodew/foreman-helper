@@ -11,6 +11,7 @@ import {
   describePipe,
   describePit,
   jobModelUrl,
+  mergeModelRecord,
   loadPhotoFit,
   NOT_RECORDED,
   TRUE_SCALE,
@@ -355,7 +356,7 @@ function openPick(
     return;
   }
   const info = pick.kind === 'pit' ? describePit(pick.id, ctx) : describePipe(pick.id, ctx);
-  setInfo(
+  const base =
     info ?? {
       kind: pick.kind,
       id: pick.id,
@@ -366,8 +367,8 @@ function openPick(
       ],
       photos: [],
       logs: [],
-    },
-  );
+    };
+  setInfo(mergeModelRecord(base, pick.extras));
 }
 
 function photoCaption(info: FeatureInfo | null, id: string): string {

@@ -14,7 +14,7 @@ import {
   type TinMesh,
 } from '../lib/map3d.ts';
 
-export type MapPick = { kind: 'pit' | 'pipe' | 'photo'; id: string };
+export type MapPick = { kind: 'pit' | 'pipe' | 'photo'; id: string; extras?: Record<string, unknown> };
 
 export type JobMapHandle = {
   setGraphics: (graphics: JobGraphics) => void;
@@ -332,7 +332,7 @@ export function mountJobMap(
       if (!feature) continue;
       if (feature.kind === 'buildings' || feature.kind === 'landscape' || feature.kind === 'existing' || feature.kind === 'design') continue;
       if (feature.kind === 'pit' || feature.kind === 'pipe') {
-        hooks.onPick({ kind: feature.kind, id: feature.id });
+        hooks.onPick({ kind: feature.kind, id: feature.id, extras: feature.extras });
         return;
       }
     }
@@ -356,7 +356,7 @@ export function mountJobMap(
     clock.id = requestAnimationFrame(tick);
     const moving = controls.update();
     if (frames > 0 || moving) {
-      cullLabels(generated, camera, host.clientWidth, host.clientHeight);
+      cullLabels(modelRoot ?? generated, camera, host.clientWidth, host.clientHeight);
       renderer.render(scene, camera);
       labels.render(scene, camera);
       if (!moving) frames -= 1;
@@ -428,6 +428,7 @@ export function mountJobMap(
         content.add(modelRoot);
         generated.visible = false;
         applyLayerVisibility();
+        labelModelPits(modelRoot);
         const box = new THREE.Box3().setFromObject(modelRoot);
         if (!box.isEmpty()) {
           const centre = box.getCenter(new THREE.Vector3());
@@ -457,7 +458,18 @@ export function mountJobMap(
       wake();
     },
     reset() {
-      frameContent();
+      const target = modelRoot ?? generated;
+      const box = new THREE.Box3().setFromObject(target);
+      if (!box.isEmpty()) {
+        const centre = box.getCenter(new THREE.Vector3());
+        const span = Math.max(box.getSize(new THREE.Vector3()).length(), 12);
+        controls.target.copy(centre);
+        camera.position.set(centre.x + span * 0.45, centre.y + span * 0.32, centre.z + span * 0.55);
+        camera.near = Math.max(0.05, span / 800);
+        camera.far = span * 40;
+        camera.updateProjectionMatrix();
+        controls.update();
+      }
       wake();
     },
     zoom(direction) {
@@ -590,16 +602,44 @@ function boundsOf(graphics: JobGraphics): { minE: number; maxE: number; minN: nu
   return { minE: minE - padE, maxE: maxE + padE, minN: minN - padN, maxN: maxN + padN };
 }
 
-function featureOf(object: THREE.Object3D): ClassifiedNode | null {
+function featureOf(object: THREE.Object3D): (ClassifiedNode & { extras?: Record<string, unknown> }) | null {
   let current: THREE.Object3D | null = object;
   while (current) {
     const data = current.userData as { kind?: string; id?: string };
-    if ((data.kind === 'pit' || data.kind === 'pipe') && typeof data.id === 'string') return { kind: data.kind, id: data.id };
+    if ((data.kind === 'pit' || data.kind === 'pipe') && typeof data.id === 'string' && data.id) {
+      return { kind: data.kind, id: data.id, extras: plainExtras(current.userData) };
+    }
     const named = current.name ? classifyNode(current.name) : null;
-    if (named) return named;
+    // Pit ids contain "/". Three.js removes that character from object.name, so a
+    // sanitized name is not a pit id. Group names such as future_buildings are intact.
+    if (named && named.kind !== 'pit' && named.kind !== 'pipe') return named;
+    if (named?.kind === 'pipe') return { kind: 'pipe', id: named.id, extras: plainExtras(current.userData) };
     current = current.parent;
   }
   return null;
+}
+
+function plainExtras(data: object): Record<string, unknown> {
+  const extras: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (key === 'jobSaved' || key === 'gltfExtensions') continue;
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') extras[key] = value;
+  }
+  return extras;
+}
+
+function labelModelPits(root: THREE.Object3D) {
+  root.traverse((object) => {
+    const data = object.userData as { kind?: string; id?: string };
+    // Three.js strips "/" from node names, so the pit id lives in the glTF extras.
+    if (data.kind !== 'pit' || typeof data.id !== 'string' || !data.id) return;
+    const label = document.createElement('div');
+    label.className = 'job-map-label';
+    label.textContent = data.id;
+    const tag = new CSS2DObject(label);
+    tag.position.set(0, 1.2, 0);
+    object.add(tag);
+  });
 }
 
 function setNodeVisible(root: THREE.Object3D, kind: 'existing' | 'design', visible: boolean) {
@@ -643,14 +683,23 @@ function tuneFinished(material: THREE.Material, clear: boolean) {
 }
 
 function placeJobModel(root: THREE.Object3D, frame: { originE: number; originN: number; datum: number }) {
+  // Keep the authored root. teviot_local_frame already places the world on app local
+  // metres: x = E, y = AHD, z = -N. Identity would drop it onto the old sheet origin.
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0);
+  root.scale.set(1, 1, 1);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   if (size.z + 1 < size.y * 0.5 && size.y > 80) root.rotation.x = -Math.PI / 2;
   root.updateMatrixWorld(true);
   const placed = new THREE.Box3().setFromObject(root);
-  if (placed.max.z > 1000) root.scale.z = -1;
-  root.position.set(-frame.originE, -frame.datum, frame.originN);
+  if (placed.min.z > 1000) root.scale.z = -1;
+  root.updateMatrixWorld(true);
+  const sitting = new THREE.Box3().setFromObject(root);
+  // Shift onto the same local origin as the generated scene, and sit the lowest
+  // point on y = 0 so the 1x–5x slider exaggerates from the ground.
+  root.position.set(-frame.originE, -sitting.min.y, frame.originN);
 }
 
 async function loadJobModel(url: string) {

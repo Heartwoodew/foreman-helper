@@ -1,6 +1,7 @@
 {
   "projectNumber": "240077A-02",
   "site": "142 Teviot Road, Greenbank",
+  "model": "models/teviot.glb",
   "note": "Setout is from the long sections OPW-C-431 to OPW-C-435. Lines 1D to 1J are from OPW-C-432. A blank cell was not read. A figure still marked unverified needs a check.",
   "structures": [
     {
