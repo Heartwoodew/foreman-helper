@@ -19,6 +19,7 @@ import { HeightCapture } from './HeightCapture.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
 import { PhotoNoteEditor } from './PhotoNote.tsx';
+import { LogExportPanel } from './LogExport.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { ProjectSwitch } from './Projects.tsx';
@@ -74,6 +75,7 @@ function LogIndex() {
       </div>
       <ProjectSwitch />
       <LogEmailPanel />
+      <LogExportPanel />
       {LOGS.map((log) => (
         <a key={log.id} className="list-link" href={`#/logs/${log.id}`}>
           <strong>{log.title}</strong>
@@ -231,6 +233,7 @@ function LogBook({
         </a>
       </div>
       {config.id === 'diary' ? <LogEmailPanel /> : null}
+      {config.id === 'diary' ? <LogExportPanel /> : null}
       <div className="field">
         <label htmlFor="log-filter">Filter</label>
         <input id="log-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Date, lot, pH, name" />
@@ -481,6 +484,7 @@ function Editor({
   }
 
   return (
+    <>
     <form
       className={config.id === 'diary' ? 'stack diary-page' : 'stack'}
       onSubmit={(event) => {
@@ -657,6 +661,8 @@ function Editor({
         </button>
       ) : null}
     </form>
+    {config.id === 'diary' ? <LogExportPanel /> : null}
+    </>
   );
 }
 

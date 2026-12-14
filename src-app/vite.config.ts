@@ -17,13 +17,13 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => file !== './sw.js' && !file.endsWith('/teviot_site_3d.glb'));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 6 is photo notes and the GPS plan fit, on top of revision 5
-      // (photo locations, crew and machines read off a prestart, and the
-      // removal of merge-into-project). The published name is
-      // field-helper-r6-* with a new suffix on every build.
-      // Phones drop field-helper-r4-*, field-helper-r5-*, and any earlier r6 cache.
+      // Revision 7 is photo notes and the GPS plan fit, on top of revision 6
+      // (daily log PDF export). Revision 5 was photo locations, crew read off a
+      // prestart, and the removal of merge-into-project. The published name is
+      // field-helper-r7-* with a new suffix on every build.
+      // Phones drop field-helper-r4-*, r5-*, r6-*, and any earlier r7 cache.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
-      const cacheRevision = 6;
+      const cacheRevision = 7;
       const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;
       const source = `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(assets)};
