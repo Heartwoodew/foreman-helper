@@ -4,9 +4,18 @@ export type ExifInfo = {
   takenAt: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** Metres above sea level. GPSAltitudeRef 1 is below sea level. */
+  altitude: number | null;
+  /** Clockwise degrees from true north. A magnetic GPSImgDirection is shifted by the Brisbane declination. */
+  heading: number | null;
+  /** Horizontal error in metres, from GPSHPositioningError when the file has it. */
+  accuracy: number | null;
 };
 
-const EMPTY: ExifInfo = { takenAt: null, latitude: null, longitude: null };
+const EMPTY: ExifInfo = { takenAt: null, latitude: null, longitude: null, altitude: null, heading: null, accuracy: null };
+
+/** Brisbane magnetic declination, east of true north, December 2026. */
+const BRISBANE_DECLINATION_DEG = 11;
 
 export function readExif(bytes: Uint8Array): ExifInfo {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return EMPTY;
@@ -44,10 +53,16 @@ function parseTiff(bytes: Uint8Array, start: number): ExifInfo {
   const offset = text(bytes, start, exif.get(0x9011) ?? exif.get(0x9010), read16, read32);
   const latitude = gpsAngle(bytes, start, gps.get(0x0002), text(bytes, start, gps.get(0x0001), read16, read32), read16, read32);
   const longitude = gpsAngle(bytes, start, gps.get(0x0004), text(bytes, start, gps.get(0x0003), read16, read32), read16, read32);
+  const altitude = gpsAltitude(bytes, start, gps.get(0x0006), byteAt(bytes, gps.get(0x0005), read16), read16, read32);
+  const heading = gpsHeading(rational(bytes, start, gps.get(0x0011), 0, read16, read32), text(bytes, start, gps.get(0x0010), read16, read32));
+  const accuracy = gpsAccuracy(rational(bytes, start, gps.get(0x001f), 0, read16, read32));
   return {
     takenAt: exifClock(when, offset),
     latitude: latitude == null ? null : (text(bytes, start, gps.get(0x0001), read16, read32) === 'S' ? -latitude : latitude),
     longitude: longitude == null ? null : (text(bytes, start, gps.get(0x0003), read16, read32) === 'W' ? -longitude : longitude),
+    altitude,
+    heading,
+    accuracy,
   };
 }
 
@@ -107,6 +122,36 @@ function rational(
   const den = read32(valueAt + 4);
   if (!den) return null;
   return num / den;
+}
+
+function byteAt(bytes: Uint8Array, entry: number | undefined, read16: (offset: number) => number): number | null {
+  if (entry == null) return null;
+  if (read16(entry + 2) !== 1) return null;
+  return bytes[entry + 8] ?? null;
+}
+
+function gpsAltitude(
+  bytes: Uint8Array,
+  start: number,
+  entry: number | undefined,
+  ref: number | null,
+  read16: (offset: number) => number,
+  read32: (offset: number) => number,
+): number | null {
+  const height = rational(bytes, start, entry, 0, read16, read32);
+  if (height == null || height > 10000) return null;
+  return ref === 1 ? -height : height;
+}
+
+function gpsHeading(angle: number | null, ref: string | null): number | null {
+  if (angle == null || angle < 0 || angle > 360) return null;
+  const shifted = ref === 'M' ? angle + BRISBANE_DECLINATION_DEG : angle;
+  return ((shifted % 360) + 360) % 360;
+}
+
+function gpsAccuracy(metres: number | null): number | null {
+  if (metres == null || metres <= 0 || metres > 10000) return null;
+  return metres;
 }
 
 function gpsAngle(

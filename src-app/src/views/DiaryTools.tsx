@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type SetStateAction } from 'react';
 import { captureSitePhoto, restamp } from '../lib/capture.ts';
+import { locatedStructures } from '../lib/corrections.ts';
+import { placeForPhoto } from '../lib/photolocate.ts';
 import { pipeWorkLabel, pitWorkLabel } from '../lib/workpick.ts';
 import { cancelWork, finishWork, loadWorkProgress, openWork, saveWorkProgress, setWorkStatus, type WorkPin, type WorkProgress } from '../lib/workprogress.ts';
 import { readDevicePosition } from '../lib/locate.ts';
@@ -16,10 +18,11 @@ import {
   type WorkBox,
   type WorkStatus,
 } from '../lib/survey.ts';
-import type { LogRecord, PhotoMeta } from '../lib/state.ts';
+import type { LogRecord, PhotoFix, PhotoMeta } from '../lib/state.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { DiaryFold } from './DiaryFold.tsx';
+import { PhotoPlace } from './PhotoPlace.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { SiteMap } from './SiteMap.tsx';
@@ -42,6 +45,10 @@ export function DiaryTools({
   const { state, update } = useAppState();
   const { project } = useCurrentProject();
   const survey = applySurvey(state.surveyEdits);
+  const structures = useMemo(
+    () => locatedStructures(survey.structures, state.surveyEdits.structures),
+    [survey.structures, state.surveyEdits.structures],
+  );
   const work = draft.work ?? emptyWork();
   const [photoId, setPhotoId] = useState<string | null>(null);
   const [placeId, setPlaceId] = useState<string | null>(null);
@@ -78,11 +85,11 @@ export function DiaryTools({
   }
 
   function toggleStructure(id: string) {
-    const row = survey.structures.find((item) => item.id === id);
+    const row = structures.find((item) => item.id === id);
     const structureIds = [...new Set([...work.structureIds, id])];
     const lineIds = new Set(work.lineIds);
     if (row) lineIds.add(row.line);
-    const picked = survey.structures.filter((item) => structureIds.includes(item.id));
+    const picked = structures.filter((item) => structureIds.includes(item.id));
     focusPin({ id, kind: 'pit', label: pitWorkLabel(id) }, { ...work, structureIds, lineIds: [...lineIds], box: boxAround(picked, 6) ?? work.box });
   }
 
@@ -91,7 +98,7 @@ export function DiaryTools({
     if (!pipe) return;
     const lineIds = work.lineIds.includes(pipe.line) ? work.lineIds : [...work.lineIds, pipe.line];
     const structureIds = [...new Set([...work.structureIds, pipe.from, pipe.to])];
-    const picked = survey.structures.filter((item) => structureIds.includes(item.id));
+    const picked = structures.filter((item) => structureIds.includes(item.id));
     focusPin(
       { id, kind: 'pipe', label: pipeWorkLabel(pipe.from, pipe.to) },
       { ...work, lineIds, structureIds, box: boxAround(picked, 6) ?? work.box },
@@ -99,7 +106,7 @@ export function DiaryTools({
   }
 
   function applyBox(box: WorkBox) {
-    const inside = structuresInBox(survey.structures, box);
+    const inside = structuresInBox(structures, box);
     setWork({
       ...work,
       box,
@@ -145,12 +152,28 @@ export function DiaryTools({
         if (note) setError(note);
         onTrack(shot.id);
         ids.push(shot.id);
-        saved[shot.id] = shot.meta;
-        if (slot === 'site') {
+        if (slot === 'site' && shot.meta.fix) {
+          const place = shot.meta.fix;
+          const { match } = placeForPhoto(shot.meta, structures, survey.pipes);
+          const area = match ? (match.kind === 'line' ? `${match.fromId} → ${match.toId}` : match.pitId || shot.meta.area) : shot.meta.area;
+          if (area && area !== shot.meta.area) {
+            shot.meta = { ...shot.meta, area, fix: place };
+            const stamped = await restamp(shot.original, shot.meta);
+            await savePhoto(shot.meta.stampedId, stamped);
+          }
+          pins.push({
+            photoId: shot.id,
+            e: place.localE,
+            n: place.localN,
+            lineId: match?.lineId || work.lineIds[0],
+            structureId: match?.kind === 'pit' ? match.pitId : match?.fromId || work.structureIds[0],
+          });
+        } else if (slot === 'site') {
           const spot = work.box ? { e: work.box.e + work.box.w / 2, n: work.box.n + work.box.h / 2 } : undefined;
           if (spot) pins.push({ photoId: shot.id, e: spot.e, n: spot.n, lineId: work.lineIds[0], structureId: work.structureIds[0] });
           else setPlaceId(shot.id);
         }
+        saved[shot.id] = shot.meta;
       }
       update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, ...saved } }));
       setDraft((prev) => {
@@ -191,7 +214,7 @@ export function DiaryTools({
 
   async function placePhoto(point: { e: number; n: number }) {
     if (!placeId) return;
-    const nearest = nearestPit(survey.structures, point);
+    const nearest = nearestPit(structures, point);
     const area = nearest?.id || work.lineIds[0] || areaLabel(work);
     setDraft((prev) => ({
       ...prev,
@@ -210,12 +233,39 @@ export function DiaryTools({
     update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, [photoId]: next } }));
   }
 
+  async function commitPlace(photoId: string, nextFix: PhotoFix) {
+    const current = state.photoMeta[photoId];
+    if (!current?.fix) return;
+    const nextMeta: PhotoMeta = { ...current, fix: nextFix };
+    const { match } = placeForPhoto(nextMeta, structures, survey.pipes);
+    const area = match ? (match.kind === 'line' ? `${match.fromId} → ${match.toId}` : match.pitId || '') : areaLabel(work);
+    const next = { ...nextMeta, area };
+    const original = await getPhoto(photoId);
+    if (original) {
+      const stamped = await restamp(original, next);
+      await savePhoto(next.stampedId, stamped);
+    }
+    update((prev) => ({ ...prev, photoMeta: { ...prev.photoMeta, [photoId]: next } }));
+    setDraft((prev) => ({
+      ...prev,
+      pins: (prev.pins ?? []).map((pin) =>
+        pin.photoId === photoId
+          ? {
+              ...pin,
+              lineId: match?.lineId,
+              structureId: match?.kind === 'pit' ? match.pitId : match?.fromId,
+            }
+          : pin,
+      ),
+    }));
+  }
+
   const openItems = progress.items.filter((item) => !item.finished);
   const active = openItems.find((item) => item.id === progress.activeId) ?? openItems[0];
   const matches = useMemo(() => {
     const needle = finder.trim().toLowerCase();
     if (!needle) return [];
-    const pitHits = survey.structures
+    const pitHits = structures
       .filter((row) => row.e != null && `${row.id} ${row.line} ${row.type}`.toLowerCase().includes(needle))
       .slice(0, 6)
       .map((row) => ({ kind: 'pit' as const, id: row.id, label: pitWorkLabel(row.id) }));
@@ -224,7 +274,7 @@ export function DiaryTools({
       .slice(0, 6)
       .map((pipe) => ({ kind: 'pipe' as const, id: pipe.id, label: pipeWorkLabel(pipe.from, pipe.to) }));
     return [...pitHits, ...pipeHits].slice(0, 8);
-  }, [finder, survey.pipes, survey.structures]);
+  }, [finder, survey.pipes, structures]);
 
   const forms = (
     <>
@@ -298,7 +348,7 @@ export function DiaryTools({
           </div>
         ) : null}
         <SiteMap
-          structures={survey.structures}
+          structures={structures}
           pipes={survey.pipes}
           visible={() => true}
           areas={[]}
@@ -319,7 +369,20 @@ export function DiaryTools({
         {placeId ? <p className="callout">Tap the map to put the new photo on a spot.</p> : null}
       </DiaryFold>
       <DiaryFold id="log-photos" title="Site photos" startOpen={draft.photoIds.length > 0 || focus === 'photo'}>
-        <PhotoRoll plain title="Site photos" storageKey="diary-site" ids={draft.photoIds} busy={busy} onAdd={(list) => void addFiles(list, 'site')} onOpen={setPhotoId} onRemove={(id) => drop('site', id)} displayId={shown} />
+        <PhotoRoll
+          plain
+          title="Site photos"
+          storageKey="diary-site"
+          ids={draft.photoIds}
+          busy={busy}
+          onAdd={(list) => void addFiles(list, 'site')}
+          onOpen={setPhotoId}
+          onRemove={(id) => drop('site', id)}
+          displayId={shown}
+          annotate={(id) => (
+            <PhotoPlace meta={state.photoMeta[id]} structures={structures} pipes={survey.pipes} onChange={(next) => void commitPlace(id, next)} />
+          )}
+        />
       </DiaryFold>
     </>
   );

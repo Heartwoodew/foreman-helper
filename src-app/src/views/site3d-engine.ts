@@ -23,6 +23,7 @@ export type SceneHooks = {
   dark: boolean;
   onPick: (pick: SitePick) => void;
   onTour: (playing: boolean) => void;
+  onPhoto?: (id: string) => void;
 };
 
 export type SceneHandle = {
@@ -31,6 +32,7 @@ export type SceneHandle = {
   nudgeZoom: (direction: 1 | -1) => void;
   setLayers: (layers: SiteLayers) => void;
   setMarker: (marker: { position: Vec3; label: string } | null) => void;
+  setPhotoPins: (pins: { id: string; position: Vec3; label: string }[]) => void;
   setTour: (playing: boolean) => void;
   setTheme: (dark: boolean) => void;
   clearPick: () => void;
@@ -193,6 +195,12 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
   for (const part of [stem, glow, ring]) part.raycast = () => undefined;
   beacon.add(stem, glow, ring, beaconTag);
   scene.add(beacon);
+
+  const photoPins = new THREE.Group();
+  photoPins.name = 'PhotoPins';
+  scene.add(photoPins);
+  const photoPinGeo = new THREE.ConeGeometry(0.7, 2.2, 10);
+  const photoPinMat = new THREE.MeshStandardMaterial({ color: 0xff8a3d, emissive: 0xc2410c, emissiveIntensity: 0.45 });
 
   const lookTarget = new THREE.Vector3();
   let controls: OrbitControls | null = null;
@@ -431,6 +439,12 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, camera);
     const hits = ray.intersectObjects(gltf.scene.children, true);
+    const pinHit = ray.intersectObjects(photoPins.children, true).find((hit) => photoPinId(hit.object));
+    const photoId = pinHit ? photoPinId(pinHit.object) : undefined;
+    if (photoId) {
+      hooks.onPhoto?.(photoId);
+      return;
+    }
     const pit = layers.pits ? pitAlong(ray) : null;
     if (pit) {
       selectPit(pit);
@@ -596,6 +610,27 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
       beginFly({ x: position.x + 18, y: position.y + 16, z: position.z + 22 }, target, presetUp('Overview'));
     },
     setLayers: applyLayers,
+    setPhotoPins(pins) {
+      while (photoPins.children.length > 0) {
+        const child = photoPins.children[0];
+        if (child) photoPins.remove(child);
+      }
+      for (const pin of pins) {
+        const mesh = new THREE.Mesh(photoPinGeo, photoPinMat);
+        mesh.position.set(pin.position.x, pin.position.y + 1.2, pin.position.z);
+        mesh.userData.photoId = pin.id;
+        mesh.name = 'photo-pin';
+        const text = document.createElement('span');
+        text.textContent = pin.label;
+        const el = document.createElement('div');
+        el.className = 'photo-pin-tag';
+        el.append(text);
+        const tag = new CSS2DObject(el);
+        tag.position.y = 2.4;
+        mesh.add(tag);
+        photoPins.add(mesh);
+      }
+    },
     setMarker(marker) {
       if (!marker) {
         beacon.visible = false;
@@ -662,6 +697,15 @@ export function mountSiteScene(host: HTMLElement, gltf: GLTF, manifest: SiteMani
 
 function tuple(value: [number, number, number]): Vec3 {
   return { x: value[0], y: value[1], z: value[2] };
+}
+
+function photoPinId(object: THREE.Object3D): string | undefined {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    if (typeof current.userData.photoId === 'string' && current.userData.photoId) return current.userData.photoId;
+    current = current.parent;
+  }
+  return undefined;
 }
 
 function namedTarget(object: THREE.Object3D): THREE.Object3D | null {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { withPlanPositions } from '../lib/planframe.ts';
+import { locatedStructures } from '../lib/corrections.ts';
 import { fixLabel, formatBearing, nearestWork, trimbleCsv } from '../lib/rover.ts';
 import { downloadText } from '../lib/download.ts';
 import { applySurvey } from '../lib/survey.ts';
@@ -11,7 +11,7 @@ export function RoverPill({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const near = useMemo(() => {
     if (fix.localE == null || fix.localN == null) return null;
-    const rows = withPlanPositions(applySurvey({ structures: {}, pipes: {} }).structures);
+    const rows = locatedStructures(applySurvey({ structures: {}, pipes: {} }).structures);
     return nearestWork(fix.localE, fix.localN, rows);
   }, [fix.localE, fix.localN]);
 

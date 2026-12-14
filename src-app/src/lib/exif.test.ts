@@ -53,6 +53,13 @@ describe('exif', () => {
 
   it('treats a clock without a zone as AEST and ignores a file with no EXIF', () => {
     expect(exifClock('2026:12:08 06:00:00', null)).toBe('2026-12-07T20:00:00.000Z');
-    expect(readExif(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]))).toEqual({ takenAt: null, latitude: null, longitude: null });
+    expect(readExif(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]))).toEqual({
+      takenAt: null,
+      latitude: null,
+      longitude: null,
+      altitude: null,
+      heading: null,
+      accuracy: null,
+    });
   });
 });

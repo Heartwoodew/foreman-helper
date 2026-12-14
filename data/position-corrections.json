@@ -1,0 +1,20 @@
+{
+  "note": "Field corrections used for photo matching and the site map. Surveyed setout in teviot-stormwater.json is left as read from the long sections.",
+  "source": "fitted to dug trench and OPW-C-431 plan, 14 Dec 2026, verify against OPW-C-432",
+  "structures": [
+    {
+      "id": "1/1J",
+      "e": 8706.8,
+      "n": 32282.6,
+      "surveyE": 8706.186,
+      "surveyN": 32247.782
+    },
+    {
+      "id": "2/1J",
+      "e": 8690.3,
+      "n": 32285.5,
+      "surveyE": 8686.444,
+      "surveyN": 32264.551
+    }
+  ]
+}

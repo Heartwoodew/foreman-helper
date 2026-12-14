@@ -1,4 +1,10 @@
-export type DeviceFix = { latitude: number; longitude: number };
+export type DeviceFix = {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+  altitude: number | null;
+  heading: number | null;
+};
 
 /** The browser asks. A refusal, a timeout, or no GPS just means the stamp has no coordinates. */
 export function readDevicePosition(timeoutMs = 8000): Promise<DeviceFix | null> {
@@ -11,10 +17,20 @@ export function readDevicePosition(timeoutMs = 8000): Promise<DeviceFix | null> 
           resolve(null);
           return;
         }
-        resolve({ latitude, longitude });
+        resolve({
+          latitude,
+          longitude,
+          accuracy: finiteCoord(position.coords.accuracy),
+          altitude: finiteCoord(position.coords.altitude),
+          heading: finiteCoord(position.coords.heading),
+        });
       },
       () => resolve(null),
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60_000 },
     );
   });
+}
+
+function finiteCoord(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }

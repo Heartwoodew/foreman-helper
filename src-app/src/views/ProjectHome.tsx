@@ -18,7 +18,7 @@ import { DRAWINGS, OVERLAY_GROUPS, PLAN_SHEETS, loadPrefs, projectOffset, resolv
 import { MapOptionsSheet } from './MapChrome.tsx';
 import { collectGallery } from '../lib/gallery.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
-import { withPlanPositions } from '../lib/planframe.ts';
+import { CORRECTION_NOTE, locatedStructures } from '../lib/corrections.ts';
 import { flaggedPits, pitIsFlagged } from '../lib/pits.ts';
 import { loadLocalImports, type SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
@@ -93,7 +93,7 @@ function Folder({
   const { state } = useAppState();
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
   const survey = useMemo(() => applySurvey(edits), [edits]);
-  const framed = useMemo(() => withPlanPositions(survey.structures, edits.structures), [survey.structures, edits.structures]);
+  const framed = useMemo(() => locatedStructures(survey.structures, edits.structures), [survey.structures, edits.structures]);
   const flagged = useMemo(() => flaggedPits(), []);
   const logs = useMemo(
     () =>
@@ -103,7 +103,7 @@ function Folder({
         .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
     [stateLogs, project.id],
   );
-  const progress = useMemo(() => lineProgress(survey, logs), [survey, logs]);
+  const progress = useMemo(() => lineProgress({ ...survey, structures: framed }, logs), [survey, framed, logs]);
   const mode = scene === '3d' ? '3d' : '2d';
   function chooseMode(next: '2d' | '3d') {
     const hash = next === '3d' ? '#/project/3d' : '#/project';
@@ -164,7 +164,7 @@ function Folder({
     if (group && prefs.groups[group] === false) return false;
     return prefs.lines[id] !== false;
   }
-  const byId = new Map(survey.structures.map((row) => [row.id, row]));
+  const byId = new Map(framed.map((row) => [row.id, row]));
   const latest = logs.find((record) => record.work?.box);
   const areas = useMemo(
     () =>
@@ -190,9 +190,11 @@ function Folder({
   const geoPins = useMemo(
     () =>
       gallery.flatMap((item) =>
-        item.latitude == null || item.longitude == null ? [] : [{ id: item.id, photoId: item.id, latitude: item.latitude, longitude: item.longitude }],
+        item.latitude == null || item.longitude == null || pins.some((pin) => pin.photoId === item.id)
+          ? []
+          : [{ id: item.id, photoId: item.id, latitude: item.latitude, longitude: item.longitude }],
       ),
-    [gallery],
+    [gallery, pins],
   );
   const active = [...(pick ? [pick.id] : []), ...(photoId ? [photoId] : [])];
   const showSatellite = prefs.backdrop === 'satellite' || focus != null;
@@ -224,7 +226,7 @@ function Folder({
   const stormLines = survey.lines.filter((line) => line.group === 'stormwater');
 
   const selectedPipe = pick?.kind === 'pipe' ? survey.pipes.find((pipe) => pipe.id === pick.id) : undefined;
-  const selectedPit = pick?.kind === 'pit' ? survey.structures.find((row) => row.id === pick.id) : undefined;
+  const selectedPit = pick?.kind === 'pit' ? framed.find((row) => row.id === pick.id) : undefined;
   const marker: SiteMarker | null = (() => {
     if (selectedPit?.e != null && selectedPit.n != null) {
       const mga = toMga(selectedPit.e, selectedPit.n);
@@ -351,7 +353,18 @@ function Folder({
       ) : null}
       {native3d ? (
         <Suspense fallback={<ThreeFallback onFlat={() => chooseMode('2d')} />}>
-          <NativeSiteMap onMode={chooseMode} pin={marker} optionsOpen={optionsOpen} onOptions={() => openOptions(false)} onSearch={() => openOptions(true)} />
+          <NativeSiteMap
+            onMode={chooseMode}
+            pin={marker}
+            photoPins={pins.map((pin) => {
+              const mga = toMga(pin.e, pin.n);
+              return { id: pin.photoId, mgaE: mga.e, mgaN: mga.n, label: 'Photo' };
+            })}
+            onPhoto={setOpenPhoto}
+            optionsOpen={optionsOpen}
+            onOptions={() => openOptions(false)}
+            onSearch={() => openOptions(true)}
+          />
         </Suspense>
       ) : null}
       {mode === '3d' && !native3d ? (
@@ -365,6 +378,8 @@ function Folder({
             activeIds={active}
             onPipe={(id) => setPick({ kind: 'pipe', id })}
             onShowPlan={() => chooseMode('2d')}
+            pins={pins}
+            onPin={setOpenPhoto}
             {...mapActions}
           />
         </Suspense>
@@ -431,6 +446,9 @@ function Folder({
         </details>
       ) : null}
       {project.id === GREENBANK_PROJECT_ID ? <p className="fine">{lotFitLabel()}</p> : null}
+      {project.id === GREENBANK_PROJECT_ID ? (
+        <p className="fine">1/1J and 2/1J are drawn from a field correction ({CORRECTION_NOTE}). The surveyed setout is unchanged.</p>
+      ) : null}
       <div className="row">
         <label className="field grow">
           <span className="sr">Switch project</span>
@@ -574,6 +592,11 @@ function StructureCard({ row, logs }: { row: StructureRow; logs: LogRecord[] }) 
         {pitIsFlagged(row.id) ? <span className="pill due"> Check setout</span> : null}
       </h2>
       {pitIsFlagged(row.id) ? <p className="fine">{flaggedPits().find((pit) => pit.id === row.id)?.flag}</p> : null}
+      {row.correction ? (
+        <p className="fine">
+          Field correction, not the surveyed setout. {row.correction.note}. Surveyed was E {row.correction.surveyE} N {row.correction.surveyN}.
+        </p>
+      ) : null}
       <p>
         {row.type || 'Structure'}
         {row.size ? ` ${row.size}` : ''} · {row.line}
@@ -710,6 +733,12 @@ function PhotoSpot({ id }: { id: string }) {
         <br />
         {photo.stampWhen}
         <br />
+        {photo.featureLabel ? (
+          <>
+            {photo.featureLabel}
+            <br />
+          </>
+        ) : null}
         {photo.placeLabel}
       </p>
       <a className="btn" href={`#/logs/${photo.logId}/${photo.entryId}`}>

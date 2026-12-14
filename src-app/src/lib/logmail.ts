@@ -2,6 +2,7 @@ import { logById, type LogConfig } from '../content/logs.ts';
 import { toCsv } from './csv.ts';
 import { addDaysIso, formatLogDate, weekEndIso, weekStartIso } from './dates.ts';
 import { collectGallery, photoSummaryLine, photosToCsv } from './gallery.ts';
+import { diaryPhotoLine, tagsForPhotos } from './photolocate.ts';
 import { projectFileSlug, projectLabel, type Project } from './projects.ts';
 import { LOG_IDS, type LogId, type LogRecord, type PhotoMeta } from './state.ts';
 
@@ -282,13 +283,13 @@ function buildDay(logs: LogsBag, projectId: string, date: string, photoMeta: Rec
     buckets.set(title, list);
   };
 
-  for (const record of onDay('diary')) addDiary(add, record);
-  for (const record of onDay('prestart')) addPrestart(add, record);
-  for (const record of onDay('dewatering')) addWater(add, record);
-  for (const record of onDay('ass')) addLime(add, record);
-  for (const record of onDay('pipe')) addPipe(add, record);
-  for (const record of onDay('compaction')) addCompaction(add, record);
-  for (const record of onDay('traffic')) addTraffic(add, record);
+  for (const record of onDay('diary')) addDiary(add, record, photoMeta);
+  for (const record of onDay('prestart')) addPrestart(add, record, photoMeta);
+  for (const record of onDay('dewatering')) addWater(add, record, photoMeta);
+  for (const record of onDay('ass')) addLime(add, record, photoMeta);
+  for (const record of onDay('pipe')) addPipe(add, record, photoMeta);
+  for (const record of onDay('compaction')) addCompaction(add, record, photoMeta);
+  for (const record of onDay('traffic')) addTraffic(add, record, photoMeta);
   for (const photo of collectGallery(logs, photoMeta, projectId).filter((item) => item.date === date)) {
     add('Photos', photoSummaryLine(photo));
   }
@@ -296,10 +297,10 @@ function buildDay(logs: LogsBag, projectId: string, date: string, photoMeta: Rec
   return SECTION_TITLES.filter((title) => buckets.has(title)).map((title) => ({ title, lines: buckets.get(title) ?? [] }));
 }
 
-function addDiary(add: (title: string, line: string) => void, record: LogRecord): void {
+function addDiary(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('diary');
   if (!config) return;
-  const notes = [record.notes.trim(), prefixed('Deliveries', shown(config, record, 'deliveries')), photoNote(record), documentNote(record)].filter(Boolean);
+  const notes = [record.notes.trim(), prefixed('Deliveries', shown(config, record, 'deliveries')), photoNote(record, photoMeta), documentNote(record)].filter(Boolean);
   if (notes.length > 0) add('Diary notes', notes.join('\n'));
   const weather = shown(config, record, 'weather');
   if (weather) add('Weather', weather);
@@ -315,17 +316,17 @@ function addDiary(add: (title: string, line: string) => void, record: LogRecord)
   if (delays) add('Issues and defects', `Delays: ${delays}`);
 }
 
-function addPrestart(add: (title: string, line: string) => void, record: LogRecord): void {
+function addPrestart(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('prestart');
   if (!config) return;
   const crew = shown(config, record, 'crew');
   const done = config.ticks.filter((tick) => record.ticks[tick.id]).length;
   if (!crew && done === 0 && !record.notes.trim() && record.photoIds.length === 0) return;
-  add('People and plant', joinParts([`Prestart: ${done} of ${config.ticks.length} checked`, crew, photoNote(record)]));
+  add('People and plant', joinParts([`Prestart: ${done} of ${config.ticks.length} checked`, crew, photoNote(record, photoMeta)]));
   if (record.notes.trim()) add('Issues and defects', `Prestart: ${record.notes.trim()}`);
 }
 
-function addWater(add: (title: string, line: string) => void, record: LogRecord): void {
+function addWater(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('dewatering');
   if (!config) return;
   const ph = shown(config, record, 'ph');
@@ -339,7 +340,7 @@ function addWater(add: (title: string, line: string) => void, record: LogRecord)
     oxygen ? `DO ${oxygen}` : '',
     shown(config, record, 'flow'),
     limits ? `Within limits: ${limits}` : '',
-    photoNote(record),
+    photoNote(record, photoMeta),
   ]);
   if (line || record.notes.trim()) add('Tests', withNotes(line || 'Water test', record.notes));
   if (record.fields.withinLimits === 'no' || (record.fields.action ?? '').trim()) {
@@ -347,7 +348,7 @@ function addWater(add: (title: string, line: string) => void, record: LogRecord)
   }
 }
 
-function addLime(add: (title: string, line: string) => void, record: LogRecord): void {
+function addLime(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('ass');
   if (!config) return;
   const net = shown(config, record, 'netAcidity');
@@ -361,7 +362,7 @@ function addLime(add: (title: string, line: string) => void, record: LogRecord):
     shown(config, record, 'verification'),
     net ? `net acidity ${net}` : '',
     ph ? `pHKCl ${ph}` : '',
-    photoNote(record),
+    photoNote(record, photoMeta),
   ]);
   if (line || record.notes.trim()) add('Lime', withNotes(line || 'Lime', record.notes));
   if (record.fields.verification === 'fail' || record.fields.verification === 'retreated') {
@@ -369,7 +370,7 @@ function addLime(add: (title: string, line: string) => void, record: LogRecord):
   }
 }
 
-function addPipe(add: (title: string, line: string) => void, record: LogRecord): void {
+function addPipe(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('pipe');
   if (!config) return;
   const id = shown(config, record, 'pipeId') || shown(config, record, 'lot') || 'Pipe';
@@ -392,13 +393,13 @@ function addPipe(add: (title: string, line: string) => void, record: LogRecord):
     shown(config, record, 'bedding'),
     shown(config, record, 'joint'),
     pipeId && lot ? `lot ${lot}` : '',
-    photoNote(record),
+    photoNote(record, photoMeta),
   ]);
   if (!line && !record.notes.trim() && levelBits.length < 2) return;
   if (line || record.notes.trim()) add('Pipes', withNotes(line || id, record.notes));
 }
 
-function addCompaction(add: (title: string, line: string) => void, record: LogRecord): void {
+function addCompaction(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('compaction');
   if (!config) return;
   const ratio = shown(config, record, 'ratio');
@@ -415,7 +416,7 @@ function addCompaction(add: (title: string, line: string) => void, record: LogRe
     shown(config, record, 'fieldDry'),
     shown(config, record, 'mdd'),
     shown(config, record, 'result'),
-    photoNote(record),
+    photoNote(record, photoMeta),
   ]);
   if (line || record.notes.trim()) add('Tests', withNotes(line || 'Compaction test', record.notes));
   if (record.fields.result === 'fail') {
@@ -423,7 +424,7 @@ function addCompaction(add: (title: string, line: string) => void, record: LogRe
   }
 }
 
-function addTraffic(add: (title: string, line: string) => void, record: LogRecord): void {
+function addTraffic(add: (title: string, line: string) => void, record: LogRecord, photoMeta?: Record<string, PhotoMeta>): void {
   const config = logById('traffic');
   if (!config) return;
   const defects = shown(config, record, 'defects');
@@ -433,14 +434,14 @@ function addTraffic(add: (title: string, line: string) => void, record: LogRecor
   if (defects || record.notes.trim()) {
     add(
       'Issues and defects',
-      joinParts(['Traffic', tgs ? `TGS ${tgs}` : '', location, defects, record.notes.trim(), photoNote(record)]),
+      joinParts(['Traffic', tgs ? `TGS ${tgs}` : '', location, defects, record.notes.trim(), photoNote(record, photoMeta)]),
     );
     return;
   }
   if (checked === 0 && !tgs && !location && record.photoIds.length === 0) return;
   add(
     'Tests',
-    joinParts(['Traffic inspection', tgs ? `TGS ${tgs}` : '', location, `${checked} of ${config.ticks.length} checked`, photoNote(record)]),
+    joinParts(['Traffic inspection', tgs ? `TGS ${tgs}` : '', location, `${checked} of ${config.ticks.length} checked`, photoNote(record, photoMeta)]),
   );
 }
 
@@ -465,8 +466,14 @@ function documentNote(record: LogRecord): string {
   return [line('Prestart record', record.prestartPhotoIds), line('Daily costing diary', record.costingPhotoIds)].filter(Boolean).join('\n');
 }
 
-function photoNote(record: LogRecord): string {
+function photoNote(record: LogRecord, photoMeta?: Record<string, PhotoMeta>): string {
   if (record.photoIds.length === 0) return '';
+  const tags = tagsForPhotos(record.photoIds, photoMeta);
+  const summary = diaryPhotoLine(tags);
+  if (summary) {
+    const other = record.photoIds.length - tags.length;
+    return other > 0 ? `${summary}, other (${other})` : summary;
+  }
   return record.photoIds.length === 1 ? '1 photo' : `${record.photoIds.length} photos`;
 }
 

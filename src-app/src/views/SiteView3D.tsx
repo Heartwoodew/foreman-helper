@@ -60,6 +60,8 @@ export function SiteView3D({
   onOptions,
   onSearch,
   layerCount = 0,
+  pins = [],
+  onPin,
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -75,10 +77,15 @@ export function SiteView3D({
   onOptions?: () => void;
   onSearch?: () => void;
   layerCount?: number;
+  pins?: { e: number; n: number; photoId: string }[];
+  onPin?: (photoId: string) => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const pick = useRef(onPipe);
   pick.current = onPipe;
+  const pinPick = useRef(onPin);
+  pinPick.current = onPin;
+  const pinKey = pins.map((pin) => `${pin.photoId}:${pin.e.toFixed(2)}:${pin.n.toFixed(2)}`).join('|');
   const activeKey = activeIds.join(',');
   const drapeMat = useRef<THREE.MeshStandardMaterial | null>(null);
   const kick = useRef<(() => void) | null>(null);
@@ -115,6 +122,8 @@ export function SiteView3D({
         kick,
         pick,
         rig,
+        pins,
+        pinPick,
       });
     })();
 
@@ -124,7 +133,7 @@ export function SiteView3D({
     };
     // planOpacity is applied live through drapeMat, so the scene is not rebuilt for the slider.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [structures, pipes, layerKey, activeKey, focusLine, quality]);
+  }, [structures, pipes, layerKey, activeKey, focusLine, quality, pinKey]);
 
   useLayoutEffect(() => {
     setQualitySlot(onShowPlan && optionsOpen ? document.getElementById('map-options-extra') : null);
@@ -211,6 +220,8 @@ function mountScene(
     kick: { current: (() => void) | null };
     pick: { current: ((id: string) => void) | undefined };
     rig: { current: SceneRig | null };
+    pins: { e: number; n: number; photoId: string }[];
+    pinPick: { current: ((id: string) => void) | undefined };
   },
 ) {
   const { structures, pipes, visible, placed, models, activeKey, focusLine, quality } = input;
@@ -390,6 +401,19 @@ function mountScene(
     scene.add(label);
   }
 
+  for (const pin of input.pins) {
+    const spot = place(pin.e, pin.n);
+    const mesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.45, 1.6, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff8a3d, emissive: 0xc2410c, emissiveIntensity: 0.4 }),
+    );
+    mesh.position.set(spot.x, 1.1, spot.z);
+    mesh.name = 'photo-pin';
+    mesh.userData.photoId = pin.photoId;
+    scene.add(mesh);
+    meshes.push(mesh);
+  }
+
   const designDatum = 69.5;
   const show = (id: string) => input.arcos[id] === true;
   function lineOf(points: { e: number; n: number; y: number }[], color: number) {
@@ -497,6 +521,11 @@ function mountScene(
     const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     ray.setFromCamera(new THREE.Vector2(x, y), camera);
     const hit = ray.intersectObjects(meshes, true)[0];
+    const photoId = hit ? photoIdOf(hit.object) : undefined;
+    if (photoId) {
+      input.pinPick.current?.(photoId);
+      return;
+    }
     const id = hit ? pipeIdOf(hit.object) : undefined;
     if (id) input.pick.current?.(id);
   }
@@ -657,6 +686,15 @@ function fadeClone(root: THREE.Object3D) {
     material.opacity = 0.28;
     object.material = material;
   });
+}
+
+function photoIdOf(object: THREE.Object3D): string | undefined {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    if (current.userData.photoId) return String(current.userData.photoId);
+    current = current.parent;
+  }
+  return undefined;
 }
 
 function pipeIdOf(object: THREE.Object3D): string | undefined {

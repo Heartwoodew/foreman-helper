@@ -17,10 +17,10 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => file !== './sw.js' && !file.endsWith('/teviot_site_3d.glb'));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 4 is the full-bleed map. Phones still on
-      // field-helper-r3-mxjzno29 drop that cache when the name changes.
+      // Revision 5 is photo locations on the daily log. Phones still on
+      // field-helper-r4-* drop that cache when the name changes.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
-      const cacheRevision = 4;
+      const cacheRevision = 5;
       const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;
       const source = `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(assets)};

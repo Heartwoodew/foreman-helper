@@ -439,6 +439,7 @@ export function SiteMap({
               on={on}
               mark={done ? 'done' : progress || on ? 'progress' : ''}
               flagged={pitIsFlagged(row.id)}
+              corrected={Boolean(row.correction)}
               showLabel={Boolean(place?.shown) || on}
               labelDx={(place?.dx ?? sizePx) * metresPerPx}
               labelDy={(place?.dy ?? -sizePx * 0.3) * metresPerPx}
@@ -457,7 +458,7 @@ export function SiteMap({
             ))
           : null}
         {visible('diary') ? pins.map((pin) => (
-          <g key={pin.id} className="photo-pin">
+          <g key={pin.id} className="photo-pin" data-photo-id={pin.photoId}>
             <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
           </g>
         )) : null}
@@ -605,6 +606,7 @@ export function PitGlyph({
   on,
   mark = '',
   flagged = false,
+  corrected = false,
   showLabel = true,
   labelDx,
   labelDy = 0,
@@ -619,6 +621,7 @@ export function PitGlyph({
   on: boolean;
   mark?: '' | 'progress' | 'done';
   flagged?: boolean;
+  corrected?: boolean;
   showLabel?: boolean;
   labelDx?: number;
   labelDy?: number;
@@ -628,8 +631,9 @@ export function PitGlyph({
   const textDy = labelDy ?? -size * 0.35;
   const s = size;
   return (
-    <g className={`pit pit-${kind}${on ? ' on' : ''}${mark ? ` ${mark}` : ''}${flagged ? ' flagged' : ''}`} transform={`translate(${x} ${y})`}>
+    <g className={`pit pit-${kind}${on ? ' on' : ''}${mark ? ` ${mark}` : ''}${flagged ? ' flagged' : ''}${corrected ? ' corrected' : ''}`} transform={`translate(${x} ${y})`}>
       {flagged ? <circle r={size * 1.7} className="pit-flag" /> : null}
+      {corrected ? <circle r={size * 1.85} className="pit-correction" /> : null}
       {kind === 'manhole' ? (
         <>
           <circle r={s * 0.55} />

@@ -319,6 +319,7 @@ export function SatellitePlan({
                   labelSize={11}
                   on={activeIds.includes(row.id)}
                   flagged={pitIsFlagged(row.id)}
+                  corrected={Boolean(row.correction)}
                   showLabel={Boolean(place?.shown)}
                   labelDx={place?.dx ?? pitSize}
                   labelDy={place?.dy ?? -pitSize * 0.3}
@@ -383,7 +384,7 @@ export function SatellitePlan({
         {frame >= 0 && map && visible('diary')
           ? pins.map((pin) => {
               const point = project(pin.e, pin.n);
-              return <circle key={pin.id} className="photo-pin-dot" cx={point.x} cy={point.y} r={8} />;
+              return <circle key={pin.id} className="photo-pin-dot" data-photo-id={pin.photoId} cx={point.x} cy={point.y} r={8} />;
             })
           : null}
         {frame >= 0 && map && visible('photos')

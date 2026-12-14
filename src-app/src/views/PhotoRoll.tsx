@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { EmptyArt } from '../components/ui.tsx';
 import { photoRollStartsOpen, readPhotoRollOpen, writePhotoRollOpen } from '../lib/photoroll.ts';
 import { PhotoView } from './PhotoView.tsx';
@@ -14,6 +14,7 @@ export function PhotoRoll({
   displayId,
   readOnly = false,
   plain = false,
+  annotate,
 }: {
   title: string;
   ids: string[];
@@ -25,6 +26,7 @@ export function PhotoRoll({
   displayId: (id: string) => string;
   readOnly?: boolean;
   plain?: boolean;
+  annotate?: (id: string) => ReactNode;
 }) {
   const [open, setOpen] = useState(() => photoRollStartsOpen(ids.length, readOnly ? true : readPhotoRollOpen(storageKey)));
   const inputId = `photo-${storageKey}`;
@@ -51,14 +53,66 @@ export function PhotoRoll({
         ids.length === 0 ? (
           plain ? null : <EmptyArt kind="photos" caption="No photos yet." />
         ) : (
-          <div className="photo-grid">
-            {ids.map((id) => (
-              <PhotoCell key={id} id={id} shown={displayId(id)} onOpen={onOpen} onRemove={readOnly ? undefined : onRemove} />
-            ))}
-          </div>
+          annotate ? (
+            <div className="photo-rows">
+              {ids.map((id) => (
+                <PhotoRow key={id} id={id} shown={displayId(id)} onOpen={onOpen} onRemove={readOnly ? undefined : onRemove} note={annotate(id)} />
+              ))}
+            </div>
+          ) : (
+            <div className="photo-grid">
+              {ids.map((id) => (
+                <PhotoCell key={id} id={id} shown={displayId(id)} onOpen={onOpen} onRemove={readOnly ? undefined : onRemove} />
+              ))}
+            </div>
+          )
         )
       ) : null}
     </section>
+  );
+}
+
+function PhotoRow({
+  id,
+  shown,
+  onOpen,
+  onRemove,
+  note,
+}: {
+  id: string;
+  shown: string;
+  onOpen?: (id: string) => void;
+  onRemove?: (id: string) => void;
+  note: ReactNode;
+}) {
+  const [refresh, setRefresh] = useState(0);
+  const [missing, setMissing] = useState(false);
+  return (
+    <figure className="photo-row">
+      <button type="button" className="photo-open" aria-label={missing ? 'Photo not on this phone' : 'Open photo'} onClick={() => { if (!missing) onOpen?.(id); }}>
+        <PhotoView id={shown} fallbackId={shown === id ? undefined : id} refresh={refresh} onMissingChange={setMissing} />
+      </button>
+      <div className="photo-row-note">
+        {missing ? (
+          <button type="button" className="photo-retry" onClick={() => setRefresh((value) => value + 1)}>
+            Retry
+          </button>
+        ) : null}
+        {note}
+      </div>
+      {onRemove ? (
+        <button
+          type="button"
+          className="photo-x"
+          aria-label="Remove photo"
+          onClick={() => {
+            if (window.confirm('Remove this photo?')) onRemove(id);
+          }}
+        >
+          ×
+        </button>
+      ) : null}
+    </figure>
   );
 }
 

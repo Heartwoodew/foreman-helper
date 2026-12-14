@@ -172,6 +172,18 @@ export function pitsOutOfPlan(rows: { id: string; e: number | null; n: number | 
   return planFlags(rows).filter((flag) => flag.read && flag.metres > tolerance);
 }
 
+/** Surveyed setout more than about 10 m from the stormwater-plan georeference. Pits with no plan pixel are skipped. */
+export const PLAN_DRIFT_M = 10;
+
+export function setoutFarFromPlan(
+  rows: { id: string; e: number | null; n: number | null }[],
+  tolerance = PLAN_DRIFT_M,
+): PlanFlag[] {
+  return planFlags(rows)
+    .filter((flag) => flag.read && flag.metres > tolerance)
+    .sort((a, b) => b.metres - a.metres || a.id.localeCompare(b.id));
+}
+
 /** Screen size of a pit. Real size when that is readable, and smaller as the view zooms out. */
 export function pitScreenSize(metresPerPx: number, realMetres = 0.9): number {
   const realPx = realMetres / Math.max(metresPerPx, 0.02);

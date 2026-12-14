@@ -32,6 +32,8 @@ export type StructureRow = {
   chainage: number | null;
   source: string;
   verified: boolean;
+  /** Set when a field correction is drawn instead of the surveyed setout. The book value is unchanged. */
+  correction?: { note: string; surveyE: number; surveyN: number };
 };
 
 export type PipeRow = {
