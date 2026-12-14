@@ -1,3 +1,5 @@
+import { currentPosition, subscribePosition, type PositionSample } from './gpssource.ts';
+
 export type DeviceFix = {
   latitude: number;
   longitude: number;
@@ -6,31 +8,35 @@ export type DeviceFix = {
   heading: number | null;
 };
 
-/** The browser asks. A refusal, a timeout, or no GPS just means the stamp has no coordinates. */
-export function readDevicePosition(timeoutMs = 8000): Promise<DeviceFix | null> {
-  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-          resolve(null);
-          return;
-        }
-        resolve({
-          latitude,
-          longitude,
-          accuracy: finiteCoord(position.coords.accuracy),
-          altitude: finiteCoord(position.coords.altitude),
-          heading: finiteCoord(position.coords.heading),
-        });
-      },
-      () => resolve(null),
-      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60_000 },
-    );
-  });
+function fromSample(sample: PositionSample | null): DeviceFix | null {
+  if (!sample || !Number.isFinite(sample.latitude) || !Number.isFinite(sample.longitude)) return null;
+  return {
+    latitude: sample.latitude,
+    longitude: sample.longitude,
+    accuracy: sample.accuracy,
+    altitude: sample.altitude,
+    heading: null,
+  };
 }
 
-function finiteCoord(value: number | null | undefined): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+/**
+ * The latest sample from the shared high-accuracy watch, or the Trimble feed.
+ * A photo or a plan fit does not take a separate cached coarse fix.
+ */
+export function readDevicePosition(timeoutMs = 8000): Promise<DeviceFix | null> {
+  const live = currentPosition();
+  if (live && Date.now() - live.at < 2_000) return Promise.resolve(fromSample(live));
+  return new Promise((resolve) => {
+    let stop: () => void = () => undefined;
+    const timer = setTimeout(() => {
+      stop();
+      resolve(fromSample(currentPosition()));
+    }, timeoutMs);
+    stop = subscribePosition((fix) => {
+      if (!fix || fix === live) return;
+      clearTimeout(timer);
+      stop();
+      resolve(fromSample(fix));
+    });
+  });
 }

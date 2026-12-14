@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { publishPosition, startDeviceWatch, subscribePosition, type PositionSample } from './lib/gpssource.ts';
+import { applyNmeaSentence, EMPTY_NMEA, sampleFromNmea } from './lib/nmea.ts';
 import { classifyFix, readPoleHeight, shotFromWgs, writePoleHeight, type FixKind } from './lib/rover.ts';
 
 export type RoverFix = {
@@ -42,35 +44,45 @@ const Ctx = createContext<Api | null>(null);
 
 export function RoverProvider({ children }: { children: ReactNode }) {
   const [poleHeight, setPole] = useState(readPoleHeight);
-  const [position, setPosition] = useState<GeolocationPosition | null>(null);
+  const [position, setPosition] = useState<PositionSample | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
 
   useEffect(() => {
-    if (!navigator.geolocation) return;
-    const id = navigator.geolocation.watchPosition(
-      (next) => setPosition(next),
-      () => setPosition(null),
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
-    );
-    return () => navigator.geolocation.clearWatch(id);
+    const stopWatch = startDeviceWatch();
+    const stopListen = subscribePosition(setPosition);
+    let nmea = EMPTY_NMEA;
+    const onNmea = (event: Event) => {
+      const line = (event as CustomEvent<string>).detail;
+      if (typeof line !== 'string' || !line.trim()) return;
+      const parsed = applyNmeaSentence(nmea, line);
+      nmea = parsed.state;
+      const sample = parsed.fix ? sampleFromNmea(parsed.fix) : null;
+      if (sample) publishPosition(sample);
+    };
+    window.addEventListener('ffh-nmea', onNmea);
+    return () => {
+      stopWatch();
+      stopListen();
+      window.removeEventListener('ffh-nmea', onNmea);
+    };
   }, []);
 
   const fix = useMemo<RoverFix>(() => {
     if (!position) return EMPTY;
-    const { latitude, longitude, altitude, accuracy, altitudeAccuracy } = position.coords;
-    const shot = shotFromWgs(latitude, longitude, altitude, poleHeight);
+    const shot = shotFromWgs(position.latitude, position.longitude, position.altitude, poleHeight);
+    const accuracy = position.accuracy != null && Number.isFinite(position.accuracy) ? position.accuracy : null;
     return {
-      kind: classifyFix(Number.isFinite(accuracy) ? accuracy : null),
-      accuracy: Number.isFinite(accuracy) ? accuracy : null,
-      verticalAccuracy: altitudeAccuracy != null && Number.isFinite(altitudeAccuracy) ? altitudeAccuracy : null,
-      latitude,
-      longitude,
+      kind: classifyFix(accuracy),
+      accuracy,
+      verticalAccuracy: null,
+      latitude: position.latitude,
+      longitude: position.longitude,
       mgaE: shot.mgaE,
       mgaN: shot.mgaN,
       localE: shot.localE,
       localN: shot.localN,
       rl: shot.rl,
-      at: position.timestamp,
+      at: position.at,
     };
   }, [position, poleHeight]);
 

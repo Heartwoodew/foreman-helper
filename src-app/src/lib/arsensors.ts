@@ -1,4 +1,5 @@
 import { poseFromOrientation, smoothHeading, type GpsSample } from './arview.ts';
+import { subscribePosition } from './gpssource.ts';
 
 export type LiveGps = {
   latitude: number;
@@ -33,23 +34,25 @@ export function openEnvironmentCamera(): Promise<MediaStream> {
   return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
 }
 
+/** The same high-accuracy watch the map and the photo notes use. No second, coarser request. */
 export function watchGps(onFix: (fix: LiveGps) => void, onError: () => void): () => void {
-  if (typeof navigator === 'undefined' || !navigator.geolocation) {
-    onError();
-    return () => undefined;
-  }
-  const id = navigator.geolocation.watchPosition(
-    (position) => {
-      onFix({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null,
-      });
-    },
-    () => onError(),
-    { enableHighAccuracy: true, maximumAge: 1000, timeout: 15_000 },
-  );
-  return () => navigator.geolocation.clearWatch(id);
+  let seen = false;
+  const stop = subscribePosition((fix) => {
+    if (!fix) return;
+    seen = true;
+    onFix({
+      latitude: fix.latitude,
+      longitude: fix.longitude,
+      accuracy: fix.accuracy,
+    });
+  });
+  const timer = setTimeout(() => {
+    if (!seen) onError();
+  }, 15_000);
+  return () => {
+    clearTimeout(timer);
+    stop();
+  };
 }
 
 /** Absolute compass on Android, webkitCompassHeading on iOS. Heading is smoothed. */

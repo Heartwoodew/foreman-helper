@@ -22,12 +22,12 @@ import {
   type PhotoFit,
 } from '../lib/map3d.ts';
 import { resolvedAlignment, loadPrefs } from '../lib/mapprefs.ts';
-import { wgsToLocal } from '../lib/mga.ts';
 import { GREENBANK_PROJECT_ID } from '../lib/projects.ts';
 import { LOG_IDS, type AppState } from '../lib/state.ts';
 import { applySurvey, surveyBounds } from '../lib/survey.ts';
 import { loadWorkProgress } from '../lib/workprogress.ts';
 import { useAppState } from '../state-context.tsx';
+import { useRover } from '../rover-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { useArLaunch } from './ar-launch.tsx';
 import { MapViewSwitch, type MapMode } from './MapChrome.tsx';
@@ -41,6 +41,7 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
   const openAr = useArLaunch();
   const { state } = useAppState();
   const { project } = useCurrentProject();
+  const { fix } = useRover();
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<JobMapHandle | null>(null);
   const [failed, setFailed] = useState(false);
@@ -180,21 +181,13 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
 
   function jumpToMe() {
     setGpsNote('');
-    if (!navigator.geolocation) {
-      setGpsNote('This phone has no location.');
+    if (fix.localE == null || fix.localN == null) {
+      setGpsNote('Location is off, or the phone denied it.');
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const local = alignment
-          ? latLngToLocal(position.coords.latitude, position.coords.longitude, alignment)
-          : wgsToLocal(position.coords.latitude, position.coords.longitude);
-        handle.current?.setGps(local);
-        handle.current?.focusLocal(local.e, local.n);
-      },
-      () => setGpsNote('Location is off, or the phone denied it.'),
-      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 12_000 },
-    );
+    const local = alignment ? latLngToLocal(fix.latitude ?? 0, fix.longitude ?? 0, alignment) : { e: fix.localE, n: fix.localN };
+    handle.current?.setGps(local);
+    handle.current?.focusLocal(local.e, local.n);
   }
 
   if (project.id !== GREENBANK_PROJECT_ID) {

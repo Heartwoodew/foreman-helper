@@ -13,6 +13,7 @@ import { parseLooseNumber, formatNumber } from '../lib/number.ts';
 import { useAppState, restoreIntoApp } from '../state-context.tsx';
 import { useRover } from '../rover-context.tsx';
 import { requestTrimbleImport } from '../lib/import-store.ts';
+import { TrimbleLinkCard } from './TrimbleLinkCard.tsx';
 
 export function MoreHome() {
   const { openWizard } = useRover();
@@ -38,6 +39,7 @@ export function MoreHome() {
         <h1>Site office</h1>
         <p>Checklists, the rover, a Trimble import, hours, and a backup you can email to yourself.</p>
       </div>
+      <TrimbleLinkCard />
       <div className="row">
         <button type="button" className="btn primary" onClick={openWizard}>
           SPS985 setup
