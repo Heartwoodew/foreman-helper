@@ -29,6 +29,7 @@ import { applySurvey, surveyBounds } from '../lib/survey.ts';
 import { loadWorkProgress } from '../lib/workprogress.ts';
 import { useAppState } from '../state-context.tsx';
 import { useCurrentProject } from '../use-project.ts';
+import { useArLaunch } from './ar-launch.tsx';
 import { MapViewSwitch, type MapMode } from './MapChrome.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { mountJobMap, type JobMapHandle, type MapPick } from './map3d-engine.ts';
@@ -37,6 +38,7 @@ import './map3d.css';
 const TILE_CACHE = 'field-helper-imagery';
 
 export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
+  const openAr = useArLaunch();
   const { state } = useAppState();
   const { project } = useCurrentProject();
   const host = useRef<HTMLDivElement>(null);
@@ -258,6 +260,11 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
               <p className="job-map-attrib">{IMAGERY_ATTRIBUTION}</p>
             </div>
             <div className="job-map-side">
+              {openAr ? (
+                <button type="button" className="job-map-chip" onClick={openAr}>
+                  AR view
+                </button>
+              ) : null}
               <button type="button" className="job-map-chip" onClick={jumpToMe}>
                 My location
               </button>

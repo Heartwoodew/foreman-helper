@@ -35,11 +35,11 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => !skipPrecache(file));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 9 is the desktop map fit. Installed copies drop
-      // field-helper-r8-* and anything older when this name changes.
+      // Revision 10 is the on-site AR camera. Installed copies drop
+      // field-helper-r9-* and anything older when this name changes.
       // Job .glb files stay out of this list and are stored the first time that view opens.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
-      const cacheRevision = 9;
+      const cacheRevision = 10;
       const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;
       const source = `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(assets)};
