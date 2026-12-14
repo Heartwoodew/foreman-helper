@@ -1,5 +1,6 @@
 import { logById } from '../content/logs.ts';
 import { toCsv } from './csv.ts';
+import { cleanPhotoNote } from './photonote.ts';
 import { chipText, matchBook, placeForPhoto } from './photolocate.ts';
 import { formatStampClock, formatCoords, formatStampWhen } from './stamp.ts';
 import { LOG_IDS, type LogId, type LogRecord, type PhotoKind, type PhotoMeta } from './state.ts';
@@ -24,6 +25,8 @@ export type GalleryPhoto = {
   stamped: boolean;
   /** Confirmed or suggested pit or line, when the photo has a position. */
   featureLabel: string;
+  /** Field note kept on the photo. Prices are already removed. */
+  note: string;
 };
 
 export type GalleryFilter = {
@@ -123,19 +126,21 @@ export function areaChoices(photos: GalleryPhoto[]): string[] {
 }
 
 export function photoSummaryLine(photo: GalleryPhoto): string {
-  return [kindLabel(photo.kind), photo.entryLabel, photo.area === 'No work area' ? '' : photo.area, photo.featureLabel, photo.stampWhen, photo.placeLabel, photo.stamped ? 'stamped copy kept' : '']
+  return [kindLabel(photo.kind), photo.entryLabel, photo.area === 'No work area' ? '' : photo.area, photo.featureLabel, photo.note, photo.stampWhen, photo.placeLabel, photo.stamped ? 'stamped copy kept' : '']
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' · ');
 }
 
 export function photosToCsv(photos: GalleryPhoto[]): string {
-  const headers = ['Date', 'Entry', 'Type', 'Work area or pit', 'Time AEST', 'Latitude', 'Longitude', 'GPS', 'Stamp', 'Project'];
+  const headers = ['Date', 'Entry', 'Type', 'Work area or pit', 'Pit or line', 'Photo note', 'Time AEST', 'Latitude', 'Longitude', 'GPS', 'Stamp', 'Project'];
   const rows = [...photos].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).map((photo) => [
     photo.date,
     photo.entryLabel,
     kindLabel(photo.kind),
     photo.area === 'No work area' ? '' : photo.area,
+    photo.featureLabel,
+    photo.note,
     photo.stampWhen,
     photo.latitude != null ? String(photo.latitude) : '',
     photo.longitude != null ? String(photo.longitude) : '',
@@ -171,6 +176,7 @@ function toPhoto(id: string, record: LogRecord, logId: LogId, entryLabel: string
     area,
     stamped: Boolean(meta?.stampedId),
     featureLabel: featureText(meta),
+    note: cleanPhotoNote(meta?.note ?? ''),
   };
 }
 

@@ -16,8 +16,11 @@ export type LineNode = {
   size: string;
   chainage: number | null;
   invert: number | null;
+  invertOut: number | null;
   surface: number | null;
-  /** Cover, only when both surface and invert were read. */
+  existingSurface: number | null;
+  designSurface: number | null;
+  /** Cover to the design surface, only when both were read. */
   depth: number | null;
   e: number | null;
   n: number | null;
@@ -100,8 +103,11 @@ export function describeLine(survey: SurveyBook, lineId: string): LineDetail | n
     size: row.size.trim(),
     chainage: row.chainage,
     invert: row.invert,
+    invertOut: row.invertOut ?? null,
     surface: row.surface,
-    depth: depthOf(row.surface, row.invert),
+    existingSurface: row.existingSurface ?? null,
+    designSurface: row.designSurface ?? null,
+    depth: depthOf(row.designSurface ?? row.surface, row.invert),
     e: row.e,
     n: row.n,
     source: row.source.trim(),

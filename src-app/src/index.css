@@ -420,6 +420,24 @@ th { font-size: 0.85rem; }
 .place-menu { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
 .place-menu .btn.small { min-height: 32px; padding: 2px 8px; font-size: 0.72rem; }
 .place-note { margin: 0; flex: 1 0 100%; }
+.photo-note { display: flex; flex-direction: column; gap: 4px; }
+.photo-note .field { gap: 2px; }
+.photo-note input { min-height: 36px; }
+.photo-note-read { margin: 0; }
+.pipe-ghost { stroke: #e85d04; stroke-width: 1.1; stroke-dasharray: 2.2 1.4; fill: none; pointer-events: none; }
+.pit-ghost { fill: none; stroke: #e85d04; stroke-width: 0.45; stroke-dasharray: 1.2 0.8; pointer-events: none; }
+.plan-fit { margin: 0; }
+.app.map-focus .plan-fit {
+  position: absolute;
+  top: 52px;
+  left: 8px;
+  z-index: 8;
+  width: min(360px, calc(100% - 16px));
+  max-height: 42%;
+  overflow: auto;
+}
+.fit-points { margin: 0; padding-left: 1.1rem; }
+.fit-points li { margin: 2px 0; }
 .diary-page { gap: 8px; }
 .diary-page h1 { font-size: 1.25rem; margin-bottom: 0; }
 .diary-sheet { display: flex; flex-direction: column; gap: 8px; }

@@ -64,6 +64,7 @@ export function SiteMap({
   onOptions,
   onSearch,
   layerCount = 0,
+  ghosts = [],
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -103,6 +104,8 @@ export function SiteMap({
   onOptions?: () => void;
   onSearch?: () => void;
   layerCount?: number;
+  /** The other side of a GPS plan fit: fitted positions, or the positions before an accepted fit. */
+  ghosts?: { id: string; e: number; n: number }[];
 }) {
   const bounds = surveyBounds(structures);
   const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
@@ -400,6 +403,14 @@ export function SiteMap({
           <rect x={activeBox.e} y={-(activeBox.n + activeBox.h)} width={activeBox.w} height={activeBox.h} className="work-latest" />
         ) : null}
         {draft ? <rect x={draft.e} y={-(draft.n + draft.h)} width={draft.w} height={draft.h} className="work-draft" /> : null}
+        {ghosts.length > 0
+          ? shownPipes.map((pipe) => {
+              const a = ghosts.find((mark) => mark.id === pipe.from);
+              const b = ghosts.find((mark) => mark.id === pipe.to);
+              if (!a || !b) return null;
+              return <line key={`ghost-${pipe.id}`} x1={a.e} y1={-a.n} x2={b.e} y2={-b.n} className="pipe-ghost" />;
+            })
+          : null}
         {shownPipes.map((pipe) => {
           const a = byId.get(pipe.from);
           const b = byId.get(pipe.to);
@@ -447,6 +458,9 @@ export function SiteMap({
             />
           );
         })}
+        {ghosts.map((mark) => (
+          <circle key={`ghost-${mark.id}`} className="pit-ghost" cx={mark.e} cy={-mark.n} r={Math.max(pitSize * 1.6, 1.2)} />
+        ))}
         <ArcosSvg layers={arcos} onString={onControl} />
         {showLevels
           ? levels.map((pin) => (

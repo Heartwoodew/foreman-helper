@@ -18,6 +18,20 @@ describe('line detail', () => {
     expect(detail?.sources).toContain('OPW-C-431');
   });
 
+  it('reads line 1J-1 as 300 mm at 1.19% and leaves 1J-2 as printed', () => {
+    const line = describeLine(surveyBook(), '1J');
+    const pipe = line?.segments.find((segment) => segment.id === '1J-1');
+    const next = line?.segments.find((segment) => segment.id === '1J-2');
+    const upstream = line?.nodes.find((node) => node.id === '1/1J');
+    const downstream = line?.nodes.find((node) => node.id === '2/1J');
+    expect(pipe).toMatchObject({ diameter: 300, grade: 1.19, sheetLength: 16.856, material: 'PP SN8' });
+    expect(next).toMatchObject({ diameter: 225, grade: 0.51, sheetLength: null });
+    expect(upstream).toMatchObject({ chainage: 0, invert: 69.98, existingSurface: 69.875, designSurface: 70.939 });
+    expect(downstream).toMatchObject({ chainage: 16.856, invert: 69.78, invertOut: 69.76, existingSurface: 69.516, designSurface: 70.721 });
+    const fall = ((upstream?.invert ?? 0) - (downstream?.invert ?? 0)) / (pipe?.sheetLength ?? 1);
+    expect(fall * 100).toBeCloseTo(1.19, 2);
+  });
+
   it('does not invent a length when the sheet left it blank', () => {
     const book = surveyBook();
     const detail = describeLine(book, '1A');
@@ -40,8 +54,8 @@ describe('line detail', () => {
 
   it('uses setout distance for the profile and leaves unread levels empty', () => {
     const stations = profileStations([
-      { id: 'A', type: '', size: '', chainage: 0, invert: null, surface: null, depth: null, e: 0, n: 0, source: '' },
-      { id: 'B', type: '', size: '', chainage: null, invert: null, surface: null, depth: null, e: 3, n: 4, source: '' },
+      { id: 'A', type: '', size: '', chainage: 0, invert: null, invertOut: null, surface: null, existingSurface: null, designSurface: null, depth: null, e: 0, n: 0, source: '' },
+      { id: 'B', type: '', size: '', chainage: null, invert: null, invertOut: null, surface: null, existingSurface: null, designSurface: null, depth: null, e: 3, n: 4, source: '' },
     ]);
     expect(stations[1]?.distance).toBeCloseTo(5);
     expect(stations[1]?.invert).toBeNull();

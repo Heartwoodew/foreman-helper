@@ -50,6 +50,7 @@ export function SatellitePlan({
   onOptions,
   onSearch,
   layerCount = 0,
+  ghosts = [],
 }: {
   structures: StructureRow[];
   pipes: PipeRow[];
@@ -84,6 +85,7 @@ export function SatellitePlan({
   onOptions?: () => void;
   onSearch?: () => void;
   layerCount?: number;
+  ghosts?: { id: string; e: number; n: number }[];
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -326,6 +328,24 @@ export function SatellitePlan({
                   leader={Boolean(place?.leader)}
                 />
               );
+            })
+          : null}
+        {frame >= 0 && map && ghosts.length > 0
+          ? pipes
+              .filter((pipe) => visible(pipe.line))
+              .map((pipe) => {
+                const from = ghosts.find((mark) => mark.id === pipe.from);
+                const to = ghosts.find((mark) => mark.id === pipe.to);
+                if (!from || !to) return null;
+                const a = project(from.e, from.n);
+                const b = project(to.e, to.n);
+                return <line key={`ghost-${pipe.id}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="pipe-ghost" strokeWidth={2} />;
+              })
+          : null}
+        {frame >= 0 && map
+          ? ghosts.map((mark) => {
+              const point = project(mark.e, mark.n);
+              return <circle key={`ghost-${mark.id}`} className="pit-ghost" cx={point.x} cy={point.y} r={Math.max(pitSize * 1.4, 6)} />;
             })
           : null}
         {frame >= 0 && map && visible('diary')

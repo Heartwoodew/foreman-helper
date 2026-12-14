@@ -83,8 +83,8 @@ export function LinePage({ lineId }: { lineId: string }) {
                   <td>{node.id}</td>
                   <td>{[node.type, node.size].filter(Boolean).join(' ') || UNKNOWN}</td>
                   <td>{metres(node.chainage)}</td>
-                  <td>{metres(node.invert)}</td>
-                  <td>{metres(node.surface)}</td>
+                  <td>{invertText(node)}</td>
+                  <td>{surfaceText(node)}</td>
                   <td>{metres(node.depth)}</td>
                   <td>{node.source || UNKNOWN}</td>
                 </tr>
@@ -151,7 +151,20 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function metres(value: number | null): string {
   if (value == null) return UNKNOWN;
-  return `${value.toFixed(2)} m`;
+  return `${value.toFixed(3)} m`;
+}
+
+function invertText(node: LineNode): string {
+  if (node.invert == null && node.invertOut == null) return UNKNOWN;
+  if (node.invert != null && node.invertOut != null) return `${node.invert.toFixed(3)} in / ${node.invertOut.toFixed(3)} out`;
+  return metres(node.invert);
+}
+
+function surfaceText(node: LineNode): string {
+  if (node.existingSurface != null && node.designSurface != null) {
+    return `ex ${node.existingSurface.toFixed(3)} / des ${node.designSurface.toFixed(3)}`;
+  }
+  return metres(node.surface);
 }
 
 function joinNumbers(values: (number | null)[], unit: string): string {

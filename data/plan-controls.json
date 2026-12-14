@@ -1,0 +1,8 @@
+{
+  "note": "Site photo tied to the lighting towers and the excavator, 14 Dec 2026. High-weight control for the stormwater plan. The surveyed setout is not overwritten.",
+  "accuracy": 0.5,
+  "points": [
+    { "pitId": "1/1J", "e": 8706.8, "n": 32282.6 },
+    { "pitId": "2/1J", "e": 8690.3, "n": 32285.5 }
+  ]
+}

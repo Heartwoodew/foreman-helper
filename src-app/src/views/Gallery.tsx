@@ -12,6 +12,7 @@ import {
   type GalleryPhoto,
 } from '../lib/gallery.ts';
 import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
+import { PhotoNoteEditor } from './PhotoNote.tsx';
 import { PhotoView } from './PhotoView.tsx';
 
 export function DayGallery({
@@ -126,6 +127,7 @@ function PhotoGrid({ photos, linkOut }: { photos: GalleryPhoto[]; linkOut?: bool
               <span>{photo.entryLabel}</span>
               <span>{photo.area}</span>
               {photo.featureLabel ? <span>{photo.featureLabel}</span> : null}
+              {photo.featureLabel ? <PhotoNoteEditor photoId={photo.id} /> : null}
               <span>
                 {photo.timeLabel} · {photo.placeLabel}
               </span>
@@ -204,7 +206,9 @@ export function PhotoLightbox({
         <span>{photo.area}</span>
         <span>{photo.stampWhen}</span>
         <span>{photo.placeLabel}</span>
+        {photo.featureLabel ? <span>{photo.featureLabel}</span> : null}
       </p>
+      {photo.featureLabel ? <PhotoNoteEditor photoId={photo.id} /> : null}
       <div className="row">
         <button type="button" className="btn" disabled={index === 0} onClick={() => onIndex(index - 1)}>
           Previous
