@@ -38,12 +38,16 @@ const LAYER_PILLS: { key: keyof SiteLayers; label: string }[] = [
 export function NativeSiteMap({
   onMode,
   pin,
+  photoPins = [],
+  onPhoto,
   optionsOpen,
   onOptions,
   onSearch,
 }: {
   onMode: (mode: '2d' | '3d') => void;
   pin: SiteMarker | null;
+  photoPins?: { id: string; mgaE: number; mgaN: number; label: string }[];
+  onPhoto?: (id: string) => void;
   optionsOpen: boolean;
   onOptions: () => void;
   onSearch: () => void;
@@ -93,6 +97,7 @@ export function NativeSiteMap({
             setSelection(pick);
             setTour(false);
           },
+          onPhoto,
           onTour: (playing) => setTour(playing),
         });
         api.current = handle;
@@ -145,6 +150,20 @@ export function NativeSiteMap({
   useEffect(() => {
     api.current?.setMarker(beacon ? { position: beacon.position, label: beacon.label } : null);
   }, [beacon, status]);
+
+  const photoPinKey = photoPins.map((item) => `${item.id}:${item.mgaE.toFixed(2)}:${item.mgaN.toFixed(2)}:${item.label}`).join('|');
+  useEffect(() => {
+    if (!manifest || status !== 'ready') return;
+    const siteOrigin = originFromManifest(manifest);
+    api.current?.setPhotoPins(
+      photoPins.flatMap((item) => {
+        const position = mgaToThree(item.mgaE, item.mgaN, MARKER_FALLBACK_RL, siteOrigin);
+        return markerOnSite(position) ? [{ id: item.id, position, label: item.label }] : [];
+      }),
+    );
+    // photoPinKey tracks the pin list. photoPins is read from this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manifest, photoPinKey, status]);
 
   useLayoutEffect(() => {
     setLayerSlot(optionsOpen ? document.getElementById('map-options-slot') : null);

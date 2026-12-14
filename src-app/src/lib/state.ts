@@ -74,6 +74,29 @@ export type DeliveryLine = {
 
 export type PhotoKind = 'prestart' | 'costing' | 'work';
 
+export type PhotoFeatureRef = {
+  kind: 'pit' | 'line';
+  pitId?: string;
+  fromId?: string;
+  toId?: string;
+  lineId?: string;
+  pipeId?: string;
+};
+
+/** Where the photo was taken, in the Arcos local frame, and the foreman's pit or line choice. */
+export type PhotoFix = {
+  altitude?: number;
+  /** Clockwise degrees from grid north. */
+  heading?: number;
+  /** Horizontal accuracy in metres. Absent when the file or the phone did not say. */
+  accuracy?: number;
+  localE: number;
+  localN: number;
+  /** auto follows the suggestion. confirmed keeps a chosen pit or line. cleared hides the tag. */
+  choice: 'auto' | 'confirmed' | 'cleared';
+  confirmed?: PhotoFeatureRef;
+};
+
 export type PhotoMeta = {
   takenAt: string;
   timeSource: 'exif' | 'added';
@@ -88,6 +111,7 @@ export type PhotoMeta = {
   kind: PhotoKind;
   area: string;
   stampedId: string;
+  fix?: PhotoFix;
 };
 
 export type SurveyEdits = {
@@ -533,9 +557,52 @@ function asPhotoMeta(value: unknown): Record<string, PhotoMeta> {
       kind,
       area: typeof item.area === 'string' ? item.area : '',
       stampedId: item.stampedId,
+      fix: asFix(item.fix),
     };
   }
   return out;
+}
+
+function asFix(value: unknown): PhotoFix | undefined {
+  const row = asRecord(value);
+  const choice = row.choice;
+  if (typeof row.localE !== 'number' || typeof row.localN !== 'number') return undefined;
+  if (!Number.isFinite(row.localE) || !Number.isFinite(row.localN)) return undefined;
+  if (choice !== 'auto' && choice !== 'confirmed' && choice !== 'cleared') return undefined;
+  const altitude = finiteOptional(row.altitude);
+  const heading = finiteOptional(row.heading);
+  const accuracy = finiteOptional(row.accuracy);
+  const confirmed = choice === 'confirmed' ? asFeatureRef(row.confirmed) : undefined;
+  return {
+    localE: row.localE,
+    localN: row.localN,
+    altitude,
+    heading: heading != null ? ((heading % 360) + 360) % 360 : undefined,
+    accuracy: accuracy != null && accuracy >= 0 ? accuracy : undefined,
+    choice: confirmed || choice !== 'confirmed' ? choice : 'auto',
+    confirmed,
+  };
+}
+
+function asFeatureRef(value: unknown): PhotoFeatureRef | undefined {
+  const row = asRecord(value);
+  if (row.kind !== 'pit' && row.kind !== 'line') return undefined;
+  const text = (item: unknown) => (typeof item === 'string' && item.trim() ? item : undefined);
+  const ref: PhotoFeatureRef = {
+    kind: row.kind,
+    pitId: text(row.pitId),
+    fromId: text(row.fromId),
+    toId: text(row.toId),
+    lineId: text(row.lineId),
+    pipeId: text(row.pipeId),
+  };
+  if (ref.kind === 'pit' && !ref.pitId) return undefined;
+  if (ref.kind === 'line' && (!ref.fromId || !ref.toId)) return undefined;
+  return ref;
+}
+
+function finiteOptional(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
 function isLogId(value: unknown): value is LogId {

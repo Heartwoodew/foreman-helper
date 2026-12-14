@@ -125,6 +125,7 @@ function PhotoGrid({ photos, linkOut }: { photos: GalleryPhoto[]; linkOut?: bool
               <strong>{kindLabel(photo.kind)}</strong>
               <span>{photo.entryLabel}</span>
               <span>{photo.area}</span>
+              {photo.featureLabel ? <span>{photo.featureLabel}</span> : null}
               <span>
                 {photo.timeLabel} · {photo.placeLabel}
               </span>

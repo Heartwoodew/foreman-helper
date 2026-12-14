@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { describeLine, profileStations, UNKNOWN, type LineNode } from '../lib/lineview.ts';
+import { locatedStructures } from '../lib/corrections.ts';
 import { applySurvey } from '../lib/survey.ts';
 import { useAppState } from '../state-context.tsx';
 
@@ -8,6 +9,7 @@ const SiteView3D = lazy(() => import('./SiteView3D.tsx').then((mod) => ({ defaul
 export function LinePage({ lineId }: { lineId: string }) {
   const { state } = useAppState();
   const survey = useMemo(() => applySurvey(state.surveyEdits), [state.surveyEdits]);
+  const located = useMemo(() => locatedStructures(survey.structures, state.surveyEdits.structures), [survey.structures, state.surveyEdits.structures]);
   const detail = useMemo(() => describeLine(survey, decodeURIComponent(lineId)), [survey, lineId]);
   if (!detail) {
     return (
@@ -51,7 +53,7 @@ export function LinePage({ lineId }: { lineId: string }) {
         <h2>Run</h2>
         <Suspense fallback={<p className="fine">Loading the line in 3D…</p>}>
           <SiteView3D
-            structures={survey.structures}
+            structures={located}
             pipes={survey.pipes}
             visible={() => true}
             layerKey={detail.id}

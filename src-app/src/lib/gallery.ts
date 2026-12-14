@@ -1,5 +1,6 @@
 import { logById } from '../content/logs.ts';
 import { toCsv } from './csv.ts';
+import { chipText, matchBook, placeForPhoto } from './photolocate.ts';
 import { formatStampClock, formatCoords, formatStampWhen } from './stamp.ts';
 import { LOG_IDS, type LogId, type LogRecord, type PhotoKind, type PhotoMeta } from './state.ts';
 
@@ -21,6 +22,8 @@ export type GalleryPhoto = {
   kind: PhotoKind;
   area: string;
   stamped: boolean;
+  /** Confirmed or suggested pit or line, when the photo has a position. */
+  featureLabel: string;
 };
 
 export type GalleryFilter = {
@@ -120,7 +123,7 @@ export function areaChoices(photos: GalleryPhoto[]): string[] {
 }
 
 export function photoSummaryLine(photo: GalleryPhoto): string {
-  return [kindLabel(photo.kind), photo.entryLabel, photo.area === 'No work area' ? '' : photo.area, photo.stampWhen, photo.placeLabel, photo.stamped ? 'stamped copy kept' : '']
+  return [kindLabel(photo.kind), photo.entryLabel, photo.area === 'No work area' ? '' : photo.area, photo.featureLabel, photo.stampWhen, photo.placeLabel, photo.stamped ? 'stamped copy kept' : '']
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' · ');
@@ -167,7 +170,15 @@ function toPhoto(id: string, record: LogRecord, logId: LogId, entryLabel: string
     kind,
     area,
     stamped: Boolean(meta?.stampedId),
+    featureLabel: featureText(meta),
   };
+}
+
+function featureText(meta: PhotoMeta | undefined): string {
+  if (!meta?.fix) return '';
+  const book = matchBook();
+  const { match } = placeForPhoto(meta, book.structures, book.pipes);
+  return match ? chipText(match) : '';
 }
 
 function areaFor(record: LogRecord, pin: NonNullable<LogRecord['pins']>[number] | undefined, meta: PhotoMeta | undefined): string {
