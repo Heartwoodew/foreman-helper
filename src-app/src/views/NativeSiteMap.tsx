@@ -44,7 +44,7 @@ export function NativeSiteMap({
   onOptions,
   onSearch,
 }: {
-  onMode: (mode: '2d' | '3d') => void;
+  onMode: (mode: '2d' | '3d' | 'ground') => void;
   pin: SiteMarker | null;
   photoPins?: { id: string; mgaE: number; mgaN: number; label: string }[];
   onPhoto?: (id: string) => void;

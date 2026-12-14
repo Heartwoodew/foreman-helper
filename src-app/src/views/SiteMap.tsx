@@ -98,8 +98,8 @@ export function SiteMap({
   onBackdrop?: (id: BackdropId) => void;
   onImport?: () => void;
   onVisuals?: () => void;
-  viewMode?: '2d' | '3d';
-  onViewMode?: (mode: '2d' | '3d') => void;
+  viewMode?: '2d' | '3d' | 'ground';
+  onViewMode?: (mode: '2d' | '3d' | 'ground') => void;
   optionsOpen?: boolean;
   onOptions?: () => void;
   onSearch?: () => void;
