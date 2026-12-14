@@ -28,6 +28,32 @@ function withDiary(state: AppState, ...rows: LogRecord[]): AppState {
   return { ...state, logs: { ...state.logs, diary: rows } };
 }
 
+describe('prestart tags', () => {
+  it('keeps a from-prestart flag and drops a price that was stored on the row', () => {
+    const state = normaliseState({
+      logs: {
+        diary: [
+          {
+            id: 'd',
+            date: '2026-12-10',
+            notes: '',
+            photoIds: [],
+            ticks: {},
+            fields: {},
+            projectId: 'civcorp-greenbank',
+            attendance: [
+              { id: 'x', name: 'Chris P', kind: 'crew', onSite: true, hours: '', notes: '', fromPrestart: true, check: true, payRate: '65' },
+            ],
+          },
+        ],
+      },
+    });
+    const row = state.logs.diary[0]?.attendance?.[0];
+    expect(row).toMatchObject({ name: 'Chris P', fromPrestart: true, check: true });
+    expect(row).not.toHaveProperty('payRate');
+  });
+});
+
 describe('local work', () => {
   it('ignores a fresh phone and treats records as work', () => {
     expect(hasLocalWork(emptyState())).toBe(false);

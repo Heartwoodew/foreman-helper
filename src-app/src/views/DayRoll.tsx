@@ -236,6 +236,12 @@ function RosterRow({
           <span className="roster-label">{row.name}</span>
         </span>
         {row.predicted ? <span className="pill due roster-chip">Predicted</span> : null}
+        {row.fromPrestart ? <span className="pill ok roster-chip">From prestart</span> : null}
+        {row.check ? (
+          <span className="pill due roster-chip" title="Not on the crew or plant list">
+            Check
+          </span>
+        ) : null}
       </label>
       <input
         className="roster-hours"

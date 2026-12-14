@@ -18,6 +18,8 @@ import { DiarySheet } from './DiarySheet.tsx';
 import { HeightCapture } from './HeightCapture.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
+import { PhotoNoteEditor } from './PhotoNote.tsx';
+import { LogExportPanel } from './LogExport.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
 import { ProjectSwitch } from './Projects.tsx';
@@ -73,6 +75,7 @@ function LogIndex() {
       </div>
       <ProjectSwitch />
       <LogEmailPanel />
+      <LogExportPanel />
       {LOGS.map((log) => (
         <a key={log.id} className="list-link" href={`#/logs/${log.id}`}>
           <strong>{log.title}</strong>
@@ -230,6 +233,7 @@ function LogBook({
         </a>
       </div>
       {config.id === 'diary' ? <LogEmailPanel /> : null}
+      {config.id === 'diary' ? <LogExportPanel /> : null}
       <div className="field">
         <label htmlFor="log-filter">Filter</label>
         <input id="log-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Date, lot, pH, name" />
@@ -453,6 +457,7 @@ function Editor({
     readingLock.current = true;
     setReading('Reading form…');
     setError('');
+    setHint('');
     try {
       const extract = await readFormPhoto(kind, file);
       const project = state.projects.find((item) => item.id === draftRef.current.projectId);
@@ -460,13 +465,16 @@ function Editor({
         ...state.crew.map((member) => ({ id: member.id, name: member.name, kind: 'crew' as const })),
         ...(project?.roster ?? []),
       ];
-      const fill = applyFormExtract(draftRef.current, extract, names, guard.current);
+      const fill = applyFormExtract(draftRef.current, extract, names, guard.current, { fromPrestart: kind === 'prestart' });
       if (fill.changes.length === 0) {
         setHint('Nothing new to fill. Fields you already wrote were left as they are.');
         return;
       }
-      updateDraft(fill.record);
+      updateDraft(fill.record, kind === 'prestart' ? 'keep' : 'now');
       setReview({ kind, changes: fill.changes, previous: fill.previous });
+      if (kind === 'prestart' && fill.changes.some((change) => change.id.startsWith('person:'))) {
+        setHint('Crew and machines from the prestart are tagged. Check them and remove any that do not belong.');
+      }
     } catch (error) {
       setError(formReadMessage(error));
     } finally {
@@ -476,6 +484,7 @@ function Editor({
   }
 
   return (
+    <>
     <form
       className={config.id === 'diary' ? 'stack diary-page' : 'stack'}
       onSubmit={(event) => {
@@ -620,6 +629,7 @@ function Editor({
             onOpen={setPhotoId}
             onRemove={removePhoto}
             displayId={(id) => state.photoMeta[id]?.stampedId || id}
+            annotate={(id) => <PhotoNoteEditor photoId={id} />}
           />
           {photoId ? (
             <div className="lightbox" role="dialog" aria-label="Photo">
@@ -651,6 +661,8 @@ function Editor({
         </button>
       ) : null}
     </form>
+    {config.id === 'diary' ? <LogExportPanel /> : null}
+    </>
   );
 }
 
@@ -806,7 +818,7 @@ function PrintLog({ config }: { config: LogConfig }) {
               {record.notes}
             </p>
           ) : null}
-          <PhotoRoll title="Photos" storageKey={`print-${record.id}`} ids={record.photoIds} displayId={(id) => state.photoMeta[id]?.stampedId || id} readOnly />
+          <PhotoRoll title="Photos" storageKey={`print-${record.id}`} ids={record.photoIds} displayId={(id) => state.photoMeta[id]?.stampedId || id} readOnly annotate={(id) => <PhotoNoteEditor photoId={id} readOnly />} />
         </section>
       ))}
     </article>
