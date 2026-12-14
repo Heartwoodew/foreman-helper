@@ -5,6 +5,8 @@ import { latLngToLocal, localToLatLng, type Alignment } from '../lib/align.ts';
 import { arcosSvgMatrix, frameOverlay, labelsAtThisZoom, layoutLabels, pitScreenSize, siteRing } from '../lib/planframe.ts';
 import { ArcosSvg, ARCOS_LAYERS } from './ArcosMap.tsx';
 import { MAP_SHEETS } from '../lib/mapprefs.ts';
+import { registeredSheetIds } from '../lib/georef.ts';
+import { svgHeadingRotation } from '../lib/mappose.ts';
 import { pitIsFlagged } from '../lib/pits.ts';
 import type { SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
@@ -13,6 +15,8 @@ import { PitGlyph, type MapPin } from './SiteMap.tsx';
 import { MapHud } from './MapChrome.tsx';
 import type { BackdropId } from '../lib/mapprefs.ts';
 import { useRover } from '../rover-context.tsx';
+import { useHeading } from '../heading-context.tsx';
+import { PoseChrome } from './PoseChrome.tsx';
 
 /** Esri World Imagery. Google satellite tiles need an API key, so they are not used. */
 export const IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -90,12 +94,16 @@ export function SatellitePlan({
   const host = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const { fix } = useRover();
+  const pose = useHeading();
+  const circleRef = useRef<L.Circle | null>(null);
+  const spin = aligning ? 0 : svgHeadingRotation(pose.heading, pose.headingUp);
   const [frame, setFrame] = useState(0);
+  const [mapReady, setMapReady] = useState(false);
   const [imagery, setImagery] = useState<'loading' | 'ok' | 'offline'>('loading');
   const alignRef = useRef(alignment);
   alignRef.current = alignment;
-  const live = useRef({ onStructure, onPipe, onPin, onArea, onLevel, visible, aligning, geoPins, levels, showLevels });
-  live.current = { onStructure, onPipe, onPin, onArea, onLevel, visible, aligning, geoPins, levels, showLevels };
+  const live = useRef({ onStructure, onPipe, onPin, onArea, onLevel, visible, aligning, geoPins, levels, showLevels, stopFollow: pose.setFollow });
+  live.current = { onStructure, onPipe, onPin, onArea, onLevel, visible, aligning, geoPins, levels, showLevels, stopFollow: pose.setFollow };
 
   useEffect(() => {
     const el = host.current;
@@ -119,6 +127,7 @@ export function SatellitePlan({
     map.fitBounds(L.latLngBounds([sw.latitude, sw.longitude], [ne.latitude, ne.longitude]), { padding: [24, 24] });
     const bump = () => setFrame((value) => value + 1);
     map.on('move zoom', bump);
+    map.on('dragstart', () => live.current.stopFollow(false));
     map.on('click', (event) => {
       if (live.current.aligning) return;
       if (live.current.visible('photos')) {
@@ -147,6 +156,7 @@ export function SatellitePlan({
       else live.current.onArea?.(hit.id);
     });
     mapRef.current = map;
+    setMapReady(true);
     let opened = false;
     const fitWindow = () => {
       map.invalidateSize({ animate: false });
@@ -171,15 +181,16 @@ export function SatellitePlan({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (aligning) map.dragging.disable();
+    if (aligning || spin) map.dragging.disable();
     else map.dragging.enable();
+    if (pose.follow) return;
     const tight = tightBounds(structures);
     if (!tight) return;
     const sw = localToLatLng(tight.minE, tight.minN, alignment);
     const ne = localToLatLng(tight.maxE, tight.maxN, alignment);
     map.fitBounds(L.latLngBounds([sw.latitude, sw.longitude], [ne.latitude, ne.longitude]), { padding: [24, 24], animate: false });
     setFrame((value) => value + 1);
-  }, [alignment, aligning, structures]);
+  }, [alignment, aligning, structures, spin, pose.follow]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -231,7 +242,37 @@ export function SatellitePlan({
     window.addEventListener('pointerup', up);
   }
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!pose.follow || !map || fix.latitude == null || fix.longitude == null) return;
+    const zoom = Math.max(map.getZoom() || 18, 18);
+    map.setView([fix.latitude, fix.longitude], zoom, { animate: false });
+  }, [pose.follow, fix.latitude, fix.longitude, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (fix.latitude == null || fix.longitude == null || fix.accuracy == null || fix.accuracy <= 0) {
+      circleRef.current?.remove();
+      circleRef.current = null;
+      return;
+    }
+    if (!circleRef.current) {
+      circleRef.current = L.circle([fix.latitude, fix.longitude], {
+        radius: fix.accuracy,
+        color: '#2563eb',
+        weight: 1,
+        fillColor: '#2563eb',
+        fillOpacity: 0.15,
+      }).addTo(map);
+    } else {
+      circleRef.current.setLatLng([fix.latitude, fix.longitude]);
+      circleRef.current.setRadius(fix.accuracy);
+    }
+  }, [fix.latitude, fix.longitude, fix.accuracy, mapReady]);
+
   function fitSite() {
+    pose.setFollow(false);
     const map = mapRef.current;
     const box = tightBounds(structures);
     if (!map || !box) return;
@@ -242,6 +283,7 @@ export function SatellitePlan({
   function locate() {
     const map = mapRef.current;
     if (!map) return;
+    pose.setFollow(true);
     if (fix.latitude != null && fix.longitude != null) {
       map.setView([fix.latitude, fix.longitude], Math.max(map.getZoom(), 18));
       return;
@@ -266,7 +308,7 @@ export function SatellitePlan({
         onReset={fitSite}
       />
     ) : null}
-    <div className={`map-stage${aligning ? ' aligning' : ''}`}>
+    <div className={`map-stage${aligning ? ' aligning' : ''}${spin ? ' heading-up' : ''}`} style={spin ? { transform: `rotate(${-spin}deg)` } : undefined}>
       <div ref={host} className="basemap" />
       <div className="north-arrow" aria-label="True north">
         <span>N</span>
@@ -274,7 +316,7 @@ export function SatellitePlan({
       </div>
       <svg className="plan-overlay" aria-label="Plan on the satellite image" onPointerDown={onPointerDown}>
         {frame >= 0 && map
-          ? MAP_SHEETS.filter((sheet) => sheets[sheet.id] && sheet.rectified).map((sheet) => {
+          ? MAP_SHEETS.filter((sheet) => sheets[sheet.id] && sheet.rectified && registeredSheetIds().includes(sheet.id)).map((sheet) => {
               const placed = frameOverlay(project);
               return (
                 <image
@@ -432,6 +474,7 @@ export function SatellitePlan({
       </svg>
       {imagery === 'offline' ? <p className="map-offline">No imagery. The plan still works on this phone.</p> : null}
     </div>
+    <PoseChrome />
     </div>
   );
 }

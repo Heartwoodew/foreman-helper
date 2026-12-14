@@ -17,8 +17,10 @@ import { ProjectHome } from './views/ProjectHome.tsx';
 import { Projects } from './views/Projects.tsx';
 import { Quiz } from './views/Quiz.tsx';
 import { RoverProvider } from './rover-context.tsx';
+import { HeadingProvider } from './heading-context.tsx';
 import { RoverPill } from './views/RoverPill.tsx';
 import { RoverWizard } from './views/RoverWizard.tsx';
+import { LocationWizard } from './views/LocationWizard.tsx';
 
 function readRoute(): Route {
   const retired = retiredHash(window.location.hash);
@@ -272,8 +274,11 @@ function Shell() {
 export default function App() {
   return (
     <RoverProvider>
-      <Shell />
-      <RoverWizard />
+      <HeadingProvider>
+        <Shell />
+        <RoverWizard />
+        <LocationWizard />
+      </HeadingProvider>
     </RoverProvider>
   );
 }

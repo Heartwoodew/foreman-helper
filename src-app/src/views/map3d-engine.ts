@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { isTap } from '../lib/site3d.ts';
+import { headingCameraOffset } from '../lib/mappose.ts';
 import {
   classifyNode,
   toScene,
@@ -22,7 +23,8 @@ export type JobMapHandle = {
   setExaggeration: (value: number) => void;
   setImagery: (texture: THREE.Texture | null, project: ((e: number, n: number) => { u: number; v: number }) | null) => void;
   setPhotos: (pins: { id: string; e: number; n: number }[]) => void;
-  setGps: (point: { e: number; n: number } | null) => void;
+  setGps: (point: { e: number; n: number; accuracy?: number | null } | null) => void;
+  poseAt: (e: number, n: number, heading: number | null) => void;
   loadModel: (url: string) => Promise<'shown' | 'fallback'>;
   clearModel: () => void;
   reset: () => void;
@@ -37,7 +39,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 export function mountJobMap(
   host: HTMLElement,
-  hooks: { onPick: (pick: MapPick | null) => void; reducedMotion: boolean },
+  hooks: { onPick: (pick: MapPick | null) => void; reducedMotion: boolean; onNavigate?: () => void },
 ): JobMapHandle {
   const phone = window.matchMedia('(max-width: 800px), (pointer: coarse)').matches;
   const scene = new THREE.Scene();
@@ -350,6 +352,7 @@ export function mountJobMap(
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
   renderer.domElement.addEventListener('pointerup', onPointerUp);
   controls.addEventListener('change', wake);
+  controls.addEventListener('start', () => hooks.onNavigate?.());
 
   function tick() {
     if (disposed) return;
@@ -409,6 +412,26 @@ export function mountJobMap(
       const local = toScene(point.e, point.n, graphics.frame.datum + 2, graphics.frame);
       pole.position.set(local.x, local.y, local.z);
       gps.add(pole);
+      if (point.accuracy != null && point.accuracy > 0) {
+        const radius = Math.max(0.2, point.accuracy);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(radius * 0.92, radius, 40),
+          new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
+        );
+        ring.rotation.x = -Math.PI / 2;
+        const ringLocal = toScene(point.e, point.n, graphics.frame.datum + 0.2, graphics.frame);
+        ring.position.set(ringLocal.x, ringLocal.y, ringLocal.z);
+        gps.add(ring);
+      }
+      wake();
+    },
+    poseAt(e, n, heading) {
+      const point = worldOf(e, n, graphics?.frame.datum ?? 0);
+      const dist = Math.min(80, Math.max(16, camera.position.distanceTo(controls.target) || 24));
+      controls.target.set(point.x, point.y + 1.5, point.z);
+      const off = headingCameraOffset(heading, dist, dist * 0.55);
+      camera.position.set(point.x + off.x, point.y + off.y, point.z + off.z);
+      controls.update();
       wake();
     },
     async loadModel(url) {

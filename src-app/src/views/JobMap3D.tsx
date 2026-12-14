@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { alignmentFromOffset, localToLatLng, latLngToLocal, type Alignment } from '../lib/align.ts';
+import { alignmentFromOffset, localToLatLng } from '../lib/align.ts';
 import { locatedStructures } from '../lib/corrections.ts';
 import { chooseImageryZoom, imageryUrl, imageryUv, IMAGERY_ATTRIBUTION, type TileSpan } from '../lib/imagery.ts';
 import {
@@ -27,7 +27,10 @@ import { LOG_IDS, type AppState } from '../lib/state.ts';
 import { applySurvey, surveyBounds } from '../lib/survey.ts';
 import { loadWorkProgress } from '../lib/workprogress.ts';
 import { useAppState } from '../state-context.tsx';
+import { pinsForPhotos } from '../lib/georef.ts';
 import { useRover } from '../rover-context.tsx';
+import { useHeading } from '../heading-context.tsx';
+import { PoseChrome } from './PoseChrome.tsx';
 import { useCurrentProject } from '../use-project.ts';
 import { useArLaunch } from './ar-launch.tsx';
 import { MapViewSwitch, type MapMode } from './MapChrome.tsx';
@@ -42,6 +45,9 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
   const { state } = useAppState();
   const { project } = useCurrentProject();
   const { fix } = useRover();
+  const pose = useHeading();
+  const poseRef = useRef(pose);
+  poseRef.current = pose;
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<JobMapHandle | null>(null);
   const [failed, setFailed] = useState(false);
@@ -101,6 +107,7 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
       map = mountJobMap(node, {
         reducedMotion,
         onPick: (pick) => openPick(pick, ctxRef.current, setInfo, setPhotoId),
+        onNavigate: () => poseRef.current.setFollow(false),
       });
     } catch {
       setFailed(true);
@@ -176,18 +183,27 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
 
   useEffect(() => {
     if (!alignment) return;
-    handle.current?.setPhotos(photoPins(logs, state.photoMeta, alignment));
-  }, [alignment, logs, state.photoMeta, graphics, project.id, reducedMotion]);
+    const shots = Object.entries(state.photoMeta)
+      .filter(([, meta]) => meta.projectId === project.id)
+      .map(([id, meta]) => ({ id, meta }));
+    handle.current?.setPhotos(pinsForPhotos(shots, located, survey.pipes));
+  }, [alignment, logs, state.photoMeta, graphics, project.id, reducedMotion, located, survey.pipes]);
+
+  useEffect(() => {
+    if (!pose.follow || fix.localE == null || fix.localN == null) return;
+    handle.current?.setGps({ e: fix.localE, n: fix.localN, accuracy: fix.accuracy });
+    handle.current?.poseAt(fix.localE, fix.localN, pose.headingUp ? pose.heading : null);
+  }, [pose.follow, pose.headingUp, pose.heading, fix.localE, fix.localN, fix.accuracy]);
 
   function jumpToMe() {
     setGpsNote('');
+    pose.setFollow(true);
     if (fix.localE == null || fix.localN == null) {
       setGpsNote('Location is off, or the phone denied it.');
       return;
     }
-    const local = alignment ? latLngToLocal(fix.latitude ?? 0, fix.longitude ?? 0, alignment) : { e: fix.localE, n: fix.localN };
-    handle.current?.setGps(local);
-    handle.current?.focusLocal(local.e, local.n);
+    handle.current?.setGps({ e: fix.localE, n: fix.localN, accuracy: fix.accuracy });
+    handle.current?.poseAt(fix.localE, fix.localN, pose.headingUp ? pose.heading : null);
   }
 
   if (project.id !== GREENBANK_PROJECT_ID) {
@@ -232,6 +248,7 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
           {imageryNote ? <p className="job-map-note">{imageryNote}</p> : null}
           {gpsNote ? <p className="job-map-note">{gpsNote}</p> : null}
           {failed ? <p className="job-map-note">This phone could not start the 3D view.</p> : null}
+          <PoseChrome />
           <div className="job-map-tools">
             <div>
               {info ? <InfoSheet info={info} onClose={() => setInfo(null)} onPhoto={setPhotoId} /> : null}
@@ -384,27 +401,6 @@ function projectLogs(logs: AppState['logs'], projectId: string): MapLog[] {
     }
   }
   return rows;
-}
-
-function photoPins(logs: MapLog[], photoMeta: MapContext['photoMeta'], alignment: Alignment): { id: string; e: number; n: number }[] {
-  const pins: { id: string; e: number; n: number }[] = [];
-  const seen = new Set<string>();
-  for (const entry of logs) {
-    for (const pin of entry.record.pins ?? []) {
-      if (pin.e == null || pin.n == null || seen.has(pin.photoId)) continue;
-      seen.add(pin.photoId);
-      pins.push({ id: pin.photoId, e: pin.e, n: pin.n });
-    }
-    for (const id of entry.record.photoIds ?? []) {
-      if (seen.has(id)) continue;
-      const meta = photoMeta[id];
-      if (meta?.latitude == null || meta.longitude == null) continue;
-      const local = latLngToLocal(meta.latitude, meta.longitude, alignment);
-      seen.add(id);
-      pins.push({ id, e: local.e, n: local.n });
-    }
-  }
-  return pins;
 }
 
 function usePrefersReducedMotion(): boolean {

@@ -1471,6 +1471,67 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
   color: var(--accent-ink);
   border-color: var(--accent);
 }
+.pose-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 56px;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+.pose-bar > * { pointer-events: auto; }
+.heading-badge {
+  margin: 0;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+  border: 1px solid var(--line);
+  font-weight: 750;
+  font-size: 13px;
+}
+.heading-badge.q-good { box-shadow: inset 0 0 0 2px #16a34a; }
+.heading-badge.q-fair { box-shadow: inset 0 0 0 2px #ca8a04; }
+.heading-badge.q-poor,
+.heading-badge.q-none { box-shadow: inset 0 0 0 2px #64748b; }
+.hud-chip.warn { box-shadow: inset 0 0 0 2px #ca8a04; }
+.accuracy-ring { fill: rgba(37, 99, 235, 0.16); stroke: #2563eb; vector-effect: non-scaling-stroke; }
+.rover-here { fill: #2563eb; stroke: #fff; vector-effect: non-scaling-stroke; }
+.rover-head { stroke: #2563eb; stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.photo-pin text { fill: var(--ink); font-weight: 700; }
+.map-stage.heading-up { transform-origin: center center; }
+.loc-dots { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; flex-wrap: wrap; }
+.loc-dots li span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--line);
+  font-weight: 800;
+}
+.loc-dots li.on span,
+.loc-dots li.done span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.loc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.loc-actions .btn { flex: 1 1 7rem; min-width: 0; }
+.point-list { display: flex; flex-direction: column; gap: 6px; max-height: 32vh; overflow: auto; }
+.point-list button {
+  text-align: left;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: inherit;
+  padding: 8px 10px;
+}
+.point-list button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .map-fab {
   position: absolute;
   right: 10px;
