@@ -248,7 +248,9 @@ export function runCallout(pipe: Pick<PipeRow, 'diameter' | 'material'>, invert:
 }
 
 export function accuracyText(metres: number | null): string {
-  if (metres == null || !Number.isFinite(metres) || metres <= 0) return 'GPS off';
+  if (metres == null || !Number.isFinite(metres) || metres < 0) return 'GPS off';
+  if (metres <= 0.05) return `GPS ±${metres.toFixed(2)} m RTK`;
+  if (metres <= 0.5) return `GPS ±${metres.toFixed(2)} m Float`;
   const shown = metres >= 10 ? metres.toFixed(0) : metres.toFixed(1);
   return `GPS ±${shown} m`;
 }
@@ -520,7 +522,8 @@ export function viewHeading(compass: number | null, cal: ArCalibration, auto?: A
 }
 
 /** GPS local metres, then the stand offset, then a rotation about the first point, then the finger nudge. */
-export function placeUser(gpsE: number, gpsN: number, cal: ArCalibration, auto?: AutoShift | null): { e: number; n: number } {
+export function placeUser(gpsE: number, gpsN: number, cal: ArCalibration, auto?: AutoShift | null, trustPosition = false): { e: number; n: number } {
+  if (trustPosition) return { e: gpsE, n: gpsN };
   let east = gpsE;
   let north = gpsN;
   if (cal.stand) {

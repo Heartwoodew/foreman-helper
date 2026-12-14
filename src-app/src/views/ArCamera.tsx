@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { candidatePool, proposeAlignment, sightsFromHits, updateLock, type AlignLock } from '../lib/aralign.ts';
+import { trustReceiverPosition } from '../lib/gpssource.ts';
 import { detectSiteFeatures, type Frame } from '../lib/arvision.ts';
 import { wgsToLocal } from '../lib/mga.ts';
 import { rememberSample, watchGps, watchOrientation, type LiveGps, type LivePose } from '../lib/arsensors.ts';
@@ -212,8 +213,9 @@ export function ArCamera({
         return;
       }
       const local = wgsToLocal(fix.latitude, fix.longitude);
+      const trust = trustReceiverPosition(fix.accuracy);
       const shift = autoRef.current;
-      const user = placeUser(local.e, local.n, current, shift);
+      const user = placeUser(local.e, local.n, current, shift, trust);
       const heading = viewHeading(pose.heading, current, shift);
       const pitch = pose.heading == null && pose.pitch === 0 && !demo ? -8 : pose.pitch;
       const view = { heading, pitch, roll: pose.roll };
@@ -266,6 +268,10 @@ export function ArCamera({
     const sights = sightsFromHits(hits, host.clientWidth, host.clientHeight, frame.width, frame.height, view, user, current.fovH);
     const pool = candidatePool(networkRef.current, preferredRef.current.pits, preferredRef.current.lines);
     const proposal = sights.length > 0 ? proposeAlignment(sights, pool) : null;
+    if (proposal && trustReceiverPosition(fix.accuracy)) {
+      proposal.offsetE = 0;
+      proposal.offsetN = 0;
+    }
     const decision = updateLock(autoRef.current, proposal, streakRef.current, Date.now());
     streakRef.current = decision.streak;
     if (decision.lock) autoRef.current = decision.lock;
@@ -305,6 +311,10 @@ export function ArCamera({
       return;
     }
     const local = wgsToLocal(mean.latitude, mean.longitude);
+    if (session.mode === 'stand' && trustReceiverPosition(mean.accuracy)) {
+      setMessage('RTK position is already in use. Aim here still sets the heading.');
+      return;
+    }
     if (session.mode === 'stand') {
       const stand = makeStand(session.point, local.e, local.n, mean.accuracy, mean.samples, Date.now());
       setCal((current) => ({ ...current, stand, pair: null }));
@@ -416,6 +426,7 @@ export function ArCamera({
     const dy = event.clientY - drag.y;
     drag.x = event.clientX;
     drag.y = event.clientY;
+    if (trustReceiverPosition(gpsRef.current?.accuracy ?? null)) return;
     const width = stageRef.current?.clientWidth ?? 1;
     const heading = viewHeading(poseRef.current.heading, calRef.current);
     const shift = nudgeFromDrag(dx, dy, heading, calRef.current.fovH, width);

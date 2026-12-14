@@ -15,7 +15,8 @@ on:
 
 jobs:
   overflow:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04. Playwright 1.57 cannot install Chromium there.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: src-app

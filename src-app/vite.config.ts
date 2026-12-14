@@ -35,8 +35,8 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => !skipPrecache(file));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 12 is the phone map layout. Revision 11 is the Trimble receiver branch.
-      // Installed copies drop field-helper-r10-* and anything older when this name changes.
+      // Revision 12 is the phone map layout. Installed copies drop
+      // field-helper-r11-* and anything older when this name changes.
       // Job .glb files stay out of this list and are stored the first time that view opens.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
       const cacheRevision = 12;
