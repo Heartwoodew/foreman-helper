@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyFormExtract,
+  codeTokens,
   emptyExtract,
   emptyGuard,
   hoursText,
@@ -8,6 +9,7 @@ import {
   matchRoster,
   parseFormExtract,
   undoFormFill,
+  withoutMoney,
   type FormExtract,
   type RosterHit,
 } from './formfill.ts';
@@ -131,6 +133,101 @@ describe('form fill', () => {
     expect(undone.fields.start).toBeUndefined();
     expect(undone.attendance?.map((row) => row.name)).toEqual(['Sam Lee']);
     expect(undone.prestartPhotoIds).toEqual(['pre-1', 'pre-2']);
+  });
+
+  it('reads sign-on names and machines, and drops prices', () => {
+    const parsed = parseFormExtract({
+      crew: [{ name: 'Dave Nguyen', hours: '8', notes: 'Operator $65/hr', rate: '65', jobMoney: '520' }],
+      plant: [{ type: 'Excavator', fleet: 'EX-12', rego: 'ABC123', notes: 'rate 180', cost: '180' }],
+      notes: 'Wet ground $40',
+      jobMoney: { total: 900 },
+    });
+    expect(parsed.crew).toEqual([{ name: 'Dave Nguyen', hours: '8', notes: 'Operator' }]);
+    expect(parsed.plant[0]).toMatchObject({ name: 'Excavator EX-12 ABC123', fleet: 'EX-12', rego: 'ABC123', notes: '' });
+    expect(parsed.notes).toBe('Wet ground');
+    expect(JSON.stringify(parsed)).not.toMatch(/jobMoney|900|\$/);
+    expect(withoutMoney('pay 220')).toBe('');
+    expect(codeTokens('20t Excavator EX-12')).toEqual(['ex12']);
+  });
+
+  it('matches a fleet number or registration and leaves two machines alone', () => {
+    const plant: RosterHit[] = [
+      ...roster,
+      { id: 'ex12', name: '20t Excavator EX12', kind: 'plant' },
+      { id: 'ex14', name: '20t Excavator EX14', kind: 'plant' },
+      { id: 'tip', name: 'Tipper 123ABC', kind: 'plant', rego: '123ABC' },
+    ];
+    expect(matchRoster('Excavator', plant, 'plant', { fleet: 'EX-12' })?.id).toBe('ex12');
+    expect(matchRoster('Tipper', plant, 'plant', { rego: '123-ABC' })?.id).toBe('tip');
+    expect(matchRoster('Excavator', plant, 'plant')).toBeNull();
+    expect(matchRoster('D Nguyen', roster, 'crew')?.id).toBe('dave');
+  });
+
+  it('merges a prestart into crew and machines the foreman already entered', () => {
+    const list: RosterHit[] = [...roster, { id: 'ex12', name: '20t Excavator EX12', kind: 'plant' }];
+    const before = day({
+      attendance: [
+        { id: 'pred', name: 'Predicted Pat', kind: 'crew', onSite: true, hours: '', notes: '', predicted: true },
+        { id: 'dave', name: 'Dave Nguyen', kind: 'crew', onSite: true, hours: '4', notes: 'On the pump' },
+        { id: 'ex12', name: '20t Excavator EX12', kind: 'plant', onSite: true, hours: '6', notes: 'Wet' },
+      ],
+    });
+    const fill = applyFormExtract(
+      before,
+      extract({
+        crew: [
+          { name: 'Dave', hours: '10', notes: 'from the form' },
+          { name: 'Chris P', hours: '', notes: '' },
+        ],
+        plant: [
+          { name: 'Excavator', hours: '9', notes: 'overwrite', fleet: 'EX12' },
+          { name: 'Posi-track', hours: '', notes: '', fleet: 'PT4' },
+        ],
+      }),
+      list,
+      emptyGuard(),
+      { fromPrestart: true },
+    );
+    expect(list.map((entry) => entry.id)).toEqual(['dave', 'sam', 'sam2', 'ex', 'ex12']);
+    const dave = fill.record.attendance?.find((row) => row.id === 'dave');
+    expect(dave).toMatchObject({ hours: '4', notes: 'On the pump' });
+    expect(dave?.fromPrestart).toBeUndefined();
+    const machine = fill.record.attendance?.find((row) => row.id === 'ex12');
+    expect(machine).toMatchObject({ hours: '6', notes: 'Wet' });
+    expect(machine?.fromPrestart).toBeUndefined();
+    expect(fill.record.attendance?.find((row) => row.name === 'Predicted Pat')?.predicted).toBe(true);
+    const chris = fill.record.attendance?.find((row) => row.name === 'Chris P');
+    expect(chris).toMatchObject({ fromPrestart: true, check: true, kind: 'crew', id: 'crew:chris p' });
+    const posi = fill.record.attendance?.find((row) => row.name.includes('Posi-track'));
+    expect(posi).toMatchObject({ fromPrestart: true, check: true, kind: 'plant' });
+    expect(posi?.name).toContain('PT4');
+    expect(fill.changes.map((change) => change.label)).toEqual(expect.arrayContaining(['Chris P (check)', expect.stringContaining('Posi-track')]));
+    expect(fill.record.prestartPhotoIds).toEqual(['pre-1']);
+  });
+
+  it('adds a matched prestart name beside a suggestion', () => {
+    const fill = applyFormExtract(
+      day(),
+      extract({ crew: [{ name: 'Dave', hours: '8', notes: '' }] }),
+      roster,
+      emptyGuard(),
+      { fromPrestart: true },
+    );
+    expect(fill.record.attendance?.map((row) => row.name)).toEqual(['Predicted Pat', 'Dave Nguyen']);
+    expect(fill.record.attendance?.find((row) => row.name === 'Predicted Pat')?.predicted).toBe(true);
+    expect(fill.record.attendance?.find((row) => row.name === 'Dave Nguyen')).toMatchObject({
+      id: 'dave',
+      fromPrestart: true,
+      hours: '8',
+    });
+    expect(fill.record.attendance?.find((row) => row.name === 'Dave Nguyen')?.check).toBeUndefined();
+  });
+
+  it('leaves the log alone when a prestart has no names', () => {
+    const fill = applyFormExtract(day(), emptyExtract(), roster, emptyGuard(), { fromPrestart: true });
+    expect(fill.changes).toEqual([]);
+    expect(fill.record.attendance?.[0]?.name).toBe('Predicted Pat');
+    expect(fill.record.attendance?.[0]?.fromPrestart).toBeUndefined();
   });
 
   it('leaves a hand-edited date and an empty form alone', () => {
