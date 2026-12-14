@@ -17,8 +17,9 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => file !== './sw.js' && !file.endsWith('/teviot_site_3d.glb'));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 5 is photo locations, and crew and machines read off a prestart.
-      // The published name is field-helper-r5-* with a new suffix on every build.
+      // Revision 5 is photo locations, crew and machines read off a prestart,
+      // and the removal of merge-into-project. The published name is
+      // field-helper-r5-* with a new suffix on every build.
       // Phones drop field-helper-r4-* and any earlier r5 cache when that full name changes.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
       const cacheRevision = 5;
