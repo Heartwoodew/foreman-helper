@@ -152,7 +152,7 @@ export function MapHud({
 export function MapOptionsSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
   if (!open) return null;
   return (
-    <ModalFrame className="map-sheet" labelledBy="map-options-title" onClose={onClose}>
+    <ModalFrame className="map-sheet fill-sheet" label="Layers" labelledBy="map-options-title" onClose={onClose}>
       <div className="modal-head row spread">
         <h2 id="map-options-title">Layers</h2>
         <button type="button" className="btn small" onClick={onClose}>

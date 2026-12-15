@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AuDate } from '../components/ui.tsx';
 import { addDaysIso, brisbaneIso, formatLogDate, weekEndIso, weekStartIso } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
 import {
@@ -55,14 +56,13 @@ export function LogEmailPanel() {
       </button>
       <div className="field">
         <label htmlFor="log-week">Week</label>
-        <input
+        <AuDate
           id="log-week"
-          type="date"
+          label="Week"
           value={weekStart}
-          disabled={complete}
-          onChange={(event) => {
-            if (!event.target.value) return;
-            const picked = weekStartIso(event.target.value);
+          onChange={(iso) => {
+            if (!iso || complete) return;
+            const picked = weekStartIso(iso);
             setWeekStart(picked > thisWeek ? thisWeek : picked);
           }}
         />

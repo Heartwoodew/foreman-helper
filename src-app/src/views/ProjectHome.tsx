@@ -939,9 +939,10 @@ function OpenedPhoto({ id, onClose }: { id: string; onClose: () => void }) {
   const photo = useGalleryPhoto(id);
   return (
     <div className="lightbox" role="dialog" aria-label="Photo">
-      <button type="button" className="btn" onClick={onClose}>
-        Close
-      </button>
+      <div className="sheet-bar">
+        <button type="button" className="back-arrow" data-back aria-label="Back" onClick={onClose}>←</button>
+        <button type="button" className="btn" data-close onClick={onClose}>Close</button>
+      </div>
       <PhotoView id={photo?.displayId || state.photoMeta[id]?.stampedId || id} large />
       {photo ? (
         <p className="gallery-cap">

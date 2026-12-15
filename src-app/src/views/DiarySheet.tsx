@@ -1,4 +1,5 @@
 import type { SetStateAction } from 'react';
+import { AuDate } from '../components/ui.tsx';
 import type { FormChange, FormGuard, FormKind } from '../lib/formfill.ts';
 import { carryNote, clearCarriedDiary, rosterKey } from '../lib/dayroll.ts';
 import type { LogId, LogRecord, PhotoMeta } from '../lib/state.ts';
@@ -75,15 +76,13 @@ export function DiarySheet({
       <div className="diary-when">
         <label className="field">
           <span>Date</span>
-          <input
-            type="date"
-            className={filled.has('date') ? 'filled' : undefined}
+          <AuDate
+            id="diary-date"
+            label="Date"
             value={draft.date}
-            required
-            onChange={(event) => {
-              const value = event.target.value;
+            onChange={(value) => {
               guard.date = true;
-              setDraft((prev) => ({ ...prev, date: value }));
+              setDraft((prev) => ({ ...prev, date: value || prev.date }));
             }}
           />
         </label>

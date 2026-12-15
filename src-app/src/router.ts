@@ -70,6 +70,62 @@ export function tabFor(route: Route): TabId {
   return 'more';
 }
 
+const LOG_TITLES: Record<string, string> = {
+  diary: 'Diary',
+  prestart: 'Prestart',
+  dewatering: 'Dewatering',
+  ass: 'ASS',
+  pipe: 'Pipes',
+  compaction: 'Compaction',
+  traffic: 'Traffic',
+};
+
+/** Where the top-bar back arrow goes. Null on Home. */
+export function backHref(route: Route): string | null {
+  if (route.page === 'home') return null;
+  if (route.page === 'guide' && route.topic) return '#/guide';
+  if (route.page === 'calcs' && route.calc) return '#/calcs';
+  if (route.page === 'logs' && route.log && !route.today && !route.focus) return '#/logs';
+  if (route.page === 'project' && (route.panel === 'line' || route.panel === 'levels')) return '#/project';
+  if (route.page === 'project' && route.photoId) return '#/project/photos';
+  if (route.page === 'contractors' && route.mode === 'job') return '#/contractors/jobs';
+  if (route.page === 'contractors' && route.mode === 'person') return '#/contractors';
+  if (route.page === 'contractors' && route.mode === 'jobs') return '#/more';
+  if (route.page === 'crew' && route.id) return '#/crew';
+  if (route.page === 'projects' && route.id) return '#/projects';
+  if (route.page === 'logs' && (route.focus === 'work' || route.today)) return '#/';
+  if (route.page === 'project' && (route.panel === 'map' || route.panel === 'photos')) return '#/';
+  if (route.page === 'more') return '#/';
+  return '#/more';
+}
+
+export function pageTitle(route: Route): string {
+  if (route.page === 'home') return 'Home';
+  if (route.page === 'logs' && route.focus === 'work') return 'Work';
+  if (route.page === 'logs' && route.log) return LOG_TITLES[route.log] ?? 'Log';
+  if (route.page === 'logs') return 'Logs';
+  if (route.page === 'project' && route.panel === 'photos') return 'Photos';
+  if (route.page === 'project' && route.panel === 'levels') return 'Levels';
+  if (route.page === 'project' && route.panel === 'line') return 'Line';
+  if (route.page === 'project') return 'Map';
+  if (route.page === 'more') return 'Menu';
+  if (route.page === 'guide') return 'Guide';
+  if (route.page === 'calcs') return 'Calcs';
+  if (route.page === 'hold-points') return 'Hold points';
+  if (route.page === 'toolbox') return 'Toolbox';
+  if (route.page === 'quiz') return 'Quiz';
+  if (route.page === 'units') return 'Units';
+  if (route.page === 'hours') return 'Hours';
+  if (route.page === 'backup') return 'Backup';
+  if (route.page === 'examples') return 'Examples';
+  if (route.page === 'about') return 'About';
+  if (route.page === 'account') return 'Account';
+  if (route.page === 'contractors') return 'Contractors';
+  if (route.page === 'crew') return 'Crew';
+  if (route.page === 'projects') return 'Job';
+  return 'Field';
+}
+
 export function routeKey(route: Route): string {
   if (route.page === 'guide') return `guide:${route.topic ?? ''}`;
   if (route.page === 'calcs') return `calcs:${route.calc ?? ''}`;

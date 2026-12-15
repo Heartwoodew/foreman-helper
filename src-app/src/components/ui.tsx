@@ -1,5 +1,7 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { formatAuDate, parseAuDate } from '../lib/dates.ts';
+import { bindSheet } from '../lib/sheet-history.ts';
 
 export function TextField({
   label,
@@ -149,6 +151,43 @@ export function Icon({ name }: { name: 'home' | 'diary' | 'map' | 'work' | 'phot
   );
 }
 
+export function AuDate({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id?: string;
+  label?: string;
+  value: string;
+  onChange: (iso: string) => void;
+}) {
+  const [text, setText] = useState(() => formatAuDate(value));
+  useEffect(() => {
+    setText(formatAuDate(value));
+  }, [value]);
+  return (
+    <input
+      id={id}
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder="DD/MM/YYYY"
+      aria-label={label}
+      value={text}
+      onChange={(event) => {
+        const next = event.target.value;
+        setText(next);
+        if (next.trim() === '') {
+          onChange('');
+          return;
+        }
+        const iso = parseAuDate(next);
+        if (iso) onChange(iso);
+      }}
+    />
+  );
+}
+
 export function ModalFrame({
   onClose,
   label,
@@ -162,24 +201,46 @@ export function ModalFrame({
   className?: string;
   children: ReactNode;
 }) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const unbind = bindSheet(() => {
+      closeRef.current();
+    });
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') requestClose();
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unbind();
+    };
+  }, []);
+
+  function requestClose() {
+    if (history.state && typeof history.state === 'object' && 'ffhSheet' in history.state) history.back();
+    else closeRef.current();
+  }
 
   return createPortal(
-    <div className="modal-back" role="presentation" onClick={onClose}>
+    <div className="modal-back" role="presentation" onClick={requestClose}>
       <div
         className={`modal ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        aria-labelledby={labelledBy}
+        aria-labelledby={label ? 'sheet-title' : labelledBy}
         onClick={(event) => event.stopPropagation()}
       >
+        <div className="sheet-bar">
+          <button type="button" className="back-arrow" data-back aria-label="Back" onClick={requestClose}>
+            ←
+          </button>
+          <h2 id="sheet-title">{label || 'Sheet'}</h2>
+          <button type="button" className="btn" data-close onClick={requestClose}>
+            Close
+          </button>
+        </div>
         {children}
       </div>
     </div>,

@@ -36,7 +36,7 @@ export function RoverWizard() {
   }
 
   return (
-    <ModalFrame className="sheet" labelledBy="rover-title" onClose={closeWizard}>
+    <ModalFrame className="sheet fill-sheet" label={STEPS[step]} labelledBy="rover-title" onClose={closeWizard}>
         <div className="modal-head row spread">
           <div>
             <p className="kicker">Trimble SPS985</p>

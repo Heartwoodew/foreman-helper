@@ -514,6 +514,10 @@ export function ArCamera({
       {message ? <p className="ar-toast" role="status">{message}</p> : null}
       {averaging ? (
         <div className="ar-sheet" role="dialog" aria-label="Averaging GPS">
+          <div className="sheet-bar">
+            <button type="button" className="back-arrow" data-back aria-label="Back" onClick={() => { averagingRef.current = null; setAveraging(null); }}>←</button>
+            <button type="button" className="btn" data-close onClick={() => { averagingRef.current = null; setAveraging(null); }}>Close</button>
+          </div>
           <div className="ar-count">
             <h2>Stay on {averaging.point.label}</h2>
             <strong>{left} s</strong>
@@ -686,9 +690,10 @@ function PointSheet({
   const title = mode === 'aim' ? 'Aim the crosshair, then tap the point' : mode === 'pair' ? 'Stand on the second point' : 'Tap the point you are standing on';
   return (
     <div className="ar-sheet stack" role="dialog" aria-label={title}>
-      <div className="row spread">
+      <div className="sheet-bar">
+        <button type="button" className="back-arrow" data-back aria-label="Back" onClick={onClose}>←</button>
         <h2>{title}</h2>
-        <button type="button" className="btn small" onClick={onClose}>Close</button>
+        <button type="button" className="btn" data-close onClick={onClose}>Close</button>
       </div>
       <label className="field">
         Find a pit or mark

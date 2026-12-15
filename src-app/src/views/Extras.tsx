@@ -11,6 +11,7 @@ import { runWorkedExamples, workedExamples } from '../lib/examples.ts';
 import { buildBackup } from '../lib/storage.ts';
 import { convert, UNIT_GROUPS, gradeToPercent, percentToGrade } from '../lib/units.ts';
 import { parseLooseNumber, formatNumber } from '../lib/number.ts';
+import { AuDate } from '../components/ui.tsx';
 import { useAppState, restoreIntoApp } from '../state-context.tsx';
 import { useRover } from '../rover-context.tsx';
 import { useHeading } from '../heading-context.tsx';
@@ -311,7 +312,7 @@ export function Hours() {
       >
         <div className="field">
           <label htmlFor="hours-date">Date</label>
-          <input id="hours-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <AuDate id="hours-date" label="Date" value={date} onChange={(iso) => iso && setDate(iso)} />
         </div>
         <div className="field">
           <label htmlFor="hours-name">Name or plant</label>

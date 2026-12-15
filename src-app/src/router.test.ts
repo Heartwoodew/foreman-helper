@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHash, retiredHash } from './router.ts';
+import { backHref, pageTitle, parseHash, retiredHash } from './router.ts';
 
 describe('log routes', () => {
   it('opens today’s diary without treating it as the print view', () => {
@@ -17,5 +17,20 @@ describe('log routes', () => {
     expect(parseHash('#/first-week')).toEqual({ page: 'home' });
     expect(retiredHash('#/first-week')).toBe('#/');
     expect(retiredHash('#/more')).toBeNull();
+  });
+
+  it('sends the back arrow home from a tab and to the parent from a nested page', () => {
+    expect(backHref(parseHash('#/'))).toBeNull();
+    expect(backHref(parseHash('#/project'))).toBe('#/');
+    expect(backHref(parseHash('#/logs/diary/today'))).toBe('#/');
+    expect(backHref(parseHash('#/logs/diary/work'))).toBe('#/');
+    expect(backHref(parseHash('#/project/photos'))).toBe('#/');
+    expect(backHref(parseHash('#/more'))).toBe('#/');
+    expect(backHref(parseHash('#/guide'))).toBe('#/more');
+    expect(backHref(parseHash('#/guide/pipes'))).toBe('#/guide');
+    expect(backHref(parseHash('#/calcs/grade'))).toBe('#/calcs');
+    expect(backHref(parseHash('#/logs/prestart'))).toBe('#/logs');
+    expect(pageTitle(parseHash('#/logs/diary/today'))).toBe('Diary');
+    expect(pageTitle(parseHash('#/logs/diary/work'))).toBe('Work');
   });
 });

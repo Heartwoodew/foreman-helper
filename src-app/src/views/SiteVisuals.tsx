@@ -27,7 +27,7 @@ export function SiteVisuals({ open, onClose, onOpenLive }: { open: boolean; onCl
   const [zoom, setZoom] = useState(1);
   if (!open) return null;
   return (
-    <ModalFrame className="visuals" label="3D site visuals" onClose={onClose}>
+    <ModalFrame className="visuals fill-sheet" label="3D visuals" onClose={onClose}>
         <div className="modal-head row spread">
           <div>
             <p className="kicker">Blender</p>
