@@ -1,4 +1,5 @@
 import controlsFile from '../../../data/plan-controls.json' with { type: 'json' };
+import { locatedStructures } from './corrections.ts';
 import { PHONE_ACCURACY_M, placeForPhoto } from './photolocate.ts';
 import { planMetres, setoutFarFromPlan, type PlanFlag } from './planframe.ts';
 import { GREENBANK_PROJECT_ID } from './projects.ts';
@@ -82,25 +83,33 @@ export function applyPlanTransform(transform: PlanTransform, e: number, n: numbe
 
 /**
  * Confirmed pit tags, plus the tower-tied 1/1J and 2/1J positions.
- * The from-side is the surveyed setout. The to-side is the photo or the field position.
+ * The from-side is where the pit is drawn (rectified plan, then a field correction).
+ * The to-side is the photo or the field position.
  * Weight is 1 / accuracy². A phone that does not report accuracy is treated as ±4 m.
+ *
+ * The from-side is not the raw long-section setout. 1/1J and 2/1J are 25.9 m apart
+ * on that setout and 16.8 m apart on the ground, so a rigid fit of the setout rotates
+ * +30.4°. That swing put the dashed preview tens of metres south-west of the plan,
+ * over Teviot Rd and toward Anderson Dr. The drawn pits are already on the plan.
  */
 export function collectControlPoints(photoMeta: Record<string, PhotoMeta>, projectId: string): ControlPoint[] {
   if (projectId !== GREENBANK_PROJECT_ID) return [];
   const book = surveyBook();
   const byId = new Map(book.structures.map((row) => [row.id, row]));
+  const drawn = new Map(locatedStructures(book.structures).map((row) => [row.id, row]));
   const points: ControlPoint[] = [];
 
   for (const field of controls.points) {
     const row = byId.get(field.pitId);
-    if (!row || row.e == null || row.n == null) continue;
+    const placed = drawn.get(field.pitId);
+    if (!row || !placed || placed.e == null || placed.n == null) continue;
     const accuracy = controls.accuracy > 0 ? controls.accuracy : FIELD_CONTROL_ACCURACY_M;
     points.push({
       id: `field:${field.pitId}`,
       pitId: field.pitId,
       drawing: drawingOf(row.line, book.lines),
-      fromE: row.e,
-      fromN: row.n,
+      fromE: placed.e,
+      fromN: placed.n,
       toE: field.e,
       toN: field.n,
       accuracy,
@@ -112,7 +121,8 @@ export function collectControlPoints(photoMeta: Record<string, PhotoMeta>, proje
     if (meta.projectId !== projectId || !meta.fix || meta.geoSource === 'none') continue;
     if (meta.fix.choice !== 'confirmed' || meta.fix.confirmed?.kind !== 'pit' || !meta.fix.confirmed.pitId) continue;
     const row = byId.get(meta.fix.confirmed.pitId);
-    if (!row || row.e == null || row.n == null) continue;
+    const placed = drawn.get(meta.fix.confirmed.pitId);
+    if (!row || !placed || placed.e == null || placed.n == null) continue;
     const place = placeForPhoto(meta, book.structures, book.pipes);
     if (!place.match || place.match.kind !== 'pit' || place.match.pitId !== row.id) continue;
     const reported = meta.fix.accuracy;
@@ -121,8 +131,8 @@ export function collectControlPoints(photoMeta: Record<string, PhotoMeta>, proje
       id: `photo:${photoId}`,
       pitId: row.id,
       drawing: drawingOf(row.line, book.lines),
-      fromE: row.e,
-      fromN: row.n,
+      fromE: placed.e,
+      fromN: placed.n,
       toE: meta.fix.localE,
       toN: meta.fix.localN,
       accuracy,
@@ -149,6 +159,7 @@ export function readyTransforms(fits: DrawingFit[]): Record<string, PlanTransfor
 
 /**
  * Move a copy of the drawn pits by an accepted fit.
+ * The fit is applied to the position already on the map, not the raw setout.
  * A typed easting or northing, and the 1/1J–2/1J field correction, both win.
  * The stormwater book is not written.
  */
@@ -166,10 +177,11 @@ export function applyAcceptedFits(
     const edited = edits?.[row.id];
     if (edited && ('e' in edited || 'n' in edited)) return row;
     const source = survey.get(row.id);
-    if (!source || source.e == null || source.n == null) return row;
+    if (!source || row.e == null || row.n == null) return row;
     const transform = fits[drawingOf(source.line, lines)];
     if (!transform) return row;
-    const moved = applyPlanTransform(transform, source.e, source.n);
+    const moved = applyPlanTransform(transform, row.e, row.n);
+    if (Math.hypot(moved.e - row.e, moved.n - row.n) < 0.05) return row;
     return { ...row, e: moved.e, n: moved.n, planFit: { note: PLAN_FIT_NOTE } };
   });
 }
@@ -243,8 +255,11 @@ function fitDrawing(drawing: string, points: ControlPoint[]): DrawingFit {
     return { ...point, residual, outlier, used: used.has(point.id) && !outlier };
   });
   const kept = scored.filter((point) => point.used);
-  const ready = kept.length >= MIN_CONTROL_POINTS;
-  const rms = ready ? Math.sqrt(kept.reduce((sum, point) => sum + point.residual ** 2, 0) / kept.length) : Number.NaN;
+  const alreadyDrawn =
+    kept.length >= MIN_CONTROL_POINTS &&
+    kept.every((point) => Math.hypot(point.fromE - point.toE, point.fromN - point.toN) < 0.05);
+  const ready = !alreadyDrawn && kept.length >= MIN_CONTROL_POINTS;
+  const rms = ready ? Math.sqrt(kept.reduce((sum, point) => sum + point.residual ** 2, 0) / kept.length) : alreadyDrawn ? 0 : Number.NaN;
   const usedScale = ready && Math.abs(transform.scale - 1) > 0.0001;
   return {
     drawing,
@@ -254,7 +269,9 @@ function fitDrawing(drawing: string, points: ControlPoint[]): DrawingFit {
     rms,
     usedScale,
     scaleLeftOff,
-    note: fitNote(kept, transform, usedScale, scaleLeftOff, ready),
+    note: alreadyDrawn
+      ? 'These pits are already drawn at the field positions, so the pipes stay on the stormwater plan.'
+      : fitNote(kept, transform, usedScale, scaleLeftOff, ready),
   };
 }
 
