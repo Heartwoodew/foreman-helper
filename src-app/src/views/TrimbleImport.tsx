@@ -73,7 +73,7 @@ export function TrimbleImport({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
-    <ModalFrame className="sheet" labelledBy="import-title" onClose={onClose}>
+    <ModalFrame className="sheet fill-sheet" label="Import" labelledBy="import-title" onClose={onClose}>
         <div className="modal-head row spread">
           <div>
             <p className="kicker">Siteworks / SCS900</p>

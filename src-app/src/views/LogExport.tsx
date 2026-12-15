@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Segmented } from '../components/ui.tsx';
+import { AuDate, ModalFrame, Segmented } from '../components/ui.tsx';
 import { addDaysIso, brisbaneIso, formatLogDate, weekEndIso, weekStartIso } from '../lib/dates.ts';
 import { compressForPdf } from '../lib/logfiles.ts';
 import {
@@ -28,6 +28,7 @@ export function LogExportPanel() {
   const [withZip, setWithZip] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const role = readExportRole({
     settings: state.settings,
     user,
@@ -72,63 +73,64 @@ export function LogExportPanel() {
   }
 
   return (
-    <section className="card stack email-panel" aria-label="Export the log">
-      <div>
-        <h2>Export the log</h2>
-        <p className="fine">
-          Makes a PDF on this phone. Send opens the share sheet so you can pick Mail, WhatsApp or another app. You send it yourself.
-        </p>
-      </div>
-      <Segmented
-        label="Export"
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'day', label: 'One day' },
-          { value: 'week', label: 'Week' },
-        ]}
-      />
-      {mode === 'day' ? (
-        <div className="field">
-          <label htmlFor="export-day">Day</label>
-          <input id="export-day" type="date" value={day} onChange={(event) => event.target.value && setDay(event.target.value)} />
-          <p className="fine">{formatLogDate(day)}</p>
-        </div>
-      ) : (
-        <div className="field">
-          <label htmlFor="export-week">Week</label>
-          <input
-            id="export-week"
-            type="date"
-            value={weekStart}
-            onChange={(event) => {
-              if (!event.target.value) return;
-              const picked = weekStartIso(event.target.value);
-              setWeekStart(picked > thisWeek ? thisWeek : picked);
-            }}
-          />
-          <div className="row">
-            <button type="button" className="btn small" disabled={busy} onClick={() => setWeekStart(addDaysIso(weekStart, -7))}>
-              Previous week
-            </button>
-            <button type="button" className="btn small" disabled={busy || weekStart >= thisWeek} onClick={() => setWeekStart(addDaysIso(weekStart, 7))}>
-              Next week
+    <>
+      <button type="button" className="btn block" onClick={() => setOpen(true)}>Export</button>
+      {open ? (
+        <ModalFrame className="sheet fill-sheet" label="Export" onClose={() => setOpen(false)}>
+          <div className="sheet-body">
+            <Segmented
+              label="When"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'day', label: 'One day' },
+                { value: 'week', label: 'Week' },
+              ]}
+            />
+            {mode === 'day' ? (
+              <div className="field">
+                <label htmlFor="export-day">Day</label>
+                <AuDate id="export-day" label="Day" value={day} onChange={(iso) => iso && setDay(iso)} />
+                <p className="fine">{formatLogDate(day)}</p>
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor="export-week">Week</label>
+                <AuDate
+                  id="export-week"
+                  label="Week"
+                  value={weekStart}
+                  onChange={(iso) => {
+                    if (!iso) return;
+                    const picked = weekStartIso(iso);
+                    setWeekStart(picked > thisWeek ? thisWeek : picked);
+                  }}
+                />
+                <div className="row">
+                  <button type="button" className="btn" disabled={busy} onClick={() => setWeekStart(addDaysIso(weekStart, -7))}>
+                    Previous
+                  </button>
+                  <button type="button" className="btn" disabled={busy || weekStart >= thisWeek} onClick={() => setWeekStart(addDaysIso(weekStart, 7))}>
+                    Next
+                  </button>
+                </div>
+                <p className="fine">{formatLogDate(weekStart)} – {formatLogDate(weekEndIso(weekStart))}</p>
+              </div>
+            )}
+            <label className="check">
+              <input type="checkbox" checked={withZip} onChange={(event) => setWithZip(event.target.checked)} />
+              <span>Zip photos</span>
+            </label>
+            {message ? <p className="callout">{message}</p> : null}
+          </div>
+          <div className="sheet-foot">
+            <button type="button" className="btn primary block" disabled={busy} onClick={() => void send()}>
+              {busy ? 'Preparing…' : 'Send'}
             </button>
           </div>
-          <p className="fine">
-            {formatLogDate(weekStart)} – {formatLogDate(weekEndIso(weekStart))}. Monday to Sunday.
-          </p>
-        </div>
-      )}
-      <label className="check">
-        <input type="checkbox" checked={withZip} onChange={(event) => setWithZip(event.target.checked)} />
-        <span>Also include a zip of the original photos and documents, in a folder for each day.</span>
-      </label>
-      <button type="button" className="btn primary" disabled={busy} onClick={() => void send()}>
-        {busy ? 'Preparing the PDF…' : 'Send'}
-      </button>
-      {message ? <p className="callout">{message}</p> : null}
-    </section>
+        </ModalFrame>
+      ) : null}
+    </>
   );
 }
 
