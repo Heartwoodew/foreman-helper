@@ -21,6 +21,7 @@ import { HeadingProvider } from './heading-context.tsx';
 import { RoverPill } from './views/RoverPill.tsx';
 import { RoverWizard } from './views/RoverWizard.tsx';
 import { LocationWizard } from './views/LocationWizard.tsx';
+import { PreviewApp, usePreviewHash } from './prototype/PreviewApp.tsx';
 
 function readRoute(): Route {
   const retired = retiredHash(window.location.hash);
@@ -272,12 +273,13 @@ function Shell() {
 }
 
 export default function App() {
+  const preview = usePreviewHash();
   return (
     <RoverProvider>
       <HeadingProvider>
-        <Shell />
-        <RoverWizard />
-        <LocationWizard />
+        {preview ? <PreviewApp /> : <Shell />}
+        {preview ? null : <RoverWizard />}
+        {preview ? null : <LocationWizard />}
       </HeadingProvider>
     </RoverProvider>
   );
