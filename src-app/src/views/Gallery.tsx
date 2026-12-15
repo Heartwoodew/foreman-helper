@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatLogDate } from '../lib/dates.ts';
+import { AuDate } from '../components/ui.tsx';
+import { bindSheet } from '../lib/sheet-history.ts';
 import {
   PHOTO_KINDS,
   areaChoices,
@@ -62,11 +64,11 @@ export function ProjectGallery({
       <div className="row">
         <label className="field grow">
           <span>From</span>
-          <input type="date" value={filter.from} onChange={(event) => setFilter({ ...filter, from: event.target.value })} />
+          <AuDate label="From" value={filter.from} onChange={(iso) => setFilter({ ...filter, from: iso })} />
         </label>
         <label className="field grow">
           <span>To</span>
-          <input type="date" value={filter.to} onChange={(event) => setFilter({ ...filter, to: event.target.value })} />
+          <AuDate label="To" value={filter.to} onChange={(iso) => setFilter({ ...filter, to: iso })} />
         </label>
       </div>
       <label className="field">
@@ -163,6 +165,14 @@ export function PhotoLightbox({
 }) {
   const photo = photos[index];
   useEffect(() => {
+    const unbind = bindSheet(() => {
+      onClose();
+    });
+    return () => {
+      unbind();
+    };
+  }, [onClose]);
+  useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowRight') onIndex(Math.min(photos.length - 1, index + 1));
@@ -189,8 +199,9 @@ export function PhotoLightbox({
         target.addEventListener('pointerup', up);
       }}
     >
-      <div className="row">
-        <button type="button" className="btn" onClick={onClose}>
+      <div className="sheet-bar">
+        <button type="button" className="back-arrow" data-back aria-label="Back" onClick={onClose}>←</button>
+        <button type="button" className="btn" data-close onClick={onClose}>
           Close
         </button>
         <span className="fine">

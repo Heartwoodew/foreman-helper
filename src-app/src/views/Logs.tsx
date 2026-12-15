@@ -19,6 +19,7 @@ import { HeightCapture } from './HeightCapture.tsx';
 import { DayGallery } from './Gallery.tsx';
 import { LogEmailPanel } from './LogMail.tsx';
 import { PhotoNoteEditor } from './PhotoNote.tsx';
+import { AuDate } from '../components/ui.tsx';
 import { LogExportPanel } from './LogExport.tsx';
 import { PhotoRoll } from './PhotoRoll.tsx';
 import { PhotoView } from './PhotoView.tsx';
@@ -345,6 +346,14 @@ function Editor({
   const persistRef = useRef(onPersist);
   persistRef.current = onPersist;
 
+  useEffect(() => {
+    if (!autosave || config.id !== 'diary') return;
+    window.dispatchEvent(new CustomEvent('ffh-saved', { detail: saveState }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('ffh-saved', { detail: '' }));
+    };
+  }, [autosave, config.id, saveState]);
+
   function removedPhotos(record: LogRecord): string[] {
     const kept = new Set([...record.photoIds, ...(record.prestartPhotoIds ?? []), ...(record.costingPhotoIds ?? [])]);
     return [
@@ -510,7 +519,7 @@ function Editor({
     >
       <button
         type="button"
-        className="back"
+        className="back diary-legacy-back"
         onClick={() => {
           if (autosave) {
             flush();
@@ -563,7 +572,7 @@ function Editor({
       ) : (
         <div className="field">
           <label htmlFor="entry-date">Date</label>
-          <input id="entry-date" type="date" value={draft.date} onChange={(event) => updateDraft({ ...draft, date: event.target.value })} required />
+          <AuDate id="entry-date" label="Date" value={draft.date} onChange={(iso) => iso && updateDraft({ ...draft, date: iso })} />
         </div>
       )}
       {config.id === 'diary' ? <HeightCapture record={draft} onChange={(next) => updateDraft(next)} /> : null}
@@ -641,9 +650,10 @@ function Editor({
           />
           {photoId ? (
             <div className="lightbox" role="dialog" aria-label="Photo">
-              <button type="button" className="btn" onClick={() => setPhotoId(null)}>
-                Close
-              </button>
+              <div className="sheet-bar">
+                <button type="button" className="back-arrow" data-back aria-label="Back" onClick={() => setPhotoId(null)}>←</button>
+                <button type="button" className="btn" data-close onClick={() => setPhotoId(null)}>Close</button>
+              </div>
               <PhotoView id={state.photoMeta[photoId]?.stampedId || photoId} fallbackId={photoId} large />
             </div>
           ) : null}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { desktopCommand } from './lib/desktop.ts';
 import { Icon } from './components/ui.tsx';
 import { geocodeSite, pinProjectWeather, projectLabel, projectSite } from './lib/projects.ts';
-import { parseHash, retiredHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
+import { backHref, pageTitle, parseHash, retiredHash, routeKey, tabFor, type Route, type TabId } from './router.ts';
 import { useAppState } from './state-context.tsx';
 import { useCurrentProject } from './use-project.ts';
 import { Calcs } from './views/Calcs.tsx';
@@ -163,6 +163,13 @@ function Shell() {
   const tab = tabFor(route);
   const printing = route.page === 'logs' && route.print;
   const mapFocus = route.page === 'project' && route.panel === 'map';
+  const back = backHref(route);
+  const [saved, setSaved] = useState('');
+  useEffect(() => {
+    const onSaved = (event: Event) => setSaved(String((event as CustomEvent).detail ?? ''));
+    window.addEventListener('ffh-saved', onSaved);
+    return () => window.removeEventListener('ffh-saved', onSaved);
+  }, []);
 
   function cycleTheme() {
     update((prev) => {
@@ -189,12 +196,28 @@ function Shell() {
       </a>
       {printing ? null : <DesktopNav route={route} />}
       <header className="topbar no-print">
-        <div className="topbar-title">
-          <a className="kicker kicker-link" href="#/projects" title={projectLabel(project)}>
-            {project.name || 'Job'}
+        {back ? (
+          <a className="back-arrow" data-back href={back} aria-label="Back">
+            ←
           </a>
-          <a className="brand" href="#/">Civcorp Field</a>
+        ) : null}
+        <div className="topbar-title">
+          {route.page === 'home' ? (
+            <>
+              <a className="kicker kicker-link" href="#/projects" title={projectLabel(project)}>
+                {project.name || 'Job'}
+              </a>
+              <a className="brand" href="#/">Civcorp Field</a>
+            </>
+          ) : (
+            <p className="page-title">{pageTitle(route)}</p>
+          )}
         </div>
+        {saved && route.page === 'logs' ? (
+          <span className="saved-tick" role="status" aria-label={saved === 'saved' ? 'Saved' : saved}>
+            {saved === 'saved' ? '✓' : saved === 'saving' ? '…' : '!'}
+          </span>
+        ) : null}
         <div className="topbar-actions">
           <RoverPill compact />
           <div className="topbar-secondary">

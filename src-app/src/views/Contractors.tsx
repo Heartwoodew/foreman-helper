@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AuDate } from '../components/ui.tsx';
 import { PhotoView } from './Logs.tsx';
 import { brisbaneIso } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
@@ -430,7 +431,7 @@ function JobForm({ id }: { id: string | null }) {
             </option>
           ))}
         </select>
-        <input type="date" aria-label="Shift date" value={shiftDate} onChange={(event) => setShiftDate(event.target.value)} />
+        <AuDate label="Shift date" value={shiftDate} onChange={(iso) => iso && setShiftDate(iso)} />
         <input inputMode="decimal" aria-label="Shift hours" placeholder="Hours" value={shiftHours} onChange={(event) => setShiftHours(event.target.value)} />
         <button
           type="button"
@@ -539,7 +540,11 @@ function Text({
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} inputMode={inputMode} value={value} onChange={(event) => onChange(event.target.value)} />
+      {type === 'date' ? (
+        <AuDate id={id} label={label} value={value} onChange={onChange} />
+      ) : (
+        <input id={id} type={type} inputMode={inputMode} value={value} onChange={(event) => onChange(event.target.value)} />
+      )}
     </div>
   );
 }

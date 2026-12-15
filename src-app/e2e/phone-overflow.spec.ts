@@ -52,48 +52,118 @@ const ROUTES = [
   '#/projects/new',
 ];
 
+const WIDTHS = [
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+  { width: 412, height: 915 },
+];
+
 test('phone routes stay within the viewport', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
   const failures: string[] = [];
-  for (const hash of ROUTES) {
-    await page.goto(`/${hash}`);
-    await page.locator('.app').waitFor();
-    const problem = await page.evaluate(() => {
-      const width = window.innerWidth;
-      if (document.documentElement.scrollWidth > width + 1) {
-        return `page is ${document.documentElement.scrollWidth}px wide`;
-      }
-      const nodes = document.querySelectorAll('body *');
-      for (const el of nodes) {
-        const box = el.getBoundingClientRect();
-        if (box.width < 8 || box.height < 8 || box.right <= width + 1) continue;
-        let clipped = false;
-        let node: Element | null = el;
-        while (node && node !== document.body) {
-          const overflow = getComputedStyle(node).overflowX;
-          if (overflow === 'hidden' || overflow === 'clip' || overflow === 'auto' || overflow === 'scroll') {
-            const parent = node.getBoundingClientRect();
-            if (parent.right <= width + 1) clipped = true;
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    for (const hash of ROUTES) {
+      await page.goto(`/${hash}`);
+      await page.locator('.app').waitFor();
+      const problem = await page.evaluate(() => {
+        const width = window.innerWidth;
+        const visible = (el: Element) => {
+          const style = getComputedStyle(el);
+          const box = el.getBoundingClientRect();
+          return style.display !== 'none' && style.visibility !== 'hidden' && box.width > 8 && box.height > 8;
+        };
+        if (document.documentElement.scrollWidth > width + 1) {
+          return `page is ${document.documentElement.scrollWidth}px wide`;
+        }
+        const nodes = document.querySelectorAll('body *');
+        for (const el of nodes) {
+          const box = el.getBoundingClientRect();
+          if (box.width < 8 || box.height < 8 || box.right <= width + 1) continue;
+          let clipped = false;
+          let node: Element | null = el;
+          while (node && node !== document.body) {
+            const overflow = getComputedStyle(node).overflowX;
+            if (overflow === 'hidden' || overflow === 'clip' || overflow === 'auto' || overflow === 'scroll') {
+              const parent = node.getBoundingClientRect();
+              if (parent.right <= width + 1) clipped = true;
+            }
+            node = node.parentElement;
           }
-          node = node.parentElement;
+          if (!clipped) {
+            const name = String(el.className).slice(0, 40) || el.tagName;
+            return `${name} ends at ${Math.round(box.right)}px`;
+          }
         }
-        if (!clipped) {
-          const name = String(el.className).slice(0, 40) || el.tagName;
-          return `${name} ends at ${Math.round(box.right)}px`;
+        const fit = document.querySelector('.plan-fit');
+        const frame = document.querySelector('.map-frame');
+        if (fit && frame) {
+          const card = fit.getBoundingClientRect();
+          const map = frame.getBoundingClientRect();
+          const overlap = Math.min(card.bottom, map.bottom) - Math.max(card.top, map.top);
+          if (overlap > 1) return `plan fit covers ${Math.round(overlap)}px of the map`;
         }
-      }
-      const fit = document.querySelector('.plan-fit');
-      const frame = document.querySelector('.map-frame');
-      if (fit && frame) {
-        const card = fit.getBoundingClientRect();
-        const map = frame.getBoundingClientRect();
-        const overlap = Math.min(card.bottom, map.bottom) - Math.max(card.top, map.top);
-        if (overlap > 1) return `plan fit covers ${Math.round(overlap)}px of the map`;
-      }
-      return '';
-    });
-    if (problem) failures.push(`${hash}: ${problem}`);
+        const hashNow = window.location.hash;
+        if (hashNow && hashNow !== '#/' && hashNow !== '#') {
+          const backs = [...document.querySelectorAll('[data-back]')].filter(visible);
+          if (backs.length === 0) return 'no back button';
+        }
+        for (const dialog of document.querySelectorAll('[role="dialog"]')) {
+          if (!visible(dialog)) continue;
+          if (![...dialog.querySelectorAll('[data-close]')].some(visible)) return 'sheet has no Close';
+          if (![...dialog.querySelectorAll('[data-back]')].some(visible)) return 'sheet has no Back';
+        }
+        const floaters = [...document.querySelectorAll('body *')].filter((el) => {
+          const pos = getComputedStyle(el).position;
+          if (pos !== 'fixed' && pos !== 'absolute') return false;
+          if (el.closest('.map-frame, .leaflet-container, .site-map, .site-3d, .job-map, svg, canvas')) return false;
+          if (el.closest('.modal-back, .setup-screen, .lightbox, .ar-root, details:not([open]), .skip')) return false;
+          return visible(el);
+        });
+        const controls = [...document.querySelectorAll('button, a, input, select, textarea, summary')].filter(visible);
+        for (const floater of floaters) {
+          const a = floater.getBoundingClientRect();
+          if (a.width > window.innerWidth * 0.85 && a.height > window.innerHeight * 0.6) continue;
+          for (const control of controls) {
+            if (floater.contains(control) || control.contains(floater)) continue;
+            if (floater.parentElement && floater.parentElement === control.parentElement) continue;
+            const b = control.getBoundingClientRect();
+            const overlapW = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const overlapH = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (overlapW > 8 && overlapH > 8) {
+              const name = String(floater.className).slice(0, 40) || floater.tagName;
+              return `${name} covers a control`;
+            }
+          }
+        }
+        return '';
+      });
+      if (problem) failures.push(`${size.width} ${hash}: ${problem}`);
+    }
   }
   expect(failures, failures.join('\n')).toEqual([]);
+});
+
+test('diary export is a full sheet and back returns home', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto('/#/');
+  await page.goto('/#/logs/diary/today');
+  await page.getByRole('button', { name: 'Export' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export' });
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Back' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Send' })).toBeVisible();
+  await expect(dialog.locator('input').first()).toHaveAttribute('placeholder', 'DD/MM/YYYY');
+  await page.goBack();
+  await expect(page.getByRole('dialog', { name: 'Export' })).toHaveCount(0);
+  await page.locator('header [data-back]').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/');
+  await page.getByRole('link', { name: 'Diary' }).click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/logs/diary/today');
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/');
 });
 
 test('a first-week bookmark opens home', async ({ page }) => {

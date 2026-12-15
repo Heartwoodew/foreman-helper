@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AuDate } from '../components/ui.tsx';
 import { PhotoView } from './Logs.tsx';
 import { brisbaneIso } from '../lib/dates.ts';
 import { downloadText } from '../lib/download.ts';
@@ -212,7 +213,7 @@ function CrewForm({ id }: { id: string }) {
           ))}
         </select>
         <input aria-label="Ticket number" placeholder="Number" value={ticketNumber} onChange={(event) => setTicketNumber(event.target.value)} />
-        <input aria-label="Ticket expiry" type="date" value={ticketExpiry} onChange={(event) => setTicketExpiry(event.target.value)} />
+        <AuDate label="Ticket expiry" value={ticketExpiry} onChange={(iso) => setTicketExpiry(iso)} />
         <button type="button" className="btn" onClick={addTicket}>
           Add ticket
         </button>
@@ -295,7 +296,11 @@ function Field({
   return (
     <div className="field">
       <label htmlFor={fieldId}>{label}</label>
-      <input id={fieldId} type={type} inputMode={inputMode} value={value} onChange={(event) => onChange(event.target.value)} />
+      {type === 'date' ? (
+        <AuDate id={fieldId} label={label} value={value} onChange={onChange} />
+      ) : (
+        <input id={fieldId} type={type} inputMode={inputMode} value={value} onChange={(event) => onChange(event.target.value)} />
+      )}
     </div>
   );
 }

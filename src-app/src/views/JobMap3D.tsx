@@ -286,7 +286,8 @@ export function JobMap3D({ onMode }: { onMode: (mode: MapMode) => void }) {
         </div>
         {photoId ? (
           <div className="job-map-photo" role="dialog" aria-label="Photo">
-            <button type="button" className="job-map-chip" onClick={() => setPhotoId(null)}>
+            <button type="button" className="back-arrow" data-back aria-label="Back" onClick={() => setPhotoId(null)}>←</button>
+            <button type="button" className="job-map-chip" data-close onClick={() => setPhotoId(null)}>
               Close
             </button>
             <PhotoView id={state.photoMeta[photoId]?.stampedId || photoId} large />

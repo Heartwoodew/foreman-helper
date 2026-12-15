@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { bindSheet } from '../lib/sheet-history.ts';
 import { useHeading } from '../heading-context.tsx';
 import { requestTrimbleImport } from '../lib/import-store.ts';
 import { useAppState } from '../state-context.tsx';
@@ -35,28 +36,42 @@ export function FirstRun() {
     return () => window.removeEventListener('ffh-setup', show);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const unbind = bindSheet(() => {
+      setOpen(false);
+    });
+    return () => {
+      unbind();
+    };
+  }, [open]);
+
   if (!open) return null;
 
-  function done() {
+  function finish(toMap: boolean) {
     try {
       localStorage.setItem(KEY, 'done');
     } catch {
       // The walkthrough can still close for this visit.
     }
-    setOpen(false);
-    window.location.hash = '#/project';
+    if (history.state && typeof history.state === 'object' && 'ffhSheet' in history.state) history.back();
+    else setOpen(false);
+    if (toMap) window.location.hash = '#/project';
   }
 
   function next() {
-    if (step >= STEPS.length - 1) done();
+    if (step >= STEPS.length - 1) finish(true);
     else setStep((value) => value + 1);
   }
 
   return (
     <div className="setup-screen" role="dialog" aria-label="Setup">
-      <header className="topbar">
-        <b>Setup</b>
-        <button type="button" className="btn small" onClick={done}>Close</button>
+      <header className="sheet-bar">
+        <button type="button" className="back-arrow" data-back aria-label="Back" onClick={() => (step > 0 ? setStep((value) => value - 1) : finish(false))}>
+          ←
+        </button>
+        <h2>Setup</h2>
+        <button type="button" className="btn" data-close onClick={() => finish(false)}>Close</button>
       </header>
       <div className="setup-steps">
         {STEPS.map((label, index) => (
@@ -97,12 +112,12 @@ export function FirstRun() {
         <>
           <p className="setup-line">Open the map.</p>
           <div className="setup-fill">
-            <button type="button" onClick={done}>Open map</button>
+            <button type="button" onClick={() => finish(true)}>Open map</button>
           </div>
         </>
       ) : null}
       <footer className="setup-foot">
-        <button type="button" onClick={done}>Skip</button>
+        <button type="button" onClick={() => finish(true)}>Skip</button>
         <button type="button" className="primary" onClick={next}>{step === 3 ? 'Done' : 'Next'}</button>
       </footer>
     </div>

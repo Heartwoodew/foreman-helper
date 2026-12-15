@@ -399,9 +399,10 @@ export function DiaryTools({
       {error ? <p className="callout warn">{error}</p> : null}
       {photoId ? (
         <div className="lightbox" role="dialog" aria-label="Photo">
-          <button type="button" className="btn" onClick={() => setPhotoId(null)}>
-            Close
-          </button>
+          <div className="sheet-bar">
+            <button type="button" className="back-arrow" data-back aria-label="Back" onClick={() => setPhotoId(null)}>←</button>
+            <button type="button" className="btn" data-close onClick={() => setPhotoId(null)}>Close</button>
+          </div>
           <PhotoView id={state.photoMeta[photoId]?.stampedId || photoId} large />
         </div>
       ) : null}

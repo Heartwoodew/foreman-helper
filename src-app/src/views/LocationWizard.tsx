@@ -143,7 +143,7 @@ export function LocationWizard() {
   const gap = picked && here ? gapTo(spots, picked, here) : null;
 
   return (
-    <ModalFrame className="sheet loc-wizard" labelledBy="loc-title" onClose={pose.closeWizard}>
+    <ModalFrame className="sheet loc-wizard fill-sheet" label={TITLES[draft.step]} labelledBy="loc-title" onClose={pose.closeWizard}>
       <div className="modal-head row spread">
         <div>
           <p className="kicker">Step {draft.step + 1} of {WIZARD_STEPS.length}</p>
