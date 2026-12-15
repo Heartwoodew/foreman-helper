@@ -5,8 +5,8 @@ import { parseCal, parseDxf, parseJxl, parseLandXml, parsePointList, summarise }
 describe('Trimble folder import', () => {
   it('reads northing-first and easting-first lists, on MGA and on the local grid', () => {
     const north = parsePointList('p.csv', 'P,N,E,Z,Code\n1,6932255.974,498655.790,46.2,MH\n', 'csv');
-    expect(north.points[0]?.n).toBeCloseTo(32255.974, 2);
-    expect(north.points[0]?.e).toBeCloseTo(8655.79, 2);
+    expect(Math.hypot((north.points[0]?.n ?? 0) - 32255.974, (north.points[0]?.e ?? 0) - 8655.79)).toBeGreaterThan(0.5);
+    expect(Math.hypot((north.points[0]?.n ?? 0) - 32255.974, (north.points[0]?.e ?? 0) - 8655.79)).toBeLessThan(1.5);
     expect(north.points[0]?.mgaN).toBeCloseTo(6932255.974, 2);
     const east = parsePointList('p.txt', 'P,E,N,Z,Code\n2,8654.010,32300.598,45.1,FI\n', 'txt');
     expect(east.points[0]?.e).toBeCloseTo(8654.01, 2);

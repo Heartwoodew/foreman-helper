@@ -1,9 +1,9 @@
 /**
  * GDA2020 / MGA zone 56 (EPSG:7856) ↔ WGS84 geographic.
- * GDA2020 geographic is treated as WGS84, which is the mapping practice for this site.
- * Arcos LOCAL is that grid with 490000 m removed from eastings and 6900000 m from northings.
- * Scale is 1 and the local axes are grid north. No extra rotation.
+ * The Teviot local grid is the Trimble site calibration, not this zone with
+ * 490000 m and 6900000 m removed. That offset misses the control by about a metre.
  */
+import { activeCalibration, siteToWgs, wgsToSite } from './sitecal.ts';
 
 const A = 6_378_137;
 const F = 1 / 298.257222101;
@@ -15,7 +15,10 @@ const LON0 = (153 * Math.PI) / 180;
 const FALSE_E = 500_000;
 const FALSE_N = 10_000_000;
 
-/** Metres removed from MGA2020 zone 56 to make the Arcos local grid. */
+/**
+ * Old approximate shift. Kept so a comparison can show it is about a metre
+ * off the site calibration. Live coordinates do not use it.
+ */
 export const LOCAL_OFFSET_E = 490_000;
 export const LOCAL_OFFSET_N = 6_900_000;
 
@@ -23,11 +26,13 @@ export type LngLat = { latitude: number; longitude: number };
 export type Grid = { e: number; n: number };
 
 export function localToMga(e: number, n: number): Grid {
-  return { e: e + LOCAL_OFFSET_E, n: n + LOCAL_OFFSET_N };
+  const wgs = siteToWgs(e, n, activeCalibration());
+  return wgsToMga(wgs.latitude, wgs.longitude);
 }
 
 export function mgaToLocal(e: number, n: number): Grid {
-  return { e: e - LOCAL_OFFSET_E, n: n - LOCAL_OFFSET_N };
+  const wgs = mgaToWgs(e, n);
+  return wgsToSite(wgs.latitude, wgs.longitude, activeCalibration());
 }
 
 /** True when a coordinate pair is already on MGA2020 zone 56 rather than the Arcos local grid. */
@@ -123,13 +128,11 @@ export function mgaToWgs(easting: number, northing: number): LngLat {
 }
 
 export function localToWgs(e: number, n: number): LngLat {
-  const mga = localToMga(e, n);
-  return mgaToWgs(mga.e, mga.n);
+  return siteToWgs(e, n, activeCalibration());
 }
 
 export function wgsToLocal(latitude: number, longitude: number): Grid {
-  const mga = wgsToMga(latitude, longitude);
-  return mgaToLocal(mga.e, mga.n);
+  return wgsToSite(latitude, longitude, activeCalibration());
 }
 
 /** Horizontal distance in metres between two WGS84 positions, via the MGA grid. */

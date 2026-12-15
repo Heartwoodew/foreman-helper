@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { locatedStructures } from './corrections.ts';
-import {
-  applyAcceptedFits,
-  applyPlanTransform,
-  flaggedAfterFit,
-  helmert,
-  proposePlanFits,
-} from './geofit.ts';
+import { applyAcceptedFits, applyPlanTransform, helmert, proposePlanFits } from './geofit.ts';
 import { GREENBANK_PROJECT_ID } from './projects.ts';
 import { surveyBook } from './survey.ts';
 import type { PhotoFix, PhotoMeta } from './state.ts';
@@ -42,45 +36,40 @@ describe('plan fit from photo GPS', () => {
     expect(Math.abs(moved.n)).toBeLessThan(0.05);
   });
 
-  it('fits the tower-tied pits without rewriting the survey book', () => {
+  it('keeps the drawn network on the plan when the setout length disagrees', () => {
     const book = surveyBook();
-    expect(book.structures.find((row) => row.id === '1/1J')).toMatchObject({ e: 8706.186, n: 32247.782 });
-    expect(book.structures.find((row) => row.id === '2/1J')).toMatchObject({ e: 8686.444, n: 32264.551 });
+    const from = book.structures.find((row) => row.id === '1/1J');
+    const to = book.structures.find((row) => row.id === '2/1J');
+    expect(from).toMatchObject({ e: 8706.186, n: 32247.782 });
+    expect(to).toMatchObject({ e: 8686.444, n: 32264.551 });
+    const span = Math.hypot(from!.e! - to!.e!, from!.n! - to!.n!);
+    expect(span).toBeCloseTo(25.9, 0);
     const [fit] = proposePlanFits({}, GREENBANK_PROJECT_ID);
     expect(fit?.drawing).toBe('stormwater-layout');
-    expect(fit?.ready).toBe(true);
-    expect(fit?.usedScale).toBe(false);
-    expect(fit?.transform?.scale).toBe(1);
-    expect(fit?.transform?.rotation).toBeCloseTo(30.4, 0);
-    expect(fit?.rms).toBeCloseTo(4.6, 0);
-    expect(fit?.scaleLeftOff).toBeNull();
-    const shifts = flaggedAfterFit(fit);
-    expect(shifts.map((shift) => `${shift.id} ${shift.metres.toFixed(1)} → ${shift.after.toFixed(1)}`)).toEqual([
-      '1/EX17 97.4 → 175.9',
-      '2/1B 61.7 → 130.1',
-      '1/1B 51.9 → 126.2',
-      '1/1C 46.3 → 83.9',
-      '14/1A 27.9 → 114.4',
-      '2/1J 21.3 → 14.4',
-      '8/1A 19.8 → 72.8',
-      '1/1K 18.6 → 22.8',
-      '7/1A 18.4 → 66.7',
-      '6/1A 17.7 → 59.3',
-      '1/1D 16.6 → 22.4',
-      '13/1A 10.5 → 94.8',
-    ]);
+    expect(fit?.ready).toBe(false);
+    expect(fit?.transform).toBeNull();
+    expect(fit?.note).toMatch(/already drawn/);
+    const drawn = locatedStructures(book.structures);
+    const preview = applyAcceptedFits(drawn, book.structures, {});
+    const pit = preview.find((row) => row.id === '14/1A');
+    const was = drawn.find((row) => row.id === '14/1A');
+    expect(Math.hypot((pit?.e ?? 0) - (was?.e ?? 0), (pit?.n ?? 0) - (was?.n ?? 0))).toBeLessThan(0.05);
+    expect(book.structures.find((row) => row.id === '1/1J')?.n).toBeCloseTo(32247.782, 3);
   });
 
   it('does not move a corrected pit or a typed coordinate when the fit is accepted', () => {
-    const [fit] = proposePlanFits({}, GREENBANK_PROJECT_ID);
     const book = surveyBook();
     const drawn = locatedStructures(book.structures);
-    const moved = applyAcceptedFits(drawn, book.structures, { 'stormwater-layout': fit!.transform! }, { '1/1D': { e: '8600' } });
+    const shift = { tx: 10, ty: 0, rotation: 0, scale: 1 };
+    const moved = applyAcceptedFits(drawn, book.structures, { 'stormwater-layout': shift }, { '1/1D': { e: '8600' } });
     expect(moved.find((row) => row.id === '1/1J')?.e).toBeCloseTo(8706.8, 1);
     expect(moved.find((row) => row.id === '1/1J')?.planFit).toBeUndefined();
     expect(moved.find((row) => row.id === '2/1J')?.n).toBeCloseTo(32285.5, 1);
     const edited = drawn.find((row) => row.id === '1/1D');
     expect(moved.find((row) => row.id === '1/1D')).toBe(edited);
+    const shifted = moved.find((row) => row.id === '14/1A');
+    const was = drawn.find((row) => row.id === '14/1A');
+    expect(shifted?.e).toBeCloseTo((was?.e ?? 0) + 10, 3);
     expect(book.structures.find((row) => row.id === '1/1D')?.e).not.toBe(8600);
   });
 
@@ -106,7 +95,8 @@ describe('plan fit from photo GPS', () => {
     const photoPoint = fit?.points.find((point) => point.id === 'photo:shot');
     expect(photoPoint?.outlier).toBe(true);
     expect(photoPoint?.used).toBe(false);
-    expect(fit?.ready).toBe(true);
+    expect(fit?.ready).toBe(false);
+    expect(fit?.transform).toBeNull();
     expect(fit?.points.filter((point) => point.used).map((point) => point.pitId).sort()).toEqual(['1/1J', '2/1J']);
   });
 

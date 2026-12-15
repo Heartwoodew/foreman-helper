@@ -1,7 +1,7 @@
 /**
  * Job 3D map: pits, pipes and planar surfaces from a stormwater book.
  *
- * Local metres are MGA2020 zone 56 minus 490000 E / 6900000 N.
+ * Local metres are the Trimble site calibration. MGA is computed from that grid.
  * The scene is Y-up: X east, Y level, Z = −north. A job glTF uses that frame
  * after the usual Z-up export (X east, Y AHD, Z −north).
  *

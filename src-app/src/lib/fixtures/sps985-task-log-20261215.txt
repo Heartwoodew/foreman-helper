@@ -1,0 +1,468 @@
+﻿			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	4:37:08 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	4:37:08 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	4:42:46 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	4:42:46 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	5:03:03 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	5:03:03 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	5:13:58 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	5:13:58 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	5:32:24 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	5:32:24 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	5:41:22 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	5:41:22 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	5:46:40 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	5:46:40 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	5:53:51 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	5:53:51 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	6:16:05 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	6:16:05 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	6:30:12 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	6:30:12 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	6:40:54 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	6:40:54 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	6:51:06 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	6:51:06 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	8:01:16 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	8:01:16 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	8:23:34 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	8:23:34 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	8:29:20 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	8:29:20 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	24/11/2026	
+Rover Setup	Time	8:29:57 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	24/11/2026	
+Antenna Height	Time	8:29:57 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	25/11/2026	
+Rover Setup	Time	5:29:55 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	25/11/2026	
+Antenna Height	Time	5:29:55 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	25/11/2026	
+Rover Setup	Time	5:31:47 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	25/11/2026	
+Antenna Height	Time	5:31:47 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	25/11/2026	
+Rover Setup	Time	5:47:57 AM	
+Rover Setup	Base name	---	
+Rover Setup	Receiver type	Internal GNSS	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	---	
+Rover Setup	Base longitude	---	
+Rover Setup	Base height	---	
+			
+Antenna Height	Date	25/11/2026	
+Antenna Height	Time	5:47:57 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+			
+Rover Setup	Date	25/11/2026	
+Rover Setup	Time	5:58:57 AM	
+Rover Setup	Base name	COLESEVERLEIGH	
+Rover Setup	Receiver type	Trimble SPS985L SN: 5804F00299	
+Rover Setup	Corrections received via	Radio in Receiver	
+Rover Setup	Radio channel	2:467.0750	
+Rover Setup	Radio wireless mode	TRIMTALK v1 at 4800 bps	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	27°44'00.83156" S	
+Rover Setup	Base longitude	152°59'12.92315" E	
+Rover Setup	Base height	115.096 m	
+			
+Antenna Height	Date	25/11/2026	
+Antenna Height	Time	5:58:57 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+Antenna Height	Using Quick Release	Yes	
+			
+Static Mode Settings	Date	25/11/2026	
+Static Mode Settings	Time	6:11:02 AM	
+Static Mode Settings	Minimum measuring time	15	
+Static Mode Settings	Horizontal tolerance	0.025 m	
+Static Mode Settings	Vertical tolerance	0.025 m	
+Static Mode Settings	Measure method	Bottom of Quick Release	
+Static Mode Settings	Vertical height	2.000 m	
+			
+DC File Information	Date	25/11/2026	
+DC File Information	Time	6:16:09 AM	
+DC File Information	Projection		
+DC File Information	Type	Transverse Mercator	
+DC File Information	Origin lat	27°44'02.34902" S	
+DC File Information	Origin long	152°59'13.40506" E	
+DC File Information	Origin height	---	
+DC File Information	Origin north	32264.030 m	
+DC File Information	Origin east	8723.575 m	
+DC File Information	Origin elev	---	
+DC File Information	Scale factor	1.000017706	
+DC File Information	Orient1	---	
+DC File Information	Orient2	---	
+DC File Information	Datum		
+DC File Information	Transformation type	Molodensky	
+DC File Information	Earth's Radius	6378137.000000000	
+DC File Information	Flattening	298.2572229329	
+DC File Information	Rotation x	0°00'00"	
+DC File Information	Rotation y	0°00'00"	
+DC File Information	Rotation z	0°00'00"	
+DC File Information	Transformation x	0.000 m	
+DC File Information	Transformation y	0.000 m	
+DC File Information	Transformation z	0.000 m	
+DC File Information	Scale factor	0.000000000	
+DC File Information	Horizontal adjustment		
+DC File Information	Origin north	32340.655 m	
+DC File Information	Origin east	8700.238 m	
+DC File Information	Transformation north	-0.008 m	
+DC File Information	Transformation east	-0.023 m	
+DC File Information	Rotation about origin	-0°00'47.5001452815"	
+DC File Information	Scale factor	0.999958127	
+DC File Information	Vertical adjustment		
+DC File Information	Type	Inclined Plane	
+DC File Information	Origin north	32264.030 m	
+DC File Information	Origin east	8723.569 m	
+DC File Information	Const adjustment	-41.581 m	
+DC File Information	Slope north (ppm)	0.000	
+DC File Information	Slope east (ppm)	0.000	
+DC File Information	Geoid	---	
+			
+Project Calibration	Date	25/11/2026	
+Project Calibration	Time	6:16:12 AM	
+Project Calibration	Point name	C305	
+Project Calibration	Calibration horizontal residual	0.006 m	
+Project Calibration	Calibration vertical residual	0.002 m	
+Project Calibration	Latitude	27°44'02.34902" S	
+Project Calibration	Longitude	152°59'13.40506" E	
+Project Calibration	Height	113.014 m	
+Project Calibration	Easting	8723.575 m	
+Project Calibration	Northing	32264.030 m	
+Project Calibration	Elevation	71.436 m	
+Project Calibration	Antenna height	2.000 m	
+Project Calibration	Use horizontal component	Yes	
+Project Calibration	Use vertical component	Yes	
+Project Calibration	Point name	C304	
+Project Calibration	Calibration horizontal residual	0.009 m	
+Project Calibration	Calibration vertical residual	0.001 m	
+Project Calibration	Latitude	27°43'59.53756" S	
+Project Calibration	Longitude	152°59'13.90301" E	
+Project Calibration	Height	111.028 m	
+Project Calibration	Easting	8737.179 m	
+Project Calibration	Northing	32350.570 m	
+Project Calibration	Elevation	69.448 m	
+Project Calibration	Antenna height	2.000 m	
+Project Calibration	Use horizontal component	Yes	
+Project Calibration	Use vertical component	Yes	
+Project Calibration	Point name	C302	
+Project Calibration	Calibration horizontal residual	0.005 m	
+Project Calibration	Calibration vertical residual	-0.004 m	
+Project Calibration	Latitude	27°43'57.69278" S	
+Project Calibration	Longitude	152°59'10.35113" E	
+Project Calibration	Height	110.365 m	
+Project Calibration	Easting	8639.893 m	
+Project Calibration	Northing	32407.340 m	
+Project Calibration	Elevation	68.781 m	
+Project Calibration	Antenna height	2.000 m	
+Project Calibration	Use horizontal component	Yes	
+Project Calibration	Use vertical component	Yes	
+Project Calibration	Overall horizontal residual	0.007 m	
+Project Calibration	Overall vertical residual	0.003 m	
+Project Calibration	H scale factor	0.999958127	
+Project Calibration	Slope north	0.000	
+Project Calibration	Slope east	0.000	
+Project Calibration	Stored file name	261120 Coles Everleigh Trimble SCS900 files.dc	
+Project Calibration	GNSS type used	RTK Fixed	
+			
+Rover Setup	Date	25/11/2026	
+Rover Setup	Time	6:35:27 AM	
+Rover Setup	Base name	COLESEVERLEIGH	
+Rover Setup	Receiver type	Trimble SPS985L SN: 5804F00299	
+Rover Setup	Corrections received via	Radio in Receiver	
+Rover Setup	Radio channel	2:467.0750	
+Rover Setup	Radio wireless mode	TRIMTALK v1 at 4800 bps	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	27°44'00.83156" S	
+Rover Setup	Base longitude	152°59'12.92315" E	
+Rover Setup	Base height	115.096 m	
+			
+Antenna Height	Date	25/11/2026	
+Antenna Height	Time	6:35:27 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+Antenna Height	Using Quick Release	Yes	
+			
+Rover Setup	Date	26/11/2026	
+Rover Setup	Time	6:50:31 AM	
+Rover Setup	Base name	COLESEVERLEIGH	
+Rover Setup	Receiver type	Trimble SPS985L SN: 5804F00299	
+Rover Setup	Corrections received via	Radio in Receiver	
+Rover Setup	Radio channel	2:467.0750	
+Rover Setup	Radio wireless mode	TRIMTALK v1 at 4800 bps	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	27°44'00.83156" S	
+Rover Setup	Base longitude	152°59'12.92315" E	
+Rover Setup	Base height	115.096 m	
+			
+Antenna Height	Date	26/11/2026	
+Antenna Height	Time	6:50:31 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+Antenna Height	Using Quick Release	Yes	
+			
+Rover Setup	Date	10/12/2026	
+Rover Setup	Time	1:12:36 PM	
+Rover Setup	Base name	COLESEVERLEIGH	
+Rover Setup	Receiver type	Trimble SPS985L SN: 5804F00299	
+Rover Setup	Corrections received via	Radio in Receiver	
+Rover Setup	Radio channel	2:467.0750	
+Rover Setup	Radio wireless mode	TRIMTALK v1 at 4800 bps	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	27°44'00.83156" S	
+Rover Setup	Base longitude	152°59'12.92315" E	
+Rover Setup	Base height	115.096 m	
+			
+Antenna Height	Date	10/12/2026	
+Antenna Height	Time	1:12:36 PM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+Antenna Height	Using Quick Release	Yes	
+			
+Rover Setup	Date	14/12/2026	
+Rover Setup	Time	4:51:17 AM	
+Rover Setup	Base name	COLESEVERLEIGH	
+Rover Setup	Receiver type	Trimble SPS985L SN: 5804F00299	
+Rover Setup	Corrections received via	Radio in Receiver	
+Rover Setup	Radio channel	2:467.0750	
+Rover Setup	Radio wireless mode	TRIMTALK v1 at 4800 bps	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	27°44'00.83156" S	
+Rover Setup	Base longitude	152°59'12.92315" E	
+Rover Setup	Base height	115.096 m	
+			
+Antenna Height	Date	14/12/2026	
+Antenna Height	Time	4:51:17 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+Antenna Height	Using Quick Release	Yes	
+			
+Rover Setup	Date	14/12/2026	
+Rover Setup	Time	9:43:21 AM	
+Rover Setup	Base name	COLESEVERLEIGH	
+Rover Setup	Receiver type	Trimble SPS985L SN: 5804F00299	
+Rover Setup	Corrections received via	Radio in Receiver	
+Rover Setup	Radio channel	2:467.0750	
+Rover Setup	Radio wireless mode	TRIMTALK v1 at 4800 bps	
+Rover Setup	Antenna height	2.000 m	
+Rover Setup	Base latitude	27°44'00.83156" S	
+Rover Setup	Base longitude	152°59'12.92315" E	
+Rover Setup	Base height	115.096 m	
+			
+Antenna Height	Date	14/12/2026	
+Antenna Height	Time	9:43:21 AM	
+Antenna Height	Measure mode	Standing	
+Antenna Height	Antenna height	2.000 m	
+Antenna Height	Using Quick Release	Yes	

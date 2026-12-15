@@ -1,5 +1,6 @@
 import { controlStrings } from './arcos.ts';
-import { localToMga, wgsToLocal, wgsToMga } from './mga.ts';
+import { localToMga, wgsToMga } from './mga.ts';
+import { activeCalibration, siteRl, wgsToSite, type SiteCalibration } from './sitecal.ts';
 
 export const SPS_WIFI_SSID = 'Trimble GNSS';
 export const SPS_WIFI_KEY = 'abcdeabcde';
@@ -129,10 +130,35 @@ function csvCell(value: string): string {
   return value;
 }
 
-export function shotFromWgs(latitude: number, longitude: number, altitude: number | null, pole: number): { mgaE: number; mgaN: number; localE: number; localN: number; rl: number | null } {
+export function shotFromWgs(
+  latitude: number,
+  longitude: number,
+  altitude: number | null,
+  pole: number,
+  cal: SiteCalibration = activeCalibration(),
+): { mgaE: number; mgaN: number; localE: number; localN: number; rl: number | null } {
   const mga = wgsToMga(latitude, longitude);
-  const local = wgsToLocal(latitude, longitude);
-  return { mgaE: mga.e, mgaN: mga.n, localE: local.e, localN: local.n, rl: reducedHeight(altitude, pole) };
+  const local = wgsToSite(latitude, longitude, cal);
+  const ground = reducedHeight(altitude, pole);
+  return { mgaE: mga.e, mgaN: mga.n, localE: local.e, localN: local.n, rl: ground == null ? null : siteRl(ground, local.e, local.n, cal) };
+}
+
+/** Depth from the rover RL down to a pit invert, when one is close enough to matter. */
+export function depthToInvert(
+  e: number,
+  n: number,
+  rl: number,
+  rows: { id: string; e: number | null; n: number | null; invert: number | null }[],
+  limit = 15,
+): { id: string; depth: number } | null {
+  let best: { id: string; depth: number; distance: number } | null = null;
+  for (const row of rows) {
+    if (row.e == null || row.n == null || row.invert == null) continue;
+    const distance = Math.hypot(row.e - e, row.n - n);
+    if (distance > limit) continue;
+    if (!best || distance < best.distance) best = { id: row.id, depth: rl - row.invert, distance };
+  }
+  return best ? { id: best.id, depth: best.depth } : null;
 }
 
 export function mgaOfLocal(e: number, n: number): { e: number; n: number } {

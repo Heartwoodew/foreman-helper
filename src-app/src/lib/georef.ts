@@ -72,7 +72,7 @@ export function teviotLayers(): PlacedLayer[] {
       id: 'satellite',
       label: 'Aerial photo',
       placed: true,
-      anchor: 'MGA2020 zone 56. Local metres are that grid minus 490000 E and 6900000 N.',
+      anchor: 'Trimble site calibration. WGS84 goes through that grid, not a plain MGA offset.',
       rotationDeg: 0,
       scale: 1,
       note: 'Esri imagery is WGS84. The Trimble fix converts through the same grid.',

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { defaultAlignment, localToLatLng } from './align.ts';
+import { locatedStructures } from './corrections.ts';
+import { wgsToLocal } from './mga.ts';
 import { flaggedPits } from './pits.ts';
 import {
   PLAN_TOLERANCE_M,
@@ -10,9 +13,20 @@ import {
   pitScreenSize,
   pitsOutOfPlan,
   planMetres,
+  rectifiedFrameLatLng,
   withPlanPositions,
 } from './planframe.ts';
+import { TEVIOT_CONTROL } from './sitecal.ts';
 import { applySurvey, surveyBook } from './survey.ts';
+
+function metresApart(
+  left: { latitude: number; longitude: number },
+  right: { latitude: number; longitude: number },
+): number {
+  const a = wgsToLocal(left.latitude, left.longitude);
+  const b = wgsToLocal(right.latitude, right.longitude);
+  return Math.hypot(a.e - b.e, a.n - b.n);
+}
 
 const book = surveyBook();
 
@@ -23,6 +37,25 @@ function chainage(id: string): { e: number; n: number } {
 }
 
 describe('plan frame', () => {
+  it('draws pit 1/1J on the same lat/lon as the rectified stormwater plan', () => {
+    const e = 8706.8;
+    const n = 32282.6;
+    const drawn = locatedStructures(book.structures).find((row) => row.id === '1/1J');
+    expect(drawn?.e).toBeCloseTo(e, 1);
+    expect(drawn?.n).toBeCloseTo(n, 1);
+    const align = defaultAlignment({ minE: 0, minN: 0, maxE: 1, maxN: 1 });
+    const pipe = localToLatLng(drawn?.e ?? e, drawn?.n ?? n, align);
+    const plan = rectifiedFrameLatLng(e, n);
+    expect(metresApart(pipe, plan)).toBeLessThan(0.02);
+    for (const id of ['C302', 'C304', 'C305']) {
+      const mark = TEVIOT_CONTROL.find((row) => row.id === id);
+      expect(mark, id).toBeTruthy();
+      const onPlan = rectifiedFrameLatLng(mark!.e, mark!.n);
+      expect(metresApart(onPlan, { latitude: mark!.latitude, longitude: mark!.longitude }), id).toBeLessThan(0.05);
+      expect(metresApart(localToLatLng(mark!.e, mark!.n, align), onPlan), id).toBeLessThan(0.05);
+    }
+  });
+
   it('draws Arcos in the same overlay frame as a pit', () => {
     const project = (e: number, n: number) => ({ x: e * 2, y: n * -2 });
     const matrix = arcosSvgMatrix(project, 8600, 32300);

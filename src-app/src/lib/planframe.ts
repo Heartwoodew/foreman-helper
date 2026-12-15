@@ -1,4 +1,5 @@
 import { LOT_9006_LOCAL_RING } from './cadastre.ts';
+import { localToWgs } from './mga.ts';
 import { alignedPit } from './pits.ts';
 import type { StructureRow } from './survey.ts';
 
@@ -54,6 +55,37 @@ export function frameOverlay(project: (e: number, n: number) => { x: number; y: 
   const nw = project(FRAME_LOCAL.minE, FRAME_LOCAL.maxN);
   const se = project(FRAME_LOCAL.maxE, FRAME_LOCAL.minN);
   return { x: nw.x, y: nw.y, width: se.x - nw.x, height: se.y - nw.y };
+}
+
+/**
+ * Lat/lon of a site-grid point on the rectified north-up sheets.
+ * The map stretches that image from the north-west corner to the south-east
+ * corner in web mercator. Pipes use the same site calibration, so a pit drawn
+ * at these metres must land on this lat/lon.
+ */
+export function rectifiedFrameLatLng(e: number, n: number): { latitude: number; longitude: number } {
+  const nw = localToWgs(FRAME_LOCAL.minE, FRAME_LOCAL.maxN);
+  const se = localToWgs(FRAME_LOCAL.maxE, FRAME_LOCAL.minN);
+  const north = mercator(nw.latitude, nw.longitude);
+  const south = mercator(se.latitude, se.longitude);
+  const u = (e - FRAME_LOCAL.minE) / (FRAME_LOCAL.maxE - FRAME_LOCAL.minE);
+  const v = (FRAME_LOCAL.maxN - n) / (FRAME_LOCAL.maxN - FRAME_LOCAL.minN);
+  return unmercator(north.x + u * (south.x - north.x), north.y + v * (south.y - north.y));
+}
+
+function mercator(latitude: number, longitude: number): { x: number; y: number } {
+  const lat = (latitude * Math.PI) / 180;
+  return {
+    x: (longitude * Math.PI) / 180,
+    y: Math.log(Math.tan(Math.PI / 4 + lat / 2)),
+  };
+}
+
+function unmercator(x: number, y: number): { latitude: number; longitude: number } {
+  return {
+    latitude: ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI,
+    longitude: (x * 180) / Math.PI,
+  };
 }
 
 export const PLAN_IMAGE = { width: 1400, height: 1050 };

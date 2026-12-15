@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { candidatePool, proposeAlignment, sightsFromHits, updateLock, type AlignLock } from '../lib/aralign.ts';
 import { arViewYaw, trustTrimblePose } from '../lib/heading.ts';
 import { useHeading } from '../heading-context.tsx';
+import { useRover } from '../rover-context.tsx';
 import { detectSiteFeatures, type Frame } from '../lib/arvision.ts';
 import { wgsToLocal } from '../lib/mga.ts';
 import { rememberSample, watchGps, watchOrientation, type LiveGps, type LivePose } from '../lib/arsensors.ts';
@@ -67,6 +68,7 @@ export function ArCamera({
 }) {
   const demo = useMemo(() => readArDemo(), []);
   const live = useHeading();
+  const { fix: rover } = useRover();
   const liveRef = useRef(live);
   liveRef.current = live;
   const [cal, setCal] = useState<ArCalibration>(() => seedDemoStand(loadArCalibration(projectId), demo, buildArNetwork(structures, pipes, lines, []).points));
@@ -479,7 +481,7 @@ export function ArCamera({
         <h1 className="ar-title">Field Helper · AR view</h1>
         <div className="ar-gps" aria-label={`${accuracyText(gps?.accuracy ?? null)}. ${GPS_NOTE}`}>
           <TargetIcon />
-          <span>{accuracyText(gps?.accuracy ?? null)}</span>
+          <span>{accuracyText(gps?.accuracy ?? null)}{rover.rl == null ? '' : ` · RL ${rover.rl.toFixed(2)}`}</span>
         </div>
       </header>
       <div className="ar-status">

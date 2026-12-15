@@ -218,8 +218,8 @@ describe('AR calibration', () => {
   it('accepts a local grid or an MGA zone 56 pair for a mark', () => {
     expect(parseMarkCoordinates('8706.186', '32247.782')).toEqual({ e: 8706.186, n: 32247.782 });
     const mga = parseMarkCoordinates('498706.186', '6932247.782');
-    expect(mga?.e).toBeCloseTo(8706.186, 3);
-    expect(mga?.n).toBeCloseTo(32247.782, 3);
+    expect(Math.hypot((mga?.e ?? 0) - 8706.186, (mga?.n ?? 0) - 32247.782)).toBeGreaterThan(0.5);
+    expect(Math.hypot((mga?.e ?? 0) - 8706.186, (mga?.n ?? 0) - 32247.782)).toBeLessThan(1.5);
     expect(parseMarkCoordinates('peg', '1')).toBeNull();
   });
 });
