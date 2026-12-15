@@ -171,6 +171,51 @@ test('diary page shows Add photos on a phone', async ({ page }) => {
   }
 });
 
+test('crew and machine fields are not covered while typing', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/logs/diary/today');
+  await page.locator('.diary-people-block').waitFor();
+  for (const [label, typed] of [
+    ['Crew name', 'Sam'],
+    ['Machine name', 'Roller'],
+  ] as const) {
+    const input = page.getByRole('textbox', { name: label });
+    await input.focus();
+    await input.fill(typed);
+    const entry = input.locator('xpath=ancestor::div[contains(@class,"name-entry")]');
+    const add = entry.getByRole('button', { name: 'Add' });
+    await expect(input).toBeVisible();
+    await expect(add).toBeVisible();
+    const covered = await page.evaluate((name) => {
+      const field = document.querySelector(`input[aria-label="${name}"]`);
+      if (!(field instanceof HTMLElement)) return 'missing field';
+      const button = field.closest('.name-entry')?.querySelector('button');
+      if (!(button instanceof HTMLElement)) return 'missing add';
+      function hit(target: HTMLElement): string {
+        const box = target.getBoundingClientRect();
+        if (box.top < -1 || box.bottom > window.innerHeight + 1) return 'off screen';
+        for (const el of document.querySelectorAll('body *')) {
+          if (!(el instanceof HTMLElement) || el === target || target.contains(el) || el.contains(target)) continue;
+          const style = getComputedStyle(el);
+          if (style.position !== 'fixed' && style.position !== 'absolute') continue;
+          if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+          const other = el.getBoundingClientRect();
+          if (other.width < 8 || other.height < 8) continue;
+          const overlapW = Math.min(box.right, other.right) - Math.max(box.left, other.left);
+          const overlapH = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
+          if (overlapW > 4 && overlapH > 4) return String(el.className).slice(0, 48) || el.tagName;
+        }
+        return '';
+      }
+      const inputHit = hit(field);
+      const addHit = hit(button);
+      return [inputHit, addHit].filter(Boolean).join('; ');
+    }, label);
+    expect(covered, `${label} covered`).toBe('');
+  }
+});
+
 test('diary export is a full sheet and back returns home', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
   await page.setViewportSize({ width: 412, height: 915 });
