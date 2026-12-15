@@ -112,6 +112,7 @@ export function DiarySheet({
           </div>
         </div>
       ) : null}
+      <div id="diary-photo-anchor" className="diary-photo-anchor" />
       <DiaryTools draft={draft} setDraft={setDraft} focus={focus} onTrack={onTrack} part="forms" onRead={onRead} />
       <DayRoll
         draft={draft}

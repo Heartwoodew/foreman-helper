@@ -359,6 +359,8 @@ th { font-size: 0.85rem; }
   font-size: 1.15rem;
 }
 .photo-add { align-self: flex-start; flex: 0 0 auto; min-height: 36px; padding: 4px 12px; }
+.diary-add-photos { width: 100%; min-height: 52px; font-size: 1.05rem; font-weight: 800; }
+.diary-photo-anchor { display: contents; }
 .photo-grid {
   display: grid;
   gap: 6px;
@@ -1956,7 +1958,9 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
   .tabbar { position: relative; left: auto; right: auto; bottom: auto; }
   .topbar { padding: 0 8px; min-height: 48px; align-items: center; }
   .topbar .brand { display: none; }
-  .home-fill, .work-focus, .diary-page { flex: 1; min-height: 0; }
+  .home-fill, .work-focus { flex: 1; min-height: 0; }
+  /* The diary form is as tall as its fields. main scrolls it. flex:1 and
+     min-height:0 clipped Site photos under the tab bar and let Export cover Mark work. */
   .home-fill { display: flex; flex-direction: column; height: 100%; }
   .home-when { margin: 0; padding: 8px 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
   .home-tiles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; min-height: 0; }

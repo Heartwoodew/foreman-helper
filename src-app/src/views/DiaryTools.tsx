@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode, type SetStateAction } from 'react';
+import { createPortal } from 'react-dom';
 import { captureSitePhoto, restamp } from '../lib/capture.ts';
 import { locatedStructures } from '../lib/corrections.ts';
 import { placeForPhoto } from '../lib/photolocate.ts';
@@ -58,6 +59,12 @@ export function DiaryTools({
   const [hint, setHint] = useState('');
   const [progress, setProgress] = useState<WorkProgress>(() => loadWorkProgress(project.id));
   const [finder, setFinder] = useState('');
+  const [photoAnchor, setPhotoAnchor] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (part === 'forms') return;
+    setPhotoAnchor(document.getElementById('diary-photo-anchor'));
+  }, [part]);
 
   useEffect(() => {
     const id = focus === 'work' ? 'work-map' : focus === 'photo' ? 'log-photos' : '';
@@ -116,8 +123,9 @@ export function DiaryTools({
     });
   }
 
-  async function addFiles(list: FileList | null, slot: 'site' | 'prestart' | 'costing') {
-    if (!list || list.length === 0) return;
+  async function addFiles(list: FileList | File[] | null, slot: 'site' | 'prestart' | 'costing') {
+    const files = list ? Array.from(list) : [];
+    if (files.length === 0) return;
     setBusy(true);
     setError('');
     const kind = slot === 'prestart' ? 'prestart' : slot === 'costing' ? 'costing' : 'work';
@@ -127,7 +135,7 @@ export function DiaryTools({
       const ids: string[] = [];
       const pins: PhotoPin[] = [];
       const saved: Record<string, PhotoMeta> = {};
-      for (const file of list) {
+      for (const file of files) {
         const shot = await captureSitePhoto(
           file,
           {
@@ -184,7 +192,7 @@ export function DiaryTools({
       }, slot === 'site' ? 'now' : 'keep');
       if (asked) setHint('');
       if (slot !== 'site' && onRead) {
-        for (const file of list) await onRead(slot, file);
+        for (const file of files) await onRead(slot, file);
       }
     } catch {
       setError('That photo could not be saved. Try a JPEG or PNG.');
@@ -277,6 +285,28 @@ export function DiaryTools({
     return [...pitHits, ...pipeHits].slice(0, 8);
   }, [finder, survey.pipes, structures]);
 
+  const sitePhotos = (
+    <PhotoRoll
+      id="log-photos"
+      plain
+      prominent
+      addLabel="Add photos"
+      title="Photos"
+      storageKey="diary-site"
+      ids={draft.photoIds}
+      busy={busy}
+      onAdd={(list) => void addFiles(list, 'site')}
+      onOpen={setPhotoId}
+      onRemove={(id) => drop('site', id)}
+      displayId={shown}
+      annotate={(id) => (
+        <>
+          <PhotoPlace meta={state.photoMeta[id]} structures={structures} pipes={survey.pipes} onChange={(next) => void commitPlace(id, next)} />
+          <PhotoNoteEditor photoId={id} />
+        </>
+      )}
+    />
+  );
   const forms = (
     <>
       <PhotoRoll plain title="Prestart" storageKey="diary-prestart" ids={draft.prestartPhotoIds ?? []} busy={busy} onAdd={(list) => void addFiles(list, 'prestart')} onOpen={setPhotoId} onRemove={(id) => drop('prestart', id)} displayId={shown} />
@@ -369,25 +399,14 @@ export function DiaryTools({
         {active ? <p className="work-pick">{active.label}</p> : <p className="fine">Nothing selected.</p>}
         {placeId ? <p className="callout">Tap the map to put the new photo on a spot.</p> : null}
       </DiaryFold>
-      <DiaryFold id="log-photos" title="Site photos" startOpen={draft.photoIds.length > 0 || focus === 'photo'}>
-        <PhotoRoll
-          plain
-          title="Site photos"
-          storageKey="diary-site"
-          ids={draft.photoIds}
-          busy={busy}
-          onAdd={(list) => void addFiles(list, 'site')}
-          onOpen={setPhotoId}
-          onRemove={(id) => drop('site', id)}
-          displayId={shown}
-          annotate={(id) => (
-            <>
-              <PhotoPlace meta={state.photoMeta[id]} structures={structures} pipes={survey.pipes} onChange={(next) => void commitPlace(id, next)} />
-              <PhotoNoteEditor photoId={id} />
-            </>
-          )}
-        />
-      </DiaryFold>
+    </>
+  );
+
+  const photoBlock: ReactNode = (
+    <>
+      {sitePhotos}
+      {hint ? <p className="callout">{hint}</p> : null}
+      {error ? <p className="callout warn">{error}</p> : null}
     </>
   );
 
@@ -395,8 +414,9 @@ export function DiaryTools({
     <div className={part === 'rest' ? 'stack work-rest' : 'stack'}>
       {part === 'rest' ? null : forms}
       {part === 'forms' ? null : rest}
-      {hint ? <p className="callout">{hint}</p> : null}
-      {error ? <p className="callout warn">{error}</p> : null}
+      {part === 'forms' && hint ? <p className="callout">{hint}</p> : null}
+      {part === 'forms' && error ? <p className="callout warn">{error}</p> : null}
+      {part === 'forms' ? null : photoAnchor ? createPortal(photoBlock, photoAnchor) : photoBlock}
       {photoId ? (
         <div className="lightbox" role="dialog" aria-label="Photo">
           <div className="sheet-bar">
