@@ -1808,6 +1808,42 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
   padding: 0 10px;
 }
 .plan-fit-bar button.primary { background: var(--accent); color: var(--accent-ink); border-color: #9a3400; }
+.plan-fit, .plan-fit-bar, .plan-fit-chip { position: relative; z-index: 30; pointer-events: auto; }
+.plan-fit-bar button, .plan-fit-chip button { pointer-events: auto; touch-action: manipulation; flex: 0 0 auto; }
+.plan-fit-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  background: var(--bg-elev);
+  border-top: 2px solid var(--ink);
+  font-weight: 800;
+}
+.plan-fit-chip span { flex: 1; }
+.plan-fit-chip button {
+  min-height: 36px;
+  border: 2px solid var(--ink);
+  background: var(--bg-elev);
+  border-radius: 10px;
+  font-weight: 800;
+  padding: 0 10px;
+}
+.fit-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(132px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 80;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 800;
+  pointer-events: none;
+}
+.photo-pin.offsite circle, .photo-pin-dot.offsite { fill: #64748b; }
 .map-dock {
   display: flex;
   min-height: 56px;

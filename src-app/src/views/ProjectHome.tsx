@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { preferredTargets } from '../lib/aralign.ts';
 import { openEnvironmentCamera, requestCompassPermission } from '../lib/arsensors.ts';
 import { readArDemo } from '../lib/arview.ts';
-import type { LogRecord } from '../lib/state.ts';
+import type { LogRecord, PlanTransform } from '../lib/state.ts';
 import {
   applySurvey,
   formatMetres,
@@ -23,7 +23,8 @@ import { collectGallery } from '../lib/gallery.ts';
 import { pinsForPhotos } from '../lib/georef.ts';
 import { lotFitLabel } from '../lib/cadastre.ts';
 import { CORRECTION_NOTE, locatedStructures } from '../lib/corrections.ts';
-import { applyAcceptedFits, movedGhosts, proposePlanFits, readyTransforms } from '../lib/geofit.ts';
+import { movedGhosts, proposePlanFits, structuresOnGround } from '../lib/geofit.ts';
+import { wgsToLocal } from '../lib/mga.ts';
 import { flaggedPits, pitIsFlagged } from '../lib/pits.ts';
 import { loadLocalImports, type SiteDataset } from '../lib/import-store.ts';
 import type { HeightPin } from '../lib/state.ts';
@@ -111,17 +112,19 @@ function Folder({
   const acceptedFits = useMemo(() => state.planFits[project.id] ?? {}, [state.planFits, project.id]);
   const acceptedOn = Object.keys(acceptedFits).length > 0;
   const [showGhosts, setShowGhosts] = useState(true);
+  const [fitBarOpen, setFitBarOpen] = useState(true);
+  const [fitToast, setFitToast] = useState<string | null>(null);
   const previewStructures = useMemo(
-    () => applyAcceptedFits(framed, survey.structures, readyTransforms(proposal), edits.structures),
+    () => structuresOnGround(framed, survey.structures, {}, proposal, edits.structures),
     [framed, survey.structures, proposal, edits.structures],
   );
   const displayStructures = useMemo(
-    () => (acceptedOn ? applyAcceptedFits(framed, survey.structures, acceptedFits, edits.structures) : framed),
-    [acceptedOn, framed, survey.structures, acceptedFits, edits.structures],
+    () => structuresOnGround(framed, survey.structures, acceptedOn ? acceptedFits : {}, proposal, edits.structures),
+    [acceptedOn, framed, survey.structures, acceptedFits, proposal, edits.structures],
   );
   const ghosts = useMemo(
-    () => (showGhosts ? movedGhosts(displayStructures, acceptedOn ? framed : previewStructures) : []),
-    [showGhosts, displayStructures, acceptedOn, framed, previewStructures],
+    () => (showGhosts ? movedGhosts(displayStructures, previewStructures) : []),
+    [showGhosts, displayStructures, previewStructures],
   );
   const flagged = useMemo(() => flaggedPits(), []);
   const logs = useMemo(
@@ -237,11 +240,14 @@ function Folder({
     [logs, latest?.id],
   );
   const pins = useMemo(() => {
-    const merged = new Map<string, { id: string; e: number; n: number; photoId: string; tag?: string }>();
+    const merged = new Map<string, { id: string; e: number; n: number; photoId: string; tag?: string; offsite?: boolean }>();
     for (const record of logs) {
       for (const pin of record.pins ?? []) {
         if (pin.e == null || pin.n == null) continue;
-        merged.set(pin.photoId, { id: pin.photoId, e: pin.e, n: pin.n, photoId: pin.photoId });
+        const fitted = pin.structureId ? displayStructures.find((row) => row.id === pin.structureId) : undefined;
+        const e = fitted?.e ?? pin.e;
+        const n = fitted?.n ?? pin.n;
+        merged.set(pin.photoId, { id: pin.photoId, e, n, photoId: pin.photoId, tag: pin.structureId ? `pit ${pin.structureId}` : undefined });
       }
     }
     const shots = Object.entries(state.photoMeta)
@@ -254,7 +260,8 @@ function Folder({
         e: pin.e,
         n: pin.n,
         photoId: pin.photoId,
-        tag: pin.tag || existing?.tag,
+        tag: pin.offsite ? '' : pin.tag || existing?.tag,
+        offsite: pin.offsite,
       });
     }
     return [...merged.values()];
@@ -275,7 +282,14 @@ function Folder({
   );
   const active = [...(pick ? [pick.id] : []), ...(photoId ? [photoId] : [])];
   const showSatellite = prefs.backdrop === 'satellite' || focus != null;
-  const levels = useMemo(() => logs.flatMap((record) => record.heights ?? []), [logs]);
+  const levels = useMemo(
+    () =>
+      logs.flatMap((record) => record.heights ?? []).map((pin) => {
+        const local = wgsToLocal(pin.latitude, pin.longitude);
+        return { ...pin, localE: local.e, localN: local.n };
+      }),
+    [logs],
+  );
   const projectImports = imports.filter((item) => item.projectId === project.id);
   const selectedLevel = levels.find((pin) => pin.id === levelId) ?? null;
   function setBackdrop(id: BackdropId) {
@@ -340,6 +354,34 @@ function Folder({
     window.addEventListener('ffh-details', open);
     return () => window.removeEventListener('ffh-details', open);
   }, []);
+  useEffect(() => {
+    setFitBarOpen(!acceptedOn);
+  }, [acceptedOn, project.id]);
+  useEffect(() => {
+    if (!fitToast) return;
+    const timer = window.setTimeout(() => setFitToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [fitToast]);
+  function acceptFit(drawing: string, transform: PlanTransform) {
+    update((prev) => ({
+      ...prev,
+      planFits: {
+        ...prev.planFits,
+        [project.id]: { ...prev.planFits[project.id], [drawing]: transform },
+      },
+    }));
+    setFitToast('Fit saved');
+    setFitBarOpen(false);
+  }
+  function resetFit(drawing: string) {
+    update((prev) => {
+      const next = { ...prev.planFits[project.id] };
+      delete next[drawing];
+      return { ...prev, planFits: { ...prev.planFits, [project.id]: next } };
+    });
+    setFitToast('Fit cleared');
+    setFitBarOpen(true);
+  }
 
   return (
     <ArLaunchProvider onOpen={openAr}>
@@ -493,30 +535,25 @@ function Folder({
       ) : null}
       </div>
       </div>
-      {mode !== 'ground' ? (
-        <PlanFitBar
-          fits={proposal}
-          accepted={acceptedFits}
-          showGhosts={showGhosts}
-          onToggleGhosts={() => setShowGhosts((value) => !value)}
-          onAccept={(drawing, transform) =>
-            update((prev) => ({
-              ...prev,
-              planFits: {
-                ...prev.planFits,
-                [project.id]: { ...prev.planFits[project.id], [drawing]: transform },
-              },
-            }))
-          }
-          onReset={(drawing) =>
-            update((prev) => {
-              const next = { ...prev.planFits[project.id] };
-              delete next[drawing];
-              return { ...prev, planFits: { ...prev.planFits, [project.id]: next } };
-            })
-          }
-        />
+      {mode !== 'ground' && proposal.length > 0 ? (
+        fitBarOpen ? (
+          <PlanFitBar
+            fits={proposal}
+            accepted={acceptedFits}
+            showGhosts={showGhosts}
+            onToggleGhosts={() => setShowGhosts((value) => !value)}
+            onAccept={acceptFit}
+            onReset={resetFit}
+          />
+        ) : (
+          <div className="plan-fit-chip">
+            <span>Fit saved</span>
+            <button type="button" onClick={() => setFitBarOpen(true)}>Edit</button>
+            <button type="button" onClick={() => proposal[0] && resetFit(proposal[0].drawing)}>Reset</button>
+          </div>
+        )
       ) : null}
+      {fitToast ? <p className="fit-toast" role="status">{fitToast}</p> : null}
       <MapOptionsSheet open={optionsOpen} onClose={closeOptions}>
         <div id="map-options-slot" />
         <div id="map-options-extra" />

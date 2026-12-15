@@ -461,7 +461,7 @@ export function SatellitePlan({
         {frame >= 0 && map && visible('diary')
           ? pins.map((pin) => {
               const point = project(pin.e, pin.n);
-              return <circle key={pin.id} className="photo-pin-dot" data-photo-id={pin.photoId} cx={point.x} cy={point.y} r={8} />;
+              return <circle key={pin.id} className={pin.offsite ? 'photo-pin-dot offsite' : 'photo-pin-dot'} data-photo-id={pin.photoId} cx={point.x} cy={point.y} r={8} />;
             })
           : null}
         {frame >= 0 && map && visible('photos')
