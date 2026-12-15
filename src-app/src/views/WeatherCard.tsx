@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
+  compactForecastLine,
   forecastUrl,
   formatDayLabel,
   formatDegrees,
@@ -291,13 +292,7 @@ export function WeatherCard({ site, compact = false }: { site: SavedPlace | null
 
   const refreshing = busy === 'gps' || busy === 'forecast';
   if (compact) {
-    const today = forecast?.days[0];
-    const wet = forecast?.days.filter((day) => day.wet) ?? [];
-    const line = today
-      ? `${Math.round(today.maxC)}°${wet.length ? ` · Wet ${wet.map((day) => shortDay(day.date)).join(' ')}` : ''}`
-      : refreshing
-        ? 'Weather…'
-        : 'Weather';
+    const line = forecast ? compactForecastLine(forecast.days) : refreshing ? 'Weather…' : 'Weather';
     return (
       <div>
         <button type="button" className="wx-line" onClick={() => setDaysOpen((open) => !open)} aria-expanded={daysOpen}>

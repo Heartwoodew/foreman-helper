@@ -141,6 +141,49 @@ export function earthworksFlags(day: Pick<StoredDay, 'rainMm' | 'rainChance' | '
   };
 }
 
+function weekdayName(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat('en-AU', { weekday: 'short', timeZone: 'UTC' }).format(date);
+}
+
+function dayStamp(iso: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return Number.NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+/** "Wed–Thu" for a run of days, "Wed, Sat" when a day is missing. */
+function daySpan(days: ForecastDay[]): string {
+  const groups: ForecastDay[][] = [];
+  for (const day of days) {
+    const previous = groups[groups.length - 1];
+    const last = previous?.[previous.length - 1];
+    if (last && dayStamp(day.date) - dayStamp(last.date) === 86_400_000) previous.push(day);
+    else groups.push([day]);
+  }
+  return groups
+    .map((group) => {
+      const start = weekdayName(group[0].date);
+      const end = weekdayName(group[group.length - 1].date);
+      return group.length === 1 ? start : `${start}–${end}`;
+    })
+    .join(', ');
+}
+
+/** One line for the home bar. Wet days win over wind. No dates, so it stays on one line. */
+export function compactForecastLine(days: ForecastDay[]): string {
+  const today = days[0];
+  if (!today) return 'Weather';
+  const temp = `${Math.round(today.maxC)}°`;
+  const wet = days.filter((day) => day.wet);
+  const wind = days.filter((day) => day.windy);
+  if (wet.length > 0) return `${temp} · Wet ${daySpan(wet)}`;
+  if (wind.length > 0) return `${temp} · Wind ${daySpan(wind)}`;
+  return temp;
+}
+
 export function presentDay(day: StoredDay): ForecastDay {
   const code = Math.round(day.code);
   return {

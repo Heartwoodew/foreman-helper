@@ -1914,12 +1914,20 @@ h3 { margin: 8px 0 0; font-size: 1.05rem; }
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     padding: 0 12px;
     border: 0;
     border-top: 2px solid var(--ink);
     background: var(--bg-elev);
     font-weight: 800;
   }
+  .wx-line span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wx-line span:last-child { flex: 0 0 auto; }
   .wx-days { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
   .wx-days li { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; border-right: 2px solid var(--ink); background: var(--bg-elev); }
   .wx-days li.flagged { background: var(--warn-bg); }
