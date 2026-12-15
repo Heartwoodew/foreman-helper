@@ -93,7 +93,7 @@ export function ProjectGallery({
           </button>
         ))}
       </div>
-      {days.length === 0 ? <p className="card">No photos match those filters.</p> : null}
+      {days.length === 0 ? <p className="card">No photos yet: <a href="#/logs/diary/photo">Add photo</a></p> : null}
       {days.map((day) => (
         <section key={day.date} className="stack">
           <h2>{formatLogDate(day.date)}</h2>

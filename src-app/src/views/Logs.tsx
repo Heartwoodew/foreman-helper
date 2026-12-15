@@ -494,7 +494,7 @@ function Editor({
   return (
     <>
     <form
-      className={config.id === 'diary' ? 'stack diary-page' : 'stack'}
+      className={config.id === 'diary' ? `stack diary-page${focus === 'work' ? ' work-focus' : ''}` : 'stack'}
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.date) {

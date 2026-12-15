@@ -73,11 +73,12 @@ function geoCode(error: unknown): number {
   return 0;
 }
 
-export function WeatherCard({ site }: { site: SavedPlace | null }) {
+export function WeatherCard({ site, compact = false }: { site: SavedPlace | null; compact?: boolean }) {
   const [forecast, setForecast] = useState<CachedForecast | null>(readInitialForecast);
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [daysOpen, setDaysOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<PlaceHit[]>([]);
   const forecastRef = useRef(forecast);
@@ -289,6 +290,34 @@ export function WeatherCard({ site }: { site: SavedPlace | null }) {
   }
 
   const refreshing = busy === 'gps' || busy === 'forecast';
+  if (compact) {
+    const today = forecast?.days[0];
+    const wet = forecast?.days.filter((day) => day.wet) ?? [];
+    const line = today
+      ? `${Math.round(today.maxC)}°${wet.length ? ` · Wet ${wet.map((day) => shortDay(day.date)).join(' ')}` : ''}`
+      : refreshing
+        ? 'Weather…'
+        : 'Weather';
+    return (
+      <div>
+        <button type="button" className="wx-line" onClick={() => setDaysOpen((open) => !open)} aria-expanded={daysOpen}>
+          <span>{line}</span>
+          <span>Days</span>
+        </button>
+        {daysOpen && forecast ? (
+          <ol className="wx-days">
+            {forecast.days.map((day) => (
+              <li key={day.date} className={day.wet || day.windy ? 'flagged' : ''}>
+                <span>{shortDay(day.date)}</span>
+                <span>{Math.round(day.maxC)}°</span>
+                <span>{day.wet ? 'Wet' : day.windy ? 'Wind' : 'Dry'}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <section className="card weather" aria-labelledby="weather-heading" aria-busy={busy !== null}>

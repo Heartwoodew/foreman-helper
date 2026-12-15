@@ -95,7 +95,7 @@ export function RoverWizard() {
             </div>
           </div>
         ) : null}
-        <div className="row spread">
+        <div className="row spread wizard-actions">
           <button type="button" className="btn" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0}>
             Back
           </button>

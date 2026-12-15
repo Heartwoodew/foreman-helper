@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ModalFrame } from '../components/ui.tsx';
+import { useHeading } from '../heading-context.tsx';
 import { useArLaunch } from './ar-launch.tsx';
 
 export const MAP_ATTRIBUTION =
@@ -72,50 +74,77 @@ export function MapHud({
 }) {
   const locateName = locateLabel === 'Rover' ? 'Fly to Rover' : locateLabel === 'Pin' ? 'Fly to pin' : 'Locate';
   const openAr = useArLaunch();
+  const pose = useHeading();
+  const [tools, setTools] = useState(false);
+  const [modes, setModes] = useState(false);
+  const [credit, setCredit] = useState(false);
+  const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setDockSlot(document.getElementById('map-dock'));
+  }, []);
+  const modeLabel = mode === 'ground' ? '3D map' : mode === '3d' ? '3D' : '2D';
+  const dock = (
+    <div className="map-dock">
+      {mode && onMode ? (
+        <button type="button" onClick={() => setModes(true)}>
+          {modeLabel}
+          <small>View</small>
+        </button>
+      ) : null}
+      <button type="button" aria-expanded={optionsOpen} onClick={onOptions}>
+        Layers
+        {layerCount > 0 ? <small>{layerCount}</small> : null}
+      </button>
+      <button type="button" onClick={() => setTools(true)}>Tools</button>
+      <button type="button" className="primary" onClick={onRecord ?? recordPin}>Pin</button>
+    </div>
+  );
   return (
     <>
-      <div className="map-hud">
-        <div className="hud-pill">
-          {mode && onMode ? <MapViewSwitch mode={mode} onMode={onMode} /> : null}
-          {onSearch ? (
-            <button type="button" className="hud-icon" aria-label="Search layers" onClick={onSearch}>
-              <SearchGlyph />
+      {dockSlot ? createPortal(dock, dockSlot) : dock}
+      {modes && mode && onMode ? (
+        <ModalFrame className="sheet fill-sheet" label="View" onClose={() => setModes(false)}>
+          <div className="modal-head row spread">
+            <h2>View</h2>
+            <button type="button" className="btn" onClick={() => setModes(false)}>Close</button>
+          </div>
+          <div className="modal-body view-choices">
+            <MapViewSwitch mode={mode} onMode={(next) => { onMode(next); setModes(false); }} />
+          </div>
+        </ModalFrame>
+      ) : null}
+      {tools ? (
+        <ModalFrame className="sheet fill-sheet" label="Tools" onClose={() => setTools(false)}>
+          <div className="modal-head row spread">
+            <h2>Tools</h2>
+            <button type="button" className="btn" onClick={() => setTools(false)}>Close</button>
+          </div>
+          <div className="modal-body tool-grid">
+            {onSearch ? <button type="button" className="btn" onClick={() => { setTools(false); onSearch(); }}>Search</button> : null}
+            <button type="button" className={pose.headingUp ? 'btn primary' : 'btn'} onClick={() => pose.setHeadingUp(!pose.headingUp)}>
+              {pose.headingUp ? 'Heading' : 'North'}
             </button>
-          ) : null}
-        </div>
-        <button type="button" className="hud-options" aria-expanded={optionsOpen} onClick={onOptions}>
-          <LayersGlyph />
-          <span>Options</span>
-          <span className="hud-badge">{layerCount}</span>
-        </button>
-      </div>
-      <div className="map-fab">
-        {openAr ? (
-          <button type="button" className="hud-chip" onClick={openAr}>
-            AR view
-          </button>
-        ) : null}
-        {views ? <ViewsControl views={views} /> : null}
-        <button type="button" className="hud-chip" aria-label={locateName} onClick={onLocate}>
-          <LocateGlyph />
-          <span>{locateLabel}</span>
-        </button>
-        <div className="fab-zoom" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom in" onClick={onZoomIn}>
-            +
-          </button>
-          <button type="button" aria-label="Reset view" onClick={onReset}>
-            Fit
-          </button>
-          <button type="button" aria-label="Zoom out" onClick={onZoomOut}>
-            −
-          </button>
-        </div>
-        <button type="button" className="hud-chip hud-pin" onClick={onRecord ?? recordPin}>
-          + Pin
-        </button>
-      </div>
-      {attribution ? <p className="map-attrib">{attribution}</p> : null}
+            <button type="button" className="btn" onClick={() => { setTools(false); pose.openWizard(); }}>Calibrate</button>
+            {openAr ? <button type="button" className="btn" onClick={() => { setTools(false); openAr(); }}>AR</button> : null}
+            <button type="button" className="btn" aria-label={locateName} onClick={onLocate}>Rover</button>
+            {views ? <ViewsControl views={views} /> : null}
+            <button type="button" className="btn" aria-label="Zoom in" onClick={onZoomIn}>Zoom in</button>
+            <button type="button" className="btn" aria-label="Zoom out" onClick={onZoomOut}>Zoom out</button>
+            <button type="button" className="btn" aria-label="Reset view" onClick={onReset}>Fit</button>
+            <button type="button" className="btn" onClick={() => window.dispatchEvent(new Event('ffh-details'))}>Details</button>
+            {attribution ? <button type="button" className="btn" onClick={() => setCredit(true)}>Credit</button> : null}
+          </div>
+        </ModalFrame>
+      ) : null}
+      {credit && attribution ? (
+        <ModalFrame className="sheet fill-sheet" label="Credit" onClose={() => setCredit(false)}>
+          <div className="modal-head row spread">
+            <h2>Credit</h2>
+            <button type="button" className="btn" onClick={() => setCredit(false)}>Close</button>
+          </div>
+          <div className="modal-body"><p>{attribution}</p></div>
+        </ModalFrame>
+      ) : null}
     </>
   );
 }
@@ -125,7 +154,7 @@ export function MapOptionsSheet({ open, onClose, children }: { open: boolean; on
   return (
     <ModalFrame className="map-sheet" labelledBy="map-options-title" onClose={onClose}>
       <div className="modal-head row spread">
-        <h2 id="map-options-title">Map options</h2>
+        <h2 id="map-options-title">Layers</h2>
         <button type="button" className="btn small" onClick={onClose}>
           Close
         </button>
@@ -163,30 +192,3 @@ function ViewsControl({ views }: { views: MapViews }) {
   );
 }
 
-function SearchGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M15.2 15.2 L20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function LayersGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M12 3.5 L21 8 L12 12.5 L3 8 Z" />
-      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M3 12 L12 16.5 L21 12" />
-      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M3 16 L12 20.5 L21 16" />
-    </svg>
-  );
-}
-
-function LocateGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M12 2.5 V6 M12 18 V21.5 M2.5 12 H6 M18 12 H21.5" />
-    </svg>
-  );
-}

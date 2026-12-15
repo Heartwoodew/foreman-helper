@@ -6,6 +6,7 @@ import { downloadText } from '../lib/download.ts';
 import { applySurvey } from '../lib/survey.ts';
 import { useRover } from '../rover-context.tsx';
 import { requestTrimbleImport } from '../lib/import-store.ts';
+import { ModalFrame } from '../components/ui.tsx';
 
 export function RoverPill({ compact = false }: { compact?: boolean }) {
   const { fix, poleHeight, openWizard } = useRover();
@@ -29,12 +30,16 @@ export function RoverPill({ compact = false }: { compact?: boolean }) {
     <div className={`rover-wrap${open ? ' open' : ''}`}>
       <button type="button" className={`rover-pill ${fix.kind}${compact ? ' compact' : ''}`} onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <i className="rover-dot" />
-        <span>{fix.kind === 'off' ? 'GPS off' : gpsPillText(fix.accuracy)}</span>
+        <span>{compact ? (fix.kind === 'fixed' ? 'RTK' : fix.kind === 'float' ? 'Float' : 'GPS') : fix.kind === 'off' ? 'GPS off' : gpsPillText(fix.accuracy)}</span>
       </button>
       {open ? (
-        <div className="rover-panel" role="dialog" aria-label="Rover status">
-          <p className="kicker">SPS985</p>
-          <h2>{fixLabel(fix.kind)}</h2>
+        <ModalFrame className="sheet fill-sheet" label="GPS" onClose={() => setOpen(false)}>
+        <div className="modal-head row spread">
+          <h2>GPS</h2>
+          <button type="button" className="btn" onClick={() => setOpen(false)}>Close</button>
+        </div>
+        <div className="modal-body stack">
+          <p className="kicker">{fixLabel(fix.kind)}</p>
           <dl className="stat-grid">
             <div>
               <dt>Accuracy</dt>
@@ -53,27 +58,25 @@ export function RoverPill({ compact = false }: { compact?: boolean }) {
               <dd>{fix.rl == null ? '—' : `${fix.rl.toFixed(3)} m`}</dd>
             </div>
           </dl>
-          <p className="fine">Site grid from the Trimble calibration. RL is the ellipsoid height, the {poleHeight.toFixed(2)} m pole off, then the inclined plane.</p>
-          {depth ? <p className="fine">{depth.depth.toFixed(2)} m to invert at pit {depth.id}.</p> : null}
-          {near ? (
-            <p className="fine">
-              {near.distance.toFixed(2)} m at {formatBearing(near.bearing)} to {near.kind === 'pit' ? `pit ${near.id}` : `string ${near.id}`}.
-            </p>
-          ) : (
-            <p className="fine">Waiting for a position before the nearest pit or string can be measured.</p>
-          )}
-          <div className="row">
-            <button type="button" className="btn small primary" onClick={openWizard}>
-              Setup wizard
-            </button>
-            <button type="button" className="btn small" onClick={exportShot} disabled={fix.localE == null}>
-              Export CSV
-            </button>
-            <button type="button" className="btn small" onClick={requestTrimbleImport}>
-              Import folder
-            </button>
+          <details>
+            <summary>Info</summary>
+            <p>Site grid from the Trimble calibration. RL is the ellipsoid height, the {poleHeight.toFixed(2)} m pole off, then the inclined plane.</p>
+            {depth ? <p>{depth.depth.toFixed(2)} m to invert at pit {depth.id}.</p> : null}
+            {near ? (
+              <p>
+                {near.distance.toFixed(2)} m at {formatBearing(near.bearing)} to {near.kind === 'pit' ? `pit ${near.id}` : `string ${near.id}`}.
+              </p>
+            ) : (
+              <p>Waiting for a position.</p>
+            )}
+          </details>
+          <div className="row wizard-actions">
+            <button type="button" className="btn primary" onClick={openWizard}>Rover</button>
+            <button type="button" className="btn" onClick={exportShot} disabled={fix.localE == null}>Export</button>
+            <button type="button" className="btn" onClick={requestTrimbleImport}>Import</button>
           </div>
         </div>
+        </ModalFrame>
       ) : null}
     </div>
   );

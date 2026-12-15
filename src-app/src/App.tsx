@@ -21,6 +21,7 @@ import { HeadingProvider } from './heading-context.tsx';
 import { RoverPill } from './views/RoverPill.tsx';
 import { RoverWizard } from './views/RoverWizard.tsx';
 import { LocationWizard } from './views/LocationWizard.tsx';
+import { FirstRun } from './views/FirstRun.tsx';
 
 function readRoute(): Route {
   const retired = retiredHash(window.location.hash);
@@ -64,9 +65,9 @@ function OnlineFlag() {
 
 const TABS: { id: TabId; href: string; label: string }[] = [
   { id: 'home', href: '#/', label: 'Home' },
-  { id: 'diary', href: '#/logs/diary/today', label: 'Diary' },
   { id: 'map', href: '#/project', label: 'Map' },
   { id: 'work', href: '#/logs/diary/work', label: 'Work' },
+  { id: 'diary', href: '#/logs/diary/today', label: 'Diary' },
   { id: 'photos', href: '#/project/photos', label: 'Photos' },
 ];
 
@@ -189,8 +190,8 @@ function Shell() {
       {printing ? null : <DesktopNav route={route} />}
       <header className="topbar no-print">
         <div className="topbar-title">
-          <a className="kicker kicker-link" href="#/project">
-            {projectLabel(project)}
+          <a className="kicker kicker-link" href="#/projects" title={projectLabel(project)}>
+            {project.name || 'Job'}
           </a>
           <a className="brand" href="#/">Civcorp Field</a>
         </div>
@@ -278,6 +279,7 @@ export default function App() {
         <Shell />
         <RoverWizard />
         <LocationWizard />
+        <FirstRun />
       </HeadingProvider>
     </RoverProvider>
   );
