@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  compactForecastLine,
   DEVICE_WEATHER_KEY,
   EARTHWORKS,
   earthworksFlags,
@@ -24,6 +25,8 @@ import {
   writeCachedForecast,
   writeSavedPlace,
   type CachedForecast,
+  type ForecastDay,
+  type StoredDay,
 } from './weather.ts';
 
 const yatalaDay = {
@@ -37,6 +40,65 @@ const yatalaDay = {
   gustKmh: 45.4,
   windDeg: 135,
 };
+
+function day(date: string, extra: Partial<StoredDay> = {}): ForecastDay {
+  return presentDay({
+    date,
+    code: 0,
+    maxC: 33,
+    minC: 20,
+    rainMm: 0,
+    rainChance: 0,
+    windKmh: 10,
+    gustKmh: 15,
+    windDeg: 0,
+    ...extra,
+  });
+}
+
+describe('compact home line', () => {
+  it('names a run of wet days without dates', () => {
+    const line = compactForecastLine([
+      day('2026-12-15'),
+      day('2026-12-16', { rainMm: 8 }),
+      day('2026-12-17', { rainMm: 6 }),
+      day('2026-12-18'),
+      day('2026-12-19'),
+    ]);
+    expect(line).toBe('33° · Wet Wed–Thu');
+  });
+
+  it('separates wet days that are not next to each other', () => {
+    const line = compactForecastLine([
+      day('2026-12-15'),
+      day('2026-12-16', { rainChance: 70 }),
+      day('2026-12-17'),
+      day('2026-12-18'),
+      day('2026-12-19', { rainMm: 12 }),
+    ]);
+    expect(line).toBe('33° · Wet Wed, Sat');
+  });
+
+  it('uses wind only when no day is wet', () => {
+    expect(compactForecastLine([day('2026-12-15'), day('2026-12-16', { gustKmh: 45 })])).toBe('33° · Wind Wed');
+  });
+
+  it('stays a temperature when nothing is flagged', () => {
+    expect(compactForecastLine([day('2026-12-15', { maxC: 32.4 })])).toBe('32°');
+  });
+
+  it('collapses a whole wet week into one span', () => {
+    const line = compactForecastLine([
+      day('2026-12-15', { rainMm: 6 }),
+      day('2026-12-16', { rainMm: 6 }),
+      day('2026-12-17', { rainMm: 6 }),
+      day('2026-12-18', { rainMm: 6 }),
+      day('2026-12-19', { rainMm: 6 }),
+    ]);
+    expect(line).toBe('33° · Wet Tue–Sat');
+    expect(line.length).toBeLessThan(24);
+  });
+});
 
 describe('earthworks thresholds', () => {
   it('uses the indicative rain and gust cut-offs', () => {

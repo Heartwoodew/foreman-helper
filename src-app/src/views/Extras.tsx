@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { searchContent } from '../content/search.ts';
 import { GLOSSARY, SOURCES } from '../content/guide.ts';
 import { HOLD_POINTS, talkById, TOOLBOX_TALKS } from '../content/extras.ts';
 import { topicLabel } from '../content/quiz.ts';
@@ -12,45 +13,55 @@ import { convert, UNIT_GROUPS, gradeToPercent, percentToGrade } from '../lib/uni
 import { parseLooseNumber, formatNumber } from '../lib/number.ts';
 import { useAppState, restoreIntoApp } from '../state-context.tsx';
 import { useRover } from '../rover-context.tsx';
+import { useHeading } from '../heading-context.tsx';
 import { requestTrimbleImport } from '../lib/import-store.ts';
+import { openSetup } from './FirstRun.tsx';
 
 export function MoreHome() {
   const { openWizard } = useRover();
+  const pose = useHeading();
+  const [query, setQuery] = useState('');
+  const hits = query.trim() ? searchContent(query).slice(0, 8) : [];
   const links = [
-    ['#/projects', 'Projects', 'The site you are on. Logs, the diary and the forecast follow it.'],
-    ['#/account', 'Account', 'Sign in to keep records with you. The phone still works without an account.'],
-    ['#/contractors', 'Contractors', 'Subbies, QBCC and insurance dates, and the jobs they are on.'],
-    ['#/crew', 'Crew', 'Your own people, tickets and the hours booked to a job.'],
-    ['#/quiz', 'Quiz', 'Flashcards and multiple choice for the interview questions.'],
-    ['#/hold-points', 'Hold points', 'A reminder list. The project ITP is the one that counts.'],
-    ['#/toolbox', 'Toolbox talk', 'Pick a five-minute topic for the crew.'],
-    ['#/units', 'Units', 'Metric conversions, including grade and flow.'],
-    ['#/hours', 'Plant and crew hours', 'A tally by day and by week.'],
-    ['#/examples', 'Worked examples', 'The same checks the unit tests run.'],
-    ['#/backup', 'Backup and restore', 'One JSON file of every log, tick and photo.'],
-    ['#/about', 'About these notes', 'What was copied from the crash course, and what was added.'],
+    ['#/projects', 'Job'],
+    ['#/logs/diary/work', 'Work'],
+    ['#/logs/diary/today', 'Diary'],
+    ['#/guide', 'Guide'],
+    ['#/calcs', 'Calcs'],
+    ['#/logs', 'Logs'],
+    ['#/quiz', 'Quiz'],
+    ['#/hold-points', 'Hold points'],
+    ['#/toolbox', 'Toolbox'],
+    ['#/units', 'Units'],
+    ['#/hours', 'Hours'],
+    ['#/examples', 'Examples'],
+    ['#/backup', 'Backup'],
+    ['#/about', 'About'],
+    ['#/account', 'Account'],
+    ['#/contractors', 'Contractors'],
+    ['#/crew', 'Crew'],
   ];
   return (
-    <div className="stack">
-      <div>
-        <p className="kicker">More</p>
-        <h1>Site office</h1>
-        <p>Checklists, the rover, a Trimble import, hours, and a backup you can email to yourself.</p>
-      </div>
-      <div className="row">
-        <button type="button" className="btn primary" onClick={openWizard}>
-          SPS985 setup
-        </button>
-        <button type="button" className="btn" onClick={requestTrimbleImport}>
-          Import Trimble folder
-        </button>
-      </div>
-      {links.map(([href, title, blurb]) => (
-        <a key={href} className="list-link" href={href}>
-          <strong>{title}</strong>
-          <span className="fine">{blurb}</span>
+    <div className="stack more-page">
+      <h1>Menu</h1>
+      <label className="field">
+        <span>Search</span>
+        <input value={query} placeholder="Find" onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      {hits.map((hit) => (
+        <a key={`${hit.href}-${hit.title}`} className="list-link" href={hit.href}>
+          <strong>{hit.title}</strong>
         </a>
       ))}
+      <div className="more-grid">
+        <button type="button" onClick={openSetup}>Setup</button>
+        <button type="button" onClick={openWizard}>Rover</button>
+        <button type="button" onClick={pose.openWizard}>Calibrate</button>
+        <button type="button" onClick={requestTrimbleImport}>Import</button>
+        {links.map(([href, title]) => (
+          <a key={href} href={href}>{title}</a>
+        ))}
+      </div>
     </div>
   );
 }

@@ -148,6 +148,7 @@ function Folder({
   const [controlId, setControlId] = useState<string | null>(null);
   const [visualsOpen, setVisualsOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [searchFocus, setSearchFocus] = useState(false);
   const [importOpen, setImportOpen] = useState(() => {
     try {
@@ -334,9 +335,16 @@ function Folder({
     />
   );
 
+  useEffect(() => {
+    const open = () => setDetailsOpen(true);
+    window.addEventListener('ffh-details', open);
+    return () => window.removeEventListener('ffh-details', open);
+  }, []);
+
   return (
     <ArLaunchProvider onOpen={openAr}>
     <div className="map-shell">
+      <div id="map-status" />
       <div className="map-page">
       <div className={native3d || mode === 'ground' ? 'project-stage map-bleed scene-3d' : 'project-stage map-bleed'}>
       {mode === 'ground' ? (
@@ -523,7 +531,9 @@ function Folder({
         </div>
         <ArcosNotes layers={prefs.arcos} />
       </MapOptionsSheet>
-      <section className="map-dossier">
+      <div id="map-dock" />
+      <section className={detailsOpen ? 'map-dossier open' : 'map-dossier'}>
+      <button type="button" className="btn" onClick={() => setDetailsOpen(false)}>Close</button>
       <a className="back" href="#/">
         Home
       </a>

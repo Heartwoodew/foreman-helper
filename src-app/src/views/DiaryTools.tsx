@@ -392,7 +392,7 @@ export function DiaryTools({
   );
 
   return (
-    <div className="stack">
+    <div className={part === 'rest' ? 'stack work-rest' : 'stack'}>
       {part === 'rest' ? null : forms}
       {part === 'forms' ? null : rest}
       {hint ? <p className="callout">{hint}</p> : null}

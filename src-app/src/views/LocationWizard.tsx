@@ -22,7 +22,7 @@ import {
 import { baseSummary } from '../lib/tasklog.ts';
 import { useRover } from '../rover-context.tsx';
 
-const TITLES = ['Trimble feed', 'First point', 'True heading', 'Compass', 'Summary'] as const;
+const TITLES = ['Feed', 'Point', 'Walk', 'Compass', 'Done'] as const;
 
 export function LocationWizard() {
   const pose = useHeading();
@@ -169,15 +169,16 @@ export function LocationWizard() {
               <span>{fix.localE == null ? 'No coordinates yet' : `E ${fix.localE.toFixed(3)}  N ${fix.localN?.toFixed(3)}`}</span>
               <span>{fix.rl == null ? 'RL —' : `RL ${fix.rl.toFixed(3)}`}</span>
             </div>
-            {warning ? <p className="callout warn">{warning}</p> : <p>The SPS985 feed is tight enough to calibrate.</p>}
-            <div className="stack">
+            {warning ? <p className="callout warn">{warning}</p> : <p>Feed is ready.</p>}
+            <details>
+              <summary>Info</summary>
               {baseSummary(siteJob).map((line) => (
-                <p key={line} className="fine">{line}</p>
+                <p key={line}>{line}</p>
               ))}
-            </div>
-            <p className="fine">On the Blackview, Trimble Mobile Manager has to be the mock location app. The browser then sees the rover instead of the phone GPS.</p>
+              <p>On the Blackview, Trimble Mobile Manager has to be the mock location app.</p>
+            </details>
             <label className="btn">
-              Import Trimble task log
+              Import
               <input
                 className="file-hidden"
                 type="file"
@@ -197,7 +198,7 @@ export function LocationWizard() {
         ) : null}
         {draft.step === 1 ? (
           <div className="stack">
-            <p>Stand on a pit or survey mark, pick it, then confirm. The phone stores where the rover says you are.</p>
+            <p>Stand on a pit, then pick it.</p>
             <label className="field">
               <span>Find a point</span>
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pit number" />
@@ -211,15 +212,13 @@ export function LocationWizard() {
             </div>
             {gap != null ? <p className="fine">Rover is {gap.toFixed(1)} m from that point.</p> : null}
             <button type="button" className="btn" onClick={confirmHere}>
-              No pit here — use where I’m standing
+              Use here
             </button>
           </div>
         ) : null}
         {draft.step === 2 ? (
           <div className="stack">
-            <p>
-              Walk to a second known point, or walk at least 5 m in a straight line. First point: {draft.pointA?.label ?? 'not set'}.
-            </p>
+            <p>Walk to a second pit, or 5 m straight. First: {draft.pointA?.label ?? 'not set'}.</p>
             {draft.pointA?.id !== 'stood' ? (
               <>
                 <label className="field">
@@ -236,20 +235,20 @@ export function LocationWizard() {
               </>
             ) : null}
             <button type="button" className="btn" onClick={() => confirmWalk(true)}>
-              I walked 5 m straight
+              Walked 5 m
             </button>
           </div>
         ) : null}
         {draft.step === 3 ? (
           <div className="stack">
-            <p>Hold the phone level and point the top of the phone the way you walked. This saves the compass correction so the heading stays right when you stand still.</p>
+            <p>Hold the phone level, top pointing the way you walked.</p>
             <div className={`live-fix${pose.compass != null && pose.level ? ' ok' : ''}`}>
               <strong>{pose.compass == null ? 'No compass yet' : pose.level ? 'Phone looks level' : 'Level the phone'}</strong>
               <span>True heading {draft.bearing == null ? '—' : `${draft.bearing.toFixed(0)}°`}</span>
               <span>Compass {pose.compass == null ? '—' : `${pose.compass.toFixed(0)}°`}</span>
             </div>
             <button type="button" className="btn primary" onClick={() => void saveCompass()}>
-              Save compass correction
+              Save
             </button>
           </div>
         ) : null}
