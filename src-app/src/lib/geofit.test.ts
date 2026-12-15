@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { locatedStructures } from './corrections.ts';
-import { applyAcceptedFits, applyPlanTransform, helmert, proposePlanFits } from './geofit.ts';
+import { applyAcceptedFits, applyPlanTransform, helmert, proposePlanFits, structuresOnGround } from './geofit.ts';
 import { GREENBANK_PROJECT_ID } from './projects.ts';
 import { surveyBook } from './survey.ts';
 import type { PhotoFix, PhotoMeta } from './state.ts';
@@ -36,24 +36,32 @@ describe('plan fit from photo GPS', () => {
     expect(Math.abs(moved.n)).toBeLessThan(0.05);
   });
 
-  it('keeps the drawn network on the plan when the setout length disagrees', () => {
+  it('draws the network on the ground fit without a saved accept, and does not apply that fit twice', () => {
     const book = surveyBook();
     const from = book.structures.find((row) => row.id === '1/1J');
     const to = book.structures.find((row) => row.id === '2/1J');
     expect(from).toMatchObject({ e: 8706.186, n: 32247.782 });
     expect(to).toMatchObject({ e: 8686.444, n: 32264.551 });
-    const span = Math.hypot(from!.e! - to!.e!, from!.n! - to!.n!);
-    expect(span).toBeCloseTo(25.9, 0);
+    expect(Math.hypot(from!.e! - to!.e!, from!.n! - to!.n!)).toBeCloseTo(25.9, 0);
     const [fit] = proposePlanFits({}, GREENBANK_PROJECT_ID);
     expect(fit?.drawing).toBe('stormwater-layout');
-    expect(fit?.ready).toBe(false);
-    expect(fit?.transform).toBeNull();
-    expect(fit?.note).toMatch(/already drawn/);
+    expect(fit?.ready).toBe(true);
+    expect(fit?.transform?.rotation).toBeCloseTo(30.4, 0);
+    expect(fit?.transform?.scale).toBe(1);
     const drawn = locatedStructures(book.structures);
-    const preview = applyAcceptedFits(drawn, book.structures, {});
-    const pit = preview.find((row) => row.id === '14/1A');
+    const placed = structuresOnGround(drawn, book.structures, {}, [fit!]);
+    const pit = placed.find((row) => row.id === '14/1A');
     const was = drawn.find((row) => row.id === '14/1A');
-    expect(Math.hypot((pit?.e ?? 0) - (was?.e ?? 0), (pit?.n ?? 0) - (was?.n ?? 0))).toBeLessThan(0.05);
+    const shift = Math.hypot((pit?.e ?? 0) - (was?.e ?? 0), (pit?.n ?? 0) - (was?.n ?? 0));
+    expect(shift).toBeGreaterThan(50);
+    const again = structuresOnGround(placed, book.structures, { 'stormwater-layout': fit!.transform! }, [fit!]);
+    expect(again.find((row) => row.id === '14/1A')?.e).toBeCloseTo(pit?.e ?? 0, 3);
+    expect(again.find((row) => row.id === '14/1A')?.n).toBeCloseTo(pit?.n ?? 0, 3);
+    const one = placed.find((row) => row.id === '1/1J');
+    const two = placed.find((row) => row.id === '2/1J');
+    expect(one).toMatchObject({ e: 8706.8, n: 32282.6 });
+    expect(two?.n).toBeCloseTo(32285.5, 1);
+    expect(Math.hypot((one?.e ?? 0) - (two?.e ?? 0), (one?.n ?? 0) - (two?.n ?? 0))).toBeCloseTo(16.8, 0);
     expect(book.structures.find((row) => row.id === '1/1J')?.n).toBeCloseTo(32247.782, 3);
   });
 
@@ -61,7 +69,7 @@ describe('plan fit from photo GPS', () => {
     const book = surveyBook();
     const drawn = locatedStructures(book.structures);
     const shift = { tx: 10, ty: 0, rotation: 0, scale: 1 };
-    const moved = applyAcceptedFits(drawn, book.structures, { 'stormwater-layout': shift }, { '1/1D': { e: '8600' } });
+    const moved = applyAcceptedFits(drawn, book.structures, { 'stormwater-layout': shift }, { '1/1D': { e: '8600' } }, 'drawn');
     expect(moved.find((row) => row.id === '1/1J')?.e).toBeCloseTo(8706.8, 1);
     expect(moved.find((row) => row.id === '1/1J')?.planFit).toBeUndefined();
     expect(moved.find((row) => row.id === '2/1J')?.n).toBeCloseTo(32285.5, 1);
@@ -95,8 +103,7 @@ describe('plan fit from photo GPS', () => {
     const photoPoint = fit?.points.find((point) => point.id === 'photo:shot');
     expect(photoPoint?.outlier).toBe(true);
     expect(photoPoint?.used).toBe(false);
-    expect(fit?.ready).toBe(false);
-    expect(fit?.transform).toBeNull();
+    expect(fit?.ready).toBe(true);
     expect(fit?.points.filter((point) => point.used).map((point) => point.pitId).sort()).toEqual(['1/1J', '2/1J']);
   });
 

@@ -79,4 +79,85 @@ describe('photo pins', () => {
     const blank = pinsForPhotos([{ id: 'shot-2', meta: { ...meta, geoSource: 'none', fix: undefined, latitude: undefined, longitude: undefined } }], structures, pipes);
     expect(blank).toEqual([]);
   });
+
+  it('keeps a GPS pin on its lat/lon when the stored grid point is the old setout', () => {
+    const wgs = localToWgs(8706.8, 32282.6);
+    const meta: PhotoMeta = {
+      takenAt: '2026-12-14T00:00:00.000Z',
+      timeSource: 'exif',
+      latitude: wgs.latitude,
+      longitude: wgs.longitude,
+      geoSource: 'exif',
+      projectId: 'greenbank',
+      projectName: 'Teviot',
+      logId: 'diary',
+      entryId: 'today',
+      entryLabel: 'Daily diary',
+      kind: 'work',
+      area: '',
+      stampedId: '',
+      fix: { localE: 8706.186, localN: 32247.782, choice: 'auto', accuracy: 5 },
+    };
+    const structures = [
+      { id: '1/1J', line: '1J', type: 'Field inlet', size: '', e: 8706.8, n: 32282.6, surface: null, invert: null, chainage: 0, source: 'OPW-C-432', verified: true },
+    ];
+    const pins = pinsForPhotos([{ id: 'shot', meta }], structures, []);
+    expect(pins[0]?.gps).toBe(true);
+    expect(pins[0]?.offsite).toBe(false);
+    expect(pins[0]?.n).toBeCloseTo(32282.6, 0);
+    expect(pins[0]?.n).not.toBeCloseTo(32247.782, 0);
+  });
+
+  it('sits a tagged pin with no GPS on the fitted pit', () => {
+    const meta: PhotoMeta = {
+      takenAt: '2026-12-14T00:00:00.000Z',
+      timeSource: 'added',
+      geoSource: 'device',
+      projectId: 'greenbank',
+      projectName: 'Teviot',
+      logId: 'diary',
+      entryId: 'today',
+      entryLabel: 'Daily diary',
+      kind: 'work',
+      area: '',
+      stampedId: '',
+      fix: { localE: 8706.186, localN: 32247.782, choice: 'confirmed', confirmed: { kind: 'pit', pitId: '1/1J' } },
+    };
+    const structures = [
+      { id: '1/1J', line: '1J', type: 'Field inlet', size: '', e: 8706.8, n: 32282.6, surface: null, invert: null, chainage: 0, source: 'OPW-C-432', verified: true },
+    ];
+    const pins = pinsForPhotos([{ id: 'shot', meta }], structures, []);
+    expect(pins[0]?.gps).toBe(false);
+    expect(pins[0]?.e).toBeCloseTo(8706.8, 1);
+    expect(pins[0]?.n).toBeCloseTo(32282.6, 1);
+    expect(pins[0]?.tag).toMatch(/1\/1J/);
+  });
+
+  it('flags a phone GPS point south of Anderson Dr and does not move it onto the pipes', () => {
+    const wgs = localToWgs(8700, 32100);
+    const meta: PhotoMeta = {
+      takenAt: '2026-12-14T00:00:00.000Z',
+      timeSource: 'exif',
+      latitude: wgs.latitude,
+      longitude: wgs.longitude,
+      geoSource: 'exif',
+      projectId: 'greenbank',
+      projectName: 'Teviot',
+      logId: 'diary',
+      entryId: 'today',
+      entryLabel: 'Daily diary',
+      kind: 'work',
+      area: '',
+      stampedId: '',
+      fix: photoFixFromReading({ latitude: wgs.latitude, longitude: wgs.longitude, accuracy: 13 }),
+    };
+    const structures = [
+      { id: '1/1J', line: '1J', type: 'Field inlet', size: '', e: 8706.8, n: 32282.6, surface: null, invert: null, chainage: 0, source: 'OPW-C-432', verified: true },
+    ];
+    const pins = pinsForPhotos([{ id: 'shot', meta }], structures, []);
+    expect(pins[0]?.offsite).toBe(true);
+    expect(pins[0]?.gps).toBe(true);
+    expect(pins[0]?.n).toBeCloseTo(32100, 0);
+    expect(pins[0]?.tag).toBe('');
+  });
 });

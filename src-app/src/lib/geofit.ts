@@ -1,5 +1,5 @@
 import controlsFile from '../../../data/plan-controls.json' with { type: 'json' };
-import { locatedStructures } from './corrections.ts';
+import { wgsToLocal } from './mga.ts';
 import { PHONE_ACCURACY_M, placeForPhoto } from './photolocate.ts';
 import { planMetres, setoutFarFromPlan, type PlanFlag } from './planframe.ts';
 import { GREENBANK_PROJECT_ID } from './projects.ts';
@@ -60,6 +60,14 @@ export type FlagShift = PlanFlag & { after: number; drawing: string };
 
 type Weighted = { x: number; y: number; X: number; Y: number; w: number };
 
+/** A photo's ground position. Lat/lon is reprojected with the live calibration. The stored local point is only a fallback. */
+export function photoGround(meta: PhotoMeta): { e: number; n: number } {
+  if (meta.latitude != null && meta.longitude != null && Number.isFinite(meta.latitude) && Number.isFinite(meta.longitude)) {
+    return wgsToLocal(meta.latitude, meta.longitude);
+  }
+  return { e: meta.fix?.localE ?? 0, n: meta.fix?.localN ?? 0 };
+}
+
 /** Stormwater long sections share one plan. Other networks keep their own sheet. */
 export function drawingOf(lineId: string, lines: SurveyLine[]): string {
   const group = lines.find((line) => line.id === lineId)?.group;
@@ -83,33 +91,30 @@ export function applyPlanTransform(transform: PlanTransform, e: number, n: numbe
 
 /**
  * Confirmed pit tags, plus the tower-tied 1/1J and 2/1J positions.
- * The from-side is where the pit is drawn (rectified plan, then a field correction).
- * The to-side is the photo or the field position.
+ * The from-side is the long-section setout. The to-side is the ground:
+ * a field point, or a photo's lat/lon through the site calibration.
  * Weight is 1 / accuracy². A phone that does not report accuracy is treated as ±4 m.
  *
- * The from-side is not the raw long-section setout. 1/1J and 2/1J are 25.9 m apart
- * on that setout and 16.8 m apart on the ground, so a rigid fit of the setout rotates
- * +30.4°. That swing put the dashed preview tens of metres south-west of the plan,
- * over Teviot Rd and toward Anderson Dr. The drawn pits are already on the plan.
+ * 1/1J and 2/1J are 25.9 m apart on the setout and 16.8 m apart on the ground,
+ * and the bearing between them is about 30° off. That is a setout mismatch, not
+ * a second calibration. The fit is how the whole network is drawn.
  */
 export function collectControlPoints(photoMeta: Record<string, PhotoMeta>, projectId: string): ControlPoint[] {
   if (projectId !== GREENBANK_PROJECT_ID) return [];
   const book = surveyBook();
   const byId = new Map(book.structures.map((row) => [row.id, row]));
-  const drawn = new Map(locatedStructures(book.structures).map((row) => [row.id, row]));
   const points: ControlPoint[] = [];
 
   for (const field of controls.points) {
     const row = byId.get(field.pitId);
-    const placed = drawn.get(field.pitId);
-    if (!row || !placed || placed.e == null || placed.n == null) continue;
+    if (!row || row.e == null || row.n == null) continue;
     const accuracy = controls.accuracy > 0 ? controls.accuracy : FIELD_CONTROL_ACCURACY_M;
     points.push({
       id: `field:${field.pitId}`,
       pitId: field.pitId,
       drawing: drawingOf(row.line, book.lines),
-      fromE: placed.e,
-      fromN: placed.n,
+      fromE: row.e,
+      fromN: row.n,
       toE: field.e,
       toN: field.n,
       accuracy,
@@ -121,20 +126,20 @@ export function collectControlPoints(photoMeta: Record<string, PhotoMeta>, proje
     if (meta.projectId !== projectId || !meta.fix || meta.geoSource === 'none') continue;
     if (meta.fix.choice !== 'confirmed' || meta.fix.confirmed?.kind !== 'pit' || !meta.fix.confirmed.pitId) continue;
     const row = byId.get(meta.fix.confirmed.pitId);
-    const placed = drawn.get(meta.fix.confirmed.pitId);
-    if (!row || !placed || placed.e == null || placed.n == null) continue;
+    if (!row || row.e == null || row.n == null) continue;
     const place = placeForPhoto(meta, book.structures, book.pipes);
     if (!place.match || place.match.kind !== 'pit' || place.match.pitId !== row.id) continue;
     const reported = meta.fix.accuracy;
     const accuracy = reported != null && reported > 0 ? reported : PHONE_ACCURACY_M;
+    const ground = photoGround(meta);
     points.push({
       id: `photo:${photoId}`,
       pitId: row.id,
       drawing: drawingOf(row.line, book.lines),
-      fromE: placed.e,
-      fromN: placed.n,
-      toE: meta.fix.localE,
-      toN: meta.fix.localN,
+      fromE: row.e,
+      fromN: row.n,
+      toE: ground.e,
+      toN: ground.n,
       accuracy,
       kind: 'photo',
     });
@@ -168,6 +173,7 @@ export function applyAcceptedFits(
   book: StructureRow[],
   fits: Record<string, PlanTransform>,
   edits?: Record<string, Record<string, string>>,
+  from: 'setout' | 'drawn' = 'setout',
 ): StructureRow[] {
   if (Object.keys(fits).length === 0) return drawn;
   const survey = new Map(book.map((row) => [row.id, row]));
@@ -176,14 +182,46 @@ export function applyAcceptedFits(
     if (row.correction) return row;
     const edited = edits?.[row.id];
     if (edited && ('e' in edited || 'n' in edited)) return row;
+    if (from === 'drawn' && row.planFit) return row;
     const source = survey.get(row.id);
-    if (!source || row.e == null || row.n == null) return row;
+    const originE = from === 'setout' ? source?.e : row.e;
+    const originN = from === 'setout' ? source?.n : row.n;
+    if (!source || originE == null || originN == null) return row;
     const transform = fits[drawingOf(source.line, lines)];
     if (!transform) return row;
-    const moved = applyPlanTransform(transform, row.e, row.n);
-    if (Math.hypot(moved.e - row.e, moved.n - row.n) < 0.05) return row;
+    const moved = applyPlanTransform(transform, originE, originN);
+    if (Math.hypot(moved.e - originE, moved.n - originN) < 0.05) return row;
     return { ...row, e: moved.e, n: moved.n, planFit: { note: PLAN_FIT_NOTE } };
   });
+}
+
+/** True when this transform was solved from the long-section setout, not from coordinates that were already corrected. */
+export function fitActsOnSetout(transform: PlanTransform, book: StructureRow[]): boolean {
+  const row = book.find((item) => item.id === '1/1J');
+  const field = controls.points.find((item) => item.pitId === '1/1J');
+  if (!row || row.e == null || row.n == null || !field) return false;
+  const moved = applyPlanTransform(transform, row.e, row.n);
+  return Math.hypot(moved.e - field.e, moved.n - field.n) < 12;
+}
+
+/**
+ * One fit, applied once, from the setout.
+ * A saved fit replaces the seeded one. It is not applied on top of it.
+ * A saved fit that was solved on the already-drawn coordinates is applied to those coordinates only.
+ */
+export function structuresOnGround(
+  drawn: StructureRow[],
+  book: StructureRow[],
+  accepted: Record<string, PlanTransform>,
+  proposal: DrawingFit[],
+  edits?: Record<string, Record<string, string>>,
+): StructureRow[] {
+  const seeded = readyTransforms(proposal);
+  const drawing = Object.keys({ ...seeded, ...accepted })[0];
+  const saved = drawing ? accepted[drawing] : undefined;
+  if (!saved) return applyAcceptedFits(drawn, book, seeded, edits, 'setout');
+  if (fitActsOnSetout(saved, book)) return applyAcceptedFits(drawn, book, { [drawing as string]: saved }, edits, 'setout');
+  return applyAcceptedFits(drawn, book, { [drawing as string]: saved }, edits, 'drawn');
 }
 
 /** How far each flagged pit sits from the plan pixel, before the fit and after it. */

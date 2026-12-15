@@ -35,11 +35,11 @@ function fieldHelperServiceWorker(): Plugin {
         // only downloads it when the 3D map is opened. The fetch handler still stores it after that.
         .filter((file) => !skipPrecache(file));
       const assets = Array.from(new Set(['./index.html', ...relative]));
-      // Revision 16 is the diary sheet and back arrows. Installed copies drop
-      // field-helper-r15-* and anything older when this name changes.
+      // Revision 17 is the diary sheet plus the ground plan fit. Installed copies drop
+      // field-helper-r16-* and field-helper-r16b-* and anything older when this name changes.
       // Job .glb files stay out of this list and are stored the first time that view opens.
       // Install bypasses the HTTP cache so the old layout cannot be stored again.
-      const cacheRevision = 16;
+      const cacheRevision = 17;
       const cache = `field-helper-r${cacheRevision}-${Date.now().toString(36)}`;
       const source = `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(assets)};

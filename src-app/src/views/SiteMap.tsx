@@ -24,7 +24,7 @@ import {
   type WorkBox,
 } from '../lib/survey.ts';
 
-export type MapPin = { id: string; e: number; n: number; photoId: string; tag?: string };
+export type MapPin = { id: string; e: number; n: number; photoId: string; tag?: string; offsite?: boolean };
 
 type View = { minE: number; minN: number; w: number; h: number };
 
@@ -336,6 +336,10 @@ export function SiteMap({
         11,
       )
     : [];
+  const pinPlaces = layoutLabels(
+    pins.map((pin) => ({ id: pin.id, x: pin.e / metresPerPx, y: -pin.n / metresPerPx, r: Math.max(10, 14) })),
+    12,
+  );
 
   function zoomBy(factor: number) {
     setView((prev) => {
@@ -492,16 +496,20 @@ export function SiteMap({
               </g>
             ))
           : null}
-        {visible('diary') || visible('photos') ? pins.map((pin) => (
-          <g key={pin.id} className="photo-pin" data-photo-id={pin.photoId}>
-            <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
-            {pin.tag ? (
-              <text x={pin.e + Math.max(2.4, view.w / 60)} y={-pin.n} fontSize={Math.max(11, 12) * metresPerPx}>
-                {pin.tag}
-              </text>
-            ) : null}
-          </g>
-        )) : null}
+        {visible('diary') || visible('photos') ? pins.map((pin) => {
+          const place = pinPlaces.find((item) => item.id === pin.id);
+          const labelText = pin.offsite ? 'Off site' : pin.tag;
+          return (
+            <g key={pin.id} className={pin.offsite ? 'photo-pin offsite' : 'photo-pin'} data-photo-id={pin.photoId}>
+              <circle cx={pin.e} cy={-pin.n} r={Math.max(2, view.w / 70)} />
+              {labelText && place?.shown ? (
+                <text x={pin.e + place.dx * metresPerPx} y={-pin.n + place.dy * metresPerPx} fontSize={Math.max(11, 12) * metresPerPx}>
+                  {labelText}
+                </text>
+              ) : null}
+            </g>
+          );
+        }) : null}
         {origin ? <RoverMark e={origin.e} n={origin.n} heading={pose.heading} accuracy={accuracyRadius(fix.accuracy)} metresPerPx={metresPerPx} /> : null}
         </g>
       </svg>
