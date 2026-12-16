@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent } from 'react';
 import { confirmAttendance, initialDeliveries, rosterKey, withAttendanceFields } from '../lib/dayroll.ts';
 import { DiaryFold } from './DiaryFold.tsx';
 import type { DayAttendance, DeliveryLine, LogRecord } from '../lib/state.ts';
@@ -23,9 +23,40 @@ export function DayRoll({
   const project = state.projects.find((item) => item.id === projectId) ?? state.projects[0];
   const attendance = draft.attendance ?? [];
   const deliveries = useMemo(() => initialDeliveries(draft), [draft]);
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<DayAttendance['kind']>('crew');
+  const [crewName, setCrewName] = useState('');
+  const [plantName, setPlantName] = useState('');
+  const [info, setInfo] = useState(false);
+  const infoRef = useRef<HTMLDivElement | null>(null);
   const predicted = attendance.some((row) => row.predicted);
+
+  useEffect(() => {
+    if (!info) return;
+    function close(event: PointerEvent) {
+      if (!infoRef.current?.contains(event.target as Node)) setInfo(false);
+    }
+    function hideForField(event: FocusEvent) {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.matches('input, textarea')) setInfo(false);
+    }
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('focusin', hideForField);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('focusin', hideForField);
+    };
+  }, [info]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    function lift() {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !active.closest('.diary-people-block')) return;
+      active.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+    viewport.addEventListener('resize', lift);
+    return () => viewport.removeEventListener('resize', lift);
+  }, []);
 
   function commit(next: LogRecord, when: 'text' | 'now' = 'now') {
     setDraft(withAttendanceFields({ ...next, deliveryLines: next.deliveryLines ?? deliveries }), when);
@@ -55,8 +86,8 @@ export function DayRoll({
     }));
   }
 
-  function addPerson() {
-    const clean = name.trim();
+  function addPerson(kind: DayAttendance['kind'], raw: string) {
+    const clean = raw.trim();
     if (!clean) return;
     const id = crypto.randomUUID();
     onGuardPerson?.({ id, name: clean, kind, onSite: true, hours: '', notes: '' }, false);
@@ -65,7 +96,8 @@ export function DayRoll({
       ? attendance.map((row) => (rosterKey(row.kind, row.name) === rosterKey(kind, clean) ? { ...row, onSite: true, predicted: undefined } : row))
       : [...attendance, { id, name: clean, kind, onSite: true, hours: '', notes: '' }];
     patchAttendance(rows);
-    setName('');
+    if (kind === 'crew') setCrewName('');
+    else setPlantName('');
   }
 
   function dropFromRoster(row: DayAttendance) {
@@ -94,43 +126,60 @@ export function DayRoll({
 
   const crew = attendance.filter((row) => row.kind === 'crew');
   const plant = attendance.filter((row) => row.kind === 'plant');
+  const present = attendance.map((row) => rosterKey(row.kind, row.name)).join('\n');
+  const picks = useMemo(() => {
+    const onDay = new Set(present.split('\n').filter(Boolean));
+    const rows = new Map<string, { id: string; name: string; kind: DayAttendance['kind'] }>();
+    for (const member of state.crew) rows.set(rosterKey('crew', member.name), { id: member.id, name: member.name, kind: 'crew' });
+    for (const entry of project?.roster ?? []) rows.set(rosterKey(entry.kind, entry.name), entry);
+    return [...rows.values()].filter((row) => row.name.trim() && !onDay.has(rosterKey(row.kind, row.name)));
+  }, [present, project?.roster, state.crew]);
 
   const deliveryText = deliveries.some((line) => line.text.trim());
 
   return (
     <section className="diary-people-block">
-      <div className="row">
-        <p className="diary-label">Crew and machines</p>
-        {predicted ? (
-          <button
-            type="button"
-            className="btn small"
-            onClick={() => {
-              for (const row of attendance) onGuardPerson?.(row, false);
-              patchAttendance(confirmAttendance(attendance));
-            }}
-          >
-            Confirm all
+      <div ref={infoRef}>
+        <div className="row">
+          <p className="diary-label">Crew and machines</p>
+          <button type="button" className="info-dot" aria-expanded={info} aria-label="About crew and machines" onClick={() => setInfo((open) => !open)}>
+            i
           </button>
-        ) : null}
-      </div>
-      {predicted ? <p className="fine">Predicted names stay out of the hours until you confirm them or the form fills them.</p> : null}
-      <RollList title="Crew" rows={crew} filled={filled} onChange={changeRow} onDrop={dropFromRoster} />
-      <RollList title="Machines" rows={plant} filled={filled} onChange={changeRow} onDrop={dropFromRoster} />
-      <div className="row roster-add">
-        <input aria-label="New name" value={name} placeholder="Add a name" onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addPerson(); } }} />
-        <div className="seg" role="group" aria-label="Crew or machine">
-          <button type="button" aria-checked={kind === 'crew'} onClick={() => setKind('crew')}>
-            Crew
-          </button>
-          <button type="button" aria-checked={kind === 'plant'} onClick={() => setKind('plant')}>
-            Machine
-          </button>
+          {predicted ? (
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                for (const row of attendance) onGuardPerson?.(row, false);
+                patchAttendance(confirmAttendance(attendance));
+              }}
+            >
+              Confirm all
+            </button>
+          ) : null}
         </div>
-        <button type="button" className="btn small" onClick={addPerson}>
-          Add
-        </button>
+        {info ? <p className="info-note">Predicted names stay out of the hours until you confirm them.</p> : null}
       </div>
+      <NameField
+        label="Crew"
+        kind="crew"
+        value={crewName}
+        picks={picks.filter((row) => row.kind === 'crew')}
+        onChange={setCrewName}
+        onAdd={() => addPerson('crew', crewName)}
+        onPick={(entry) => addPerson('crew', entry.name)}
+      />
+      {crew.length > 0 ? <RollList title="Crew on site" rows={crew} filled={filled} onChange={changeRow} onDrop={dropFromRoster} /> : null}
+      <NameField
+        label="Machines"
+        kind="plant"
+        value={plantName}
+        picks={picks.filter((row) => row.kind === 'plant')}
+        onChange={setPlantName}
+        onAdd={() => addPerson('plant', plantName)}
+        onPick={(entry) => addPerson('plant', entry.name)}
+      />
+      {plant.length > 0 ? <RollList title="Machines on site" rows={plant} filled={filled} onChange={changeRow} onDrop={dropFromRoster} /> : null}
       <DiaryFold title="Deliveries" startOpen={deliveryText}>
         {deliveries.map((line) => (
           <div key={line.id} className="row">
@@ -167,6 +216,69 @@ export function DayRoll({
         </button>
       </DiaryFold>
     </section>
+  );
+}
+
+function liftField(event: ReactFocusEvent<HTMLInputElement>) {
+  const field = event.currentTarget;
+  requestAnimationFrame(() => field.scrollIntoView({ block: 'center', inline: 'nearest' }));
+}
+
+function NameField({
+  label,
+  kind,
+  value,
+  picks,
+  onChange,
+  onAdd,
+  onPick,
+}: {
+  label: string;
+  kind: DayAttendance['kind'];
+  value: string;
+  picks: { id: string; name: string }[];
+  onChange: (value: string) => void;
+  onAdd: () => void;
+  onPick: (entry: { id: string; name: string }) => void;
+}) {
+  const inputLabel = kind === 'crew' ? 'Crew name' : 'Machine name';
+  return (
+    <div className="name-entry">
+      <label className="diary-label" htmlFor={`add-${kind}`}>{label}</label>
+      <div className="roster-add">
+        <input
+          id={`add-${kind}`}
+          aria-label={inputLabel}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="words"
+          spellCheck={false}
+          enterKeyHint="done"
+          placeholder={kind === 'crew' ? 'Name' : 'Machine'}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={liftField}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              onAdd();
+            }
+          }}
+        />
+        <button type="button" className="btn small" onClick={onAdd}>
+          Add
+        </button>
+      </div>
+      {picks.length > 0 ? (
+        <div className="pick-row">
+          {picks.map((entry) => (
+            <button key={entry.id} type="button" className="pick-chip" onClick={() => onPick(entry)}>
+              {entry.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -235,13 +347,9 @@ function RosterRow({
         <span className="roster-name" onPointerDown={startHold} onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold}>
           <span className="roster-label">{row.name}</span>
         </span>
-        {row.predicted ? <span className="pill due roster-chip">Predicted</span> : null}
-        {row.fromPrestart ? <span className="pill ok roster-chip">From prestart</span> : null}
-        {row.check ? (
-          <span className="pill due roster-chip" title="Not on the crew or plant list">
-            Check
-          </span>
-        ) : null}
+        {row.predicted ? <span className="roster-status">Predicted</span> : null}
+        {row.fromPrestart ? <span className="roster-status">Prestart</span> : null}
+        {row.check ? <span className="roster-status">Check</span> : null}
       </label>
       <input
         className="roster-hours"

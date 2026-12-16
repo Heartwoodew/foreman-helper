@@ -417,7 +417,7 @@ function Editor({
     };
   }, [autosave]);
 
-  async function addPhotos(list: FileList | null) {
+  async function addPhotos(list: FileList | File[] | null) {
     if (!list || list.length === 0) return;
     setBusy(true);
     setError('');

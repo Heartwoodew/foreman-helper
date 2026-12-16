@@ -29,6 +29,8 @@ export function FirstRun() {
 
   useEffect(() => {
     const show = () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.matches('input, textarea, select')) return;
       setStep(0);
       setOpen(true);
     };
