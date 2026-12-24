@@ -68,8 +68,8 @@ export function Logs({
 
 function LogIndex() {
   return (
-    <div className="stack">
-      <div>
+    <div className="stack log-index">
+      <div className="page-intro">
         <p className="kicker">Records</p>
         <h1>Daily logs</h1>
         <p>Tick them off, date them, add a note and a photo. Entries stay on this phone, under the project selected here. Export, print and the log email cover that project only.</p>
@@ -190,7 +190,7 @@ function LogBook({
   return (
     <div className="stack">
       <a className="back" href="#/logs">All logs</a>
-      <div>
+      <div className="page-intro">
         <p className="kicker">Log</p>
         <h1>{config.title}</h1>
         <p>{config.blurb}</p>

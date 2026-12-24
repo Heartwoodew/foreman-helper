@@ -56,7 +56,7 @@ export function ProjectGallery({
       <a className="back" href="#/project">
         Project
       </a>
-      <header>
+      <header className="page-intro">
         <p className="kicker">Project</p>
         <h1>Photo gallery</h1>
         <p>Newest day first, then the work area or pit. These stay on this phone.</p>
@@ -95,7 +95,12 @@ export function ProjectGallery({
           </button>
         ))}
       </div>
-      {days.length === 0 ? <p className="card">No photos yet: <a href="#/logs/diary/photo">Add photo</a></p> : null}
+      {days.length === 0 ? (
+        <div className="card empty-photos">
+          <p>No photos yet</p>
+          <a className="btn primary" href="#/logs/diary/photo">Add photo</a>
+        </div>
+      ) : null}
       {days.map((day) => (
         <section key={day.date} className="stack">
           <h2>{formatLogDate(day.date)}</h2>

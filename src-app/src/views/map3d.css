@@ -45,7 +45,7 @@
 .job-map-tools { align-items: flex-end; }
 .job-map-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .job-map-chip, .job-map-layers summary, .job-map-slider {
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
@@ -74,18 +74,31 @@
 .job-map-panel {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 8px);
-  width: min(280px, 70vw);
+  top: calc(100% + 8px);
+  bottom: auto;
+  width: min(260px, calc(100vw - 28px));
+  max-height: min(62vh, 420px);
+  overflow: auto;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  z-index: 4;
 }
 .job-map-panel label, .job-map-slider {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 44px;
   font-weight: 650;
+}
+.job-map-panel input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
 }
 .job-map-slider { padding: 8px 12px; }
 .job-map-slider input { width: min(180px, 36vw); }

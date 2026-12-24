@@ -293,16 +293,23 @@ export function mountJobMap(
     wake();
   }
 
+  function workBox() {
+    const box = new THREE.Box3();
+    for (const object of pickables) box.expandByObject(object);
+    if (box.isEmpty()) box.setFromObject(generated);
+    return box;
+  }
+
   function frameContent() {
-    const box = new THREE.Box3().setFromObject(generated);
+    const box = workBox();
     if (box.isEmpty()) return;
     const centre = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const span = Math.max(size.x, size.y, size.z, 8);
+    const span = Math.max(size.x, size.z, 12);
     controls.target.copy(centre);
-    camera.position.set(centre.x + span * 0.7, centre.y + span * 0.55, centre.z + span * 0.85);
+    camera.position.set(centre.x + span * 0.42, centre.y + span * 0.38, centre.z + span * 0.52);
     camera.near = Math.max(0.05, span / 800);
-    camera.far = span * 40;
+    camera.far = Math.max(span * 40, 800);
     camera.updateProjectionMatrix();
     controls.update();
   }
@@ -481,17 +488,20 @@ export function mountJobMap(
       wake();
     },
     reset() {
-      const target = modelRoot ?? generated;
-      const box = new THREE.Box3().setFromObject(target);
-      if (!box.isEmpty()) {
-        const centre = box.getCenter(new THREE.Vector3());
-        const span = Math.max(box.getSize(new THREE.Vector3()).length(), 12);
-        controls.target.copy(centre);
-        camera.position.set(centre.x + span * 0.45, centre.y + span * 0.32, centre.z + span * 0.55);
-        camera.near = Math.max(0.05, span / 800);
-        camera.far = span * 40;
-        camera.updateProjectionMatrix();
-        controls.update();
+      if (modelRoot) {
+        const box = new THREE.Box3().setFromObject(modelRoot);
+        if (!box.isEmpty()) {
+          const centre = box.getCenter(new THREE.Vector3());
+          const span = Math.max(box.getSize(new THREE.Vector3()).length(), 12);
+          controls.target.copy(centre);
+          camera.position.set(centre.x + span * 0.38, centre.y + span * 0.28, centre.z + span * 0.46);
+          camera.near = Math.max(0.05, span / 800);
+          camera.far = span * 40;
+          camera.updateProjectionMatrix();
+          controls.update();
+        }
+      } else {
+        frameContent();
       }
       wake();
     },

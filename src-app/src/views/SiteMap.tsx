@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CUTFILL_BASE, RENDER_BASE, renderBaseSvg } from '../lib/renderbase.ts';
 import { ArcosSvg } from './ArcosMap.tsx';
 import { frameImageSvg, labelsAtThisZoom, layoutLabels, pitScreenSize, siteRing } from '../lib/planframe.ts';
@@ -30,6 +30,26 @@ type View = { minE: number; minN: number; w: number; h: number };
 
 function viewFrom(bounds: Bounds): View {
   return { minE: bounds.minE, minN: bounds.minN, w: bounds.maxE - bounds.minE, h: bounds.maxN - bounds.minN };
+}
+
+/** Match the site box to the frame so the drawing fills a tall phone or a wide desktop. */
+function fitView(bounds: Bounds, width: number, height: number): View {
+  const base = viewFrom(bounds);
+  if (width < 8 || height < 8 || base.w <= 0 || base.h <= 0) return base;
+  const frame = width / height;
+  const current = base.w / base.h;
+  if (Math.abs(frame - current) < 0.01) return base;
+  if (current > frame) {
+    const w = base.h * frame;
+    return { minE: base.minE + (base.w - w) / 2, minN: base.minN, w, h: base.h };
+  }
+  const h = base.w / frame;
+  return { minE: base.minE, minN: base.minN + (base.h - h) / 2, w: base.w, h };
+}
+
+function sameView(a: View | null, b: View | null): boolean {
+  if (!a || !b) return a === b;
+  return Math.abs(a.minE - b.minE) < 0.05 && Math.abs(a.minN - b.minN) < 0.05 && Math.abs(a.w - b.w) < 0.05 && Math.abs(a.h - b.h) < 0.05;
 }
 
 export function SiteMap({
@@ -111,10 +131,11 @@ export function SiteMap({
   /** The other side of a GPS plan fit: fitted positions, or the positions before an accepted fit. */
   ghosts?: { id: string; e: number; n: number }[];
 }) {
-  const bounds = surveyBounds(structures);
+  const bounds = useMemo(() => surveyBounds(structures), [structures]);
   const [view, setView] = useState<View | null>(bounds ? viewFrom(bounds) : null);
   const [tool, setTool] = useState<'move' | 'box'>('move');
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const fittedRef = useRef<View | null>(null);
   const { fix } = useRover();
   const pose = useHeading();
   const viewRef = useRef(view);
@@ -141,6 +162,26 @@ export function SiteMap({
   useEffect(() => {
     if (!view && bounds) setView(viewFrom(bounds));
   }, [bounds, view]);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !bounds) return;
+    const apply = () => {
+      const rect = svg.getBoundingClientRect();
+      const next = fitView(bounds, rect.width, rect.height);
+      setView((prev) => {
+        if (!prev || sameView(prev, fittedRef.current) || sameView(prev, viewFrom(bounds))) {
+          fittedRef.current = next;
+          return sameView(prev, next) ? prev : next;
+        }
+        return prev;
+      });
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [bounds]);
 
   useEffect(() => {
     if (!pose.follow || fix.localE == null || fix.localN == null) return;
@@ -352,7 +393,11 @@ export function SiteMap({
     });
   }
   function resetView() {
-    if (bounds) setView(viewFrom(bounds));
+    if (!bounds) return;
+    const rect = svgRef.current?.getBoundingClientRect();
+    const next = fitView(bounds, rect?.width ?? 0, rect?.height ?? 0);
+    fittedRef.current = next;
+    setView(next);
   }
   function locate() {
     pose.setFollow(true);
@@ -516,7 +561,7 @@ export function SiteMap({
       <PoseChrome />
       {mode === 'browse' ? null : (
         <div className="row map-tools">
-          <button type="button" className="btn small" onClick={() => setView(viewFrom(bounds))}>
+          <button type="button" className="btn small" onClick={resetView}>
             Whole site
           </button>
           <button type="button" className={`btn small ${tool === 'box' ? 'primary' : ''}`} onClick={() => setTool(tool === 'box' ? 'move' : 'box')}>

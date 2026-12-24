@@ -46,8 +46,8 @@ export function Calcs({ calcId }: { calcId: string | null }) {
   const calc = CALCS.find((item) => item.id === calcId);
   if (!calc) {
     return (
-      <div className="stack">
-        <div>
+      <div className="stack calc-index">
+        <div className="page-intro">
           <p className="kicker">Calculators</p>
           <h1>Field maths</h1>
           <p>Metric units. Every result is a check, not a design. The project specification and the ITP win if they disagree.</p>
