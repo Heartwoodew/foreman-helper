@@ -223,8 +223,8 @@
 .ar-fallback {
   position: absolute;
   left: 12px;
-  right: 72px;
-  top: 64px;
+  right: 12px;
+  top: 118px;
   z-index: 12;
   pointer-events: auto;
 }

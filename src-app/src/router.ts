@@ -66,7 +66,8 @@ export function tabFor(route: Route): TabId {
   if (route.page === 'logs' && route.focus === 'work') return 'work';
   if (route.page === 'logs' && (route.today || route.log === 'diary')) return 'diary';
   if (route.page === 'project' && route.panel === 'photos') return 'photos';
-  if (route.page === 'project' || route.page === 'projects') return 'map';
+  if (route.page === 'projects') return 'home';
+  if (route.page === 'project') return 'map';
   return 'more';
 }
 
@@ -93,6 +94,7 @@ export function backHref(route: Route): string | null {
   if (route.page === 'contractors' && route.mode === 'jobs') return '#/more';
   if (route.page === 'crew' && route.id) return '#/crew';
   if (route.page === 'projects' && route.id) return '#/projects';
+  if (route.page === 'projects') return '#/';
   if (route.page === 'logs' && (route.focus === 'work' || route.today)) return '#/';
   if (route.page === 'project' && (route.panel === 'map' || route.panel === 'photos')) return '#/';
   if (route.page === 'more') return '#/';

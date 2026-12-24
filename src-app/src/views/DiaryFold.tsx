@@ -16,9 +16,11 @@ export function DiaryFold({
     if (startOpen) setOpen(true);
   }, [startOpen]);
   return (
-    <details id={id} className="diary-fold" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{title}</summary>
-      {children}
-    </details>
+    <section id={id} className={open ? 'diary-fold open' : 'diary-fold'}>
+      <button type="button" className="diary-fold-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        {title}
+      </button>
+      {open ? children : null}
+    </section>
   );
 }

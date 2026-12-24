@@ -95,8 +95,8 @@ export function Guide({ topicId }: { topicId: string | null }) {
 function GuideIndex({ query, setQuery }: { query: string; setQuery: (value: string) => void }) {
   const hits = searchContent(query);
   return (
-    <div className="stack">
-      <div>
+    <div className="stack guide-index">
+      <div className="page-intro">
         <p className="kicker">Guide</p>
         <h1>Five topics</h1>
         <p>Process, hold points, the usual stuff-ups, the records you own, and the questions a superintendent will ask.</p>

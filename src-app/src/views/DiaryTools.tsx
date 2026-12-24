@@ -361,7 +361,7 @@ export function DiaryTools({
           <input value={finder} placeholder="2/1A or 1/1B" onChange={(event) => setFinder(event.target.value)} />
         </label>
         {matches.length > 0 ? (
-          <div className="stack">
+          <div className="stack work-matches">
             {matches.map((item) => (
               <button
                 key={`${item.kind}-${item.id}`}

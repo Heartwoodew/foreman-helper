@@ -72,7 +72,7 @@ function ProjectList() {
       <a className="back" href="#/">
         Home
       </a>
-      <div>
+      <div className="page-intro">
         <p className="kicker">Sites</p>
         <h1>Projects</h1>
         <p>The header, the daily logs and the forecast follow the project on this phone. Archived projects stay here, with their records.</p>

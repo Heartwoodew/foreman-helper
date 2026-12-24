@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backHref, pageTitle, parseHash, retiredHash } from './router.ts';
+import { backHref, pageTitle, parseHash, retiredHash, tabFor } from './router.ts';
 
 describe('log routes', () => {
   it('opens today’s diary without treating it as the print view', () => {
@@ -26,11 +26,14 @@ describe('log routes', () => {
     expect(backHref(parseHash('#/logs/diary/work'))).toBe('#/');
     expect(backHref(parseHash('#/project/photos'))).toBe('#/');
     expect(backHref(parseHash('#/more'))).toBe('#/');
+    expect(backHref(parseHash('#/projects'))).toBe('#/');
     expect(backHref(parseHash('#/guide'))).toBe('#/more');
     expect(backHref(parseHash('#/guide/pipes'))).toBe('#/guide');
     expect(backHref(parseHash('#/calcs/grade'))).toBe('#/calcs');
     expect(backHref(parseHash('#/logs/prestart'))).toBe('#/logs');
     expect(pageTitle(parseHash('#/logs/diary/today'))).toBe('Diary');
     expect(pageTitle(parseHash('#/logs/diary/work'))).toBe('Work');
+    expect(tabFor(parseHash('#/projects'))).toBe('home');
+    expect(tabFor(parseHash('#/project'))).toBe('map');
   });
 });

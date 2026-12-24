@@ -30,7 +30,6 @@ export function LinePage({ lineId }: { lineId: string }) {
       <header>
         <p className="kicker">{detail.network}</p>
         <h1>{detail.name}</h1>
-        <p className="fine">Values left blank on the sheets are marked {UNKNOWN}. Nothing here is guessed.</p>
       </header>
       <section className="card stack">
         <h2>Line</h2>
@@ -189,9 +188,9 @@ function LongSection({ nodes }: { nodes: LineNode[] }) {
   const stations = profileStations(nodes);
   const placed = stations.filter((station) => station.distance != null);
   const levels = stations.flatMap((station) => [station.invert, station.surface].filter((value): value is number => value != null));
-  const width = 640;
-  const height = 220;
-  const pad = 36;
+  const width = Math.max(720, placed.length * 52);
+  const height = 292;
+  const pad = 78;
   if (placed.length < 2) {
     return <p className="fine">Not enough setout coordinates to draw this run. Pit levels are in the table.</p>;
   }
@@ -202,16 +201,30 @@ function LongSection({ nodes }: { nodes: LineNode[] }) {
   const yOf = (level: number) => pad + ((maxLevel - level) / (maxLevel - minLevel || 1)) * (height - pad * 2);
   const invertPoints = placed.filter((station) => station.invert != null);
   const surfacePoints = placed.filter((station) => station.surface != null);
+  let lastX = -Infinity;
+  let row = 0;
+  const labels = placed.map((station) => {
+    const x = xOf(station.distance as number);
+    row = x - lastX < 34 ? 1 - row : 0;
+    lastX = x;
+    return { station, x, y: pad - 12 - row * 16 };
+  });
   return (
-    <figure className="card">
-      <svg className="long-section" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Long section of the run">
+    <figure className="card long-section-card">
+      <svg className="long-section" viewBox={`0 0 ${width} ${height}`} style={{ minWidth: width }} role="img" aria-label="Long section of the run">
         <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} className="profile-axis" />
         {surfacePoints.length > 1 ? <polyline className="profile-surface" points={surfacePoints.map((station) => `${xOf(station.distance as number)},${yOf(station.surface as number)}`).join(' ')} /> : null}
         {invertPoints.length > 1 ? <polyline className="profile-invert" points={invertPoints.map((station) => `${xOf(station.distance as number)},${yOf(station.invert as number)}`).join(' ')} /> : null}
-        {placed.map((station) => (
+        {labels.map(({ station, x, y }) => (
           <g key={station.id}>
-            <line x1={xOf(station.distance as number)} y1={pad} x2={xOf(station.distance as number)} y2={height - pad} className="profile-pit" />
-            <text x={xOf(station.distance as number)} y={pad - 8} textAnchor="middle" className="profile-label">
+            <line x1={x} y1={pad} x2={x} y2={height - pad} className="profile-pit" />
+            <text
+              x={x}
+              y={y}
+              textAnchor="end"
+              className="profile-label"
+              transform={`rotate(-42 ${x} ${y})`}
+            >
               {station.id}
             </text>
           </g>
@@ -219,9 +232,8 @@ function LongSection({ nodes }: { nodes: LineNode[] }) {
       </svg>
       <figcaption className="fine">
         {levels.length === 0
-          ? 'Surface and invert were not read, so the profile shows pit spacing from the setout only.'
-          : 'Surface is the upper line. Pipe invert is the lower line. A missing level was not read.'}
-        {' '}Distance is from the setout coordinates, not a chainage printed on the sheet.
+          ? 'Pit spacing from the setout. Surface and invert were not read.'
+          : 'Surface above, pipe invert below.'}
       </figcaption>
     </figure>
   );

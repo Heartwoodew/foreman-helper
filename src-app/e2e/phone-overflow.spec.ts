@@ -245,3 +245,100 @@ test('a first-week bookmark opens home', async ({ page }) => {
   await page.goto('/#/more');
   await expect(page.getByRole('link', { name: 'First week' })).toHaveCount(0);
 });
+
+test('work map fills the phone and keeps find plus tools on screen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/logs/diary/work');
+  await expect(page.getByPlaceholder('2/1A or 1/1B')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Whole site' })).toBeVisible();
+  const map = await page.locator('#work-map .site-map').boundingBox();
+  const frame = await page.locator('#work-map .map-frame').boundingBox();
+  const tools = await page.locator('.map-tools').boundingBox();
+  expect(map && frame && tools).toBeTruthy();
+  expect(map!.height).toBeGreaterThan(360);
+  expect(map!.height).toBeGreaterThan(frame!.height - 70);
+  expect(tools!.y + tools!.height).toBeLessThanOrEqual(844 - 56);
+});
+
+test('line long section fills the phone card', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/project/line/1A');
+  const profile = page.locator('.long-section-card');
+  await expect(profile).toBeVisible();
+  const card = await profile.boundingBox();
+  const lineCard = await page.locator('main .card').first().boundingBox();
+  expect(card && lineCard).toBeTruthy();
+  expect(Math.abs(card!.x - lineCard!.x)).toBeLessThan(2);
+  expect(Math.abs(card!.width - lineCard!.width)).toBeLessThan(4);
+  expect(card!.x + card!.width).toBeLessThanOrEqual(391);
+});
+
+test('job picker keeps the Home tab and a header back arrow', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/projects');
+  await expect(page.locator('header [data-back]')).toBeVisible();
+  await expect(page.locator('main a.back')).toBeHidden();
+  await expect(page.locator('.tabbar a[aria-current="page"]')).toContainText('Home');
+  await expect(page.getByRole('link', { name: 'Add project' })).toBeVisible();
+  await page.locator('header [data-back]').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/');
+});
+
+test('map tools and view sheets keep every action on screen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/project');
+  await page.getByRole('button', { name: 'Tools' }).click();
+  const tools = page.getByRole('dialog', { name: 'Tools' });
+  await expect(tools).toBeVisible();
+  const searchBox = await tools.getByRole('button', { name: 'Search', exact: true }).boundingBox();
+  const headingBox = await tools.getByRole('button', { name: 'Heading', exact: true }).boundingBox();
+  expect(searchBox && headingBox).toBeTruthy();
+  expect(Math.abs(searchBox!.y - headingBox!.y)).toBeLessThan(4);
+  expect(headingBox!.x).toBeGreaterThan(searchBox!.x + searchBox!.width - 2);
+  for (const name of ['Search', 'Calibrate', 'Locate', 'Zoom out', 'Heading', 'AR', 'Zoom in', 'Reset view', 'Details', 'Credit']) {
+    const button = tools.getByRole('button', { name, exact: true });
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeLessThan(90);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(391);
+  }
+  await tools.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: '2D View' }).click();
+  const view = page.getByRole('dialog', { name: 'View' });
+  await expect(view.getByRole('button', { name: '2D', exact: true })).toBeVisible();
+  await expect(view.getByRole('button', { name: '3D', exact: true })).toBeVisible();
+  await expect(view.getByRole('button', { name: '3D map', exact: true })).toBeVisible();
+  const twoD = await view.getByRole('button', { name: '2D', exact: true }).boundingBox();
+  expect(twoD!.height).toBeGreaterThanOrEqual(44);
+  expect(twoD!.width).toBeGreaterThan(200);
+  await expect(view.getByRole('button', { name: '2D', exact: true })).toHaveCSS('color', 'rgb(255, 247, 237)');
+});
+
+test('3D layers panel stays on the phone screen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/project/3d-map');
+  await page.getByText('Layers', { exact: true }).click();
+  const last = page.getByLabel('See through finished project');
+  await expect(last).toBeVisible();
+  const box = await last.boundingBox();
+  expect(box!.y).toBeGreaterThan(80);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+});
+
+test('work finder keeps the map usable', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ffh-setup-v1', 'done'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/logs/diary/work');
+  await page.getByPlaceholder('2/1A or 1/1B').fill('2/1A');
+  await expect(page.getByRole('button', { name: 'Pit 2/1A' })).toBeVisible();
+  const map = await page.locator('#work-map .site-map').boundingBox();
+  expect(map!.height).toBeGreaterThan(220);
+  await expect(page.getByRole('button', { name: 'Whole site' })).toBeVisible();
+});
